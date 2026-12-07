@@ -101,16 +101,37 @@ describe('poker variant tables', () => {
       const alice = ledger.createPlayer(club.code, 'Alice', 1, { x: 0, y: 0 }).player;
       const t = new HoldemTable(tableById(tableId)!, runtime as never);
       expect(t.sit(alice.id)).toBeNull();
-      let hands = 0, sawFlipTurn = false, sawWild = false;
+      let hands = 0, sawFlipTurn = false, sawWild = false, sawDiscard = false, sawSecondBoard = false, sawDraw = false;
       for (let step = 0; step < 3000 && hands < 6; step++) {
         const v = t.view(alice.id) as HoldemView;
         hands = Math.max(hands, v.hand);
         if (v.wildNote) sawWild = true;
+        if (v.board2?.length) sawSecondBoard = true;
         // Nobody — not even Alice — sees an unflipped Midnight Baseball card.
         if (tableId === 'midnight-1') expect(v.seats.every((s) => s.cards.length === 0)).toBe(true);
         // Other players' down cards stay hidden in stud until the showdown.
         if (v.phase === 'playing') for (const s of v.seats) if (s.playerId !== alice.id) expect(s.cards.every((c) => 'hidden' in c)).toBe(true);
-        if (v.you?.canFlip) {
+        if (v.you?.canDraw) {
+          sawDraw = true;
+          const before = v.seats[v.you.seat].cards.map((c) => JSON.stringify(c));
+          // Throw away the first two cards (bitmask 0b00011).
+          expect(t.handle(alice.id, { t: 'game', tableId, op: 'act', action: 'draw', amount: 3 } as never)).toBeNull();
+          const after = (t.view(alice.id) as HoldemView).seats[v.you.seat].cards.map((c) => JSON.stringify(c));
+          expect(after).toHaveLength(5);
+          expect(after.slice(2)).toEqual(before.slice(2));
+          expect(after.slice(0, 2).some((c, k) => c !== before[k])).toBe(true);
+          // A repeated tap must not draw again.
+          t.handle(alice.id, { t: 'game', tableId, op: 'act', action: 'draw', amount: 3 } as never);
+          expect((t.view(alice.id) as HoldemView).seats[v.you.seat].cards.map((c) => JSON.stringify(c))).toEqual(after);
+        } else if (v.you?.canDiscard) {
+          sawDiscard = true;
+          const mine = v.seats[v.you.seat].cards;
+          expect(mine).toHaveLength(3);
+          expect(t.handle(alice.id, { t: 'game', tableId, op: 'act', action: 'discard', amount: 2 } as never)).toBeNull();
+          // A second tap must not throw away another card.
+          t.handle(alice.id, { t: 'game', tableId, op: 'act', action: 'discard', amount: 0 } as never);
+          expect((t.view(alice.id) as HoldemView).seats[v.you.seat].cards).toHaveLength(2);
+        } else if (v.you?.canFlip) {
           sawFlipTurn = true;
           const seq = v.you.flipSeq;
           expect(t.handle(alice.id, { t: 'game', tableId, op: 'act', action: 'flip', amount: seq } as never)).toBeNull();
@@ -126,7 +147,10 @@ describe('poker variant tables', () => {
         expect(ledger.audit(alice.id).wallet).toBe(ledger.audit(alice.id).ledgerSum);
       }
       expect(hands).toBeGreaterThanOrEqual(3);
-      if (tableId !== 'omaha-low-1') expect(sawWild).toBe(true);
+      if (['ftq-1', 'baseball-1', 'midnight-1', 'wild-444-1'].includes(tableId)) expect(sawWild).toBe(true);
+      if (tableId === 'pineapple-1') expect(sawDiscard).toBe(true);
+      if (tableId === 'double-board-1') expect(sawSecondBoard).toBe(true);
+      if (tableId === 'draw-1') expect(sawDraw).toBe(true);
       if (tableId === 'midnight-1') expect(sawFlipTurn).toBe(true);
       const net = (ledger.db.prepare("SELECT COALESCE(SUM(payout - amount), 0) s FROM wagers WHERE player_id = ? AND status = 'settled'").get(alice.id) as { s: number }).s;
       expect(ledger.player(alice.id)!.wallet + ledger.inPlay(alice.id)).toBe(1000 + net);
@@ -134,6 +158,81 @@ describe('poker variant tables', () => {
       expect(ledger.inPlay(alice.id)).toBe(0);
     }, 120_000);
   }
+});
+
+describe('Dealer’s Choice', () => {
+  it('the button picks the game each hand; every game plays through with the ledger balanced', () => {
+    vi.useFakeTimers();
+    const { ledger, club, runtime } = fakeClub();
+    const alice = ledger.createPlayer(club.code, 'Alice', 1, { x: 0, y: 0 }).player;
+    const tableId = 'dc-1';
+    const t = new HoldemTable(tableById(tableId)!, runtime as never);
+    expect(t.sit(alice.id)).toBeNull();
+    const all = (t.view(alice.id) as HoldemView).choice!.options.map((o) => o.id);
+    expect(all).toHaveLength(14);
+    const want = ['five-card-draw', 'crazy-pineapple', 'double-board', 'big-o', 'high-chicago', '444', 'omaha-hi-lo', 'seven-card-stud', 'omaha-high'];
+    const played = new Set<string>();
+    let picks = 0, draws = 0, discards = 0, lastHand = 0;
+    // Until Alice has made every pick, each of those games has been dealt, and bots have picked too.
+    for (let step = 0; step < 30000 && (picks < want.length || !want.every((w) => played.has(w)) || played.size <= want.length || !draws || !discards); step++) {
+      const v = t.view(alice.id) as HoldemView;
+      if (v.hand > lastHand && v.phase === 'playing') { lastHand = v.hand; played.add(v.variant); }
+      if (v.choice?.yours) {
+        // Not your pick → refused; a game not on offer → refused.
+        expect(t.handle(alice.id, { t: 'game', tableId, op: 'choose', variant: 'red-dog' } as never)).toMatch(/isn’t on offer/);
+        expect(t.handle(alice.id, { t: 'game', tableId, op: 'choose', variant: want[picks % want.length] } as never)).toBeNull();
+        expect(t.handle(alice.id, { t: 'game', tableId, op: 'choose', variant: 'holdem' } as never)).toMatch(/not your pick/);
+        picks++;
+        expect((t.view(alice.id) as HoldemView).variant).toBe(want[(picks - 1) % want.length]);
+      } else if (v.you?.canDraw) {
+        expect(t.handle(alice.id, { t: 'game', tableId, op: 'act', action: 'draw', amount: 0b10001 } as never)).toBeNull();
+        draws++;
+      } else if (v.you?.canDiscard) {
+        expect(t.handle(alice.id, { t: 'game', tableId, op: 'act', action: 'discard', amount: 1 } as never)).toBeNull();
+        discards++;
+      } else if (v.you?.canFlip) {
+        t.handle(alice.id, { t: 'game', tableId, op: 'act', action: 'flip', amount: v.you.flipSeq } as never);
+      } else if (v.you && v.toAct === v.you.seat) {
+        const op = v.you.canCheck ? { action: 'check' } : v.you.call <= 20 ? { action: 'call' } : { action: 'fold' };
+        expect(t.handle(alice.id, { t: 'game', tableId, op: 'act', ...op } as never)).toBeNull();
+      } else vi.advanceTimersByTime(1_000);
+      expect(ledger.audit(alice.id).wallet).toBe(ledger.audit(alice.id).ledgerSum);
+    }
+    expect(picks).toBeGreaterThanOrEqual(want.length);
+    for (const w of want) expect(played.has(w)).toBe(true);
+    expect(played.size).toBeGreaterThan(want.length); // bots on the button pick too
+    expect(draws).toBeGreaterThan(0);
+    expect(discards).toBeGreaterThan(0);
+    // Stats go under the game played.
+    const games = (ledger.db.prepare("SELECT DISTINCT game FROM rounds WHERE table_id = 'dc-1'").all() as { game: string }[]).map((r) => r.game);
+    expect(games).toContain('five-card-draw');
+    const net = (ledger.db.prepare("SELECT COALESCE(SUM(payout - amount), 0) s FROM wagers WHERE player_id = ? AND status = 'settled'").get(alice.id) as { s: number }).s;
+    expect(ledger.player(alice.id)!.wallet + ledger.inPlay(alice.id)).toBe(1000 + net);
+    t.shutdown();
+    expect(ledger.inPlay(alice.id)).toBe(0);
+  }, 300_000);
+
+  it('time runs out on your pick: the last game plays again', () => {
+    vi.useFakeTimers();
+    const { ledger, club, runtime, toasts } = fakeClub();
+    const alice = ledger.createPlayer(club.code, 'Alice', 1, { x: 0, y: 0 }).player;
+    const t = new HoldemTable(tableById('dc-1')!, runtime as never);
+    t.sit(alice.id);
+    for (let k = 0; k < 400; k++) {
+      const v = t.view(alice.id) as HoldemView;
+      if (v.choice?.yours) break;
+      if (v.you && v.toAct === v.you.seat) t.handle(alice.id, { t: 'game', tableId: 'dc-1', op: 'act', action: 'fold' } as never);
+      else vi.advanceTimersByTime(500);
+    }
+    const before = (t.view(alice.id) as HoldemView).variant;
+    expect((t.view(alice.id) as HoldemView).choice!.yours).toBe(true);
+    vi.advanceTimersByTime(16_000);
+    const v = t.view(alice.id) as HoldemView;
+    expect(v.phase).toBe('playing');
+    expect(v.variant).toBe(before);
+    expect(toasts.some((x) => /Time’s up/.test(x))).toBe(true);
+    t.shutdown();
+  }, 60_000);
 });
 
 describe('league teammates in the bot seats', () => {

@@ -2,13 +2,18 @@
  * Live poker hand engine for every League poker table. Pure and deterministic: the deck is passed
  * in already shuffled, and the server drives it with player and bot actions.
  *
- *  - community games (Hold'em, Omaha Low): blinds, preflop/flop/turn/river;
+ *  - community games (Hold'em, Omaha, Big O, Crazy Pineapple, Double Board): blinds,
+ *    preflop/flop/turn/river; Crazy Pineapple's discard after the flop; a second board;
  *  - seven-card stud (Follow the Queen, Baseball): antes, bring-in, up and down cards, action by
  *    the best exposed hand, wild cards, the follower card and Baseball's bonus fours;
+ *  - Five-Card Draw: blinds, a betting round, one draw (up to three cards), a second betting round;
  *  - Midnight Baseball (No Peek): everything dealt face down, players flip until they beat the
  *    leader, and each new leader opens a betting round.
  *
- * Betting is no-limit or fixed-limit (with a raise cap). Shared rules: a raise must be at least a
+ * Split pots (high-low, High Chicago's spade, two boards) go through `ways`: each pot is divided
+ * between the ways that have a qualifying hand, the odd chip to the first way.
+ *
+ * Betting is no-limit, pot-limit or fixed-limit (with a raise cap). Shared rules: a raise must be at least a
  * full bet or raise to reopen the action; side pots and split pots; uncalled bets come back; odd
  * chips go clockwise from the button or deal marker. House rules: docs/POKER_VARIANTS_SPEC.md.
  */
@@ -20,9 +25,18 @@ export type Street = 'preflop' | 'flop' | 'turn' | 'river' | 'third' | 'fourth' 
 export const STREETS: Street[] = ['preflop', 'flop', 'turn', 'river'];
 export const STUD_STREETS: Street[] = ['third', 'fourth', 'fifth', 'sixth', 'seventh'];
 
-export type GameKind = 'community' | 'stud' | 'nopeek';
-export type BetStructure = { kind: 'nl' } | { kind: 'fl'; small: number; big: number; cap: number };
+export type GameKind = 'community' | 'stud' | 'nopeek' | 'draw';
+export type BetStructure = { kind: 'nl' } | { kind: 'pl' } | { kind: 'fl'; small: number; big: number; cap: number };
 export type StudWilds = 'none' | 'follow-the-queen' | 'baseball';
+
+/**
+ * One way a pot is won, for split-pot games (high and low, high and the high spade, board A and
+ * board B). `evaluate` returns null when the player's hand doesn't qualify (no low 8 or better).
+ */
+export interface Way {
+  label: string;
+  evaluate: (p: PlayerState, s: HandState) => HandValue | null;
+}
 
 export interface SeatIn {
   id: string;
@@ -42,6 +56,14 @@ export interface HandConfig {
   /** Best hand for showdown; defaults to best five of hole + board (Hold'em). */
   evaluate?: (hole: Card[], board: Card[]) => HandValue;
   structure?: BetStructure;
+  /** Split-pot games: how each pot is divided. */
+  ways?: Way[];
+  /** Two boards (Double Board Hold'em). */
+  boards?: 1 | 2;
+  /** Crazy Pineapple: everyone throws away one hole card after the flop betting. */
+  discardAfterFlop?: boolean;
+  /** Five-Card Draw: no board; one draw between two betting rounds. */
+  draw?: boolean;
 }
 
 export interface StudConfig {
@@ -55,6 +77,7 @@ export interface StudConfig {
   cap: number;
   deck: Card[];
   wilds: StudWilds;
+  ways?: Way[];
 }
 
 export interface NoPeekConfig {
@@ -88,6 +111,8 @@ export interface PlayerState {
   /** May still raise this round (false after acting until someone makes a full raise). */
   raiseRight: boolean;
   lastAction: string | null;
+  /** Five-Card Draw: how many cards they drew (null until they've drawn). */
+  drew: number | null;
 }
 
 export interface PotResult {
@@ -96,6 +121,8 @@ export interface PotResult {
   winners: string[];
   /** Hand that won it, when shown down. */
   handName: string | null;
+  /** Split-pot games: who won each way, for how much. */
+  split?: { label: string; winners: string[]; amount: number; handName: string }[];
 }
 
 export interface HandResult {
@@ -142,14 +169,25 @@ export interface HandState {
   events: string[];
   bringInSeat: number | null;
   // Midnight Baseball
-  phase: 'bet' | 'flip';
+  phase: 'bet' | 'flip' | 'discard' | 'draw';
   /** Player index of the current leader (best exposed hand), or null. */
   leader: number | null;
   /** Player index of the last player to flip. */
   lastFlipper: number | null;
+  /** Split-pot games: how each pot is divided (null: one winner per pot). */
+  ways: Way[] | null;
+  /** Double Board: the second board. */
+  board2: Card[] | null;
+  /** Crazy Pineapple: a discard is due after the flop betting. */
+  discardAfterFlop: boolean;
+  /** Dealing the rest out with no more betting (all in). */
+  runningOut: boolean;
+  /** Five-Card Draw: cards thrown away (drawn from if the deck runs out). */
+  muck: Card[];
 }
 
-export type PokerAction = { type: 'fold' } | { type: 'check' } | { type: 'call' } | { type: 'raise'; to: number } | { type: 'flip' };
+export type PokerAction = { type: 'fold' } | { type: 'check' } | { type: 'call' } | { type: 'raise'; to: number } | { type: 'flip' } | { type: 'discard'; index: number }
+  | { type: 'draw'; indices: number[] };
 
 export interface Legal {
   canCheck: boolean;
@@ -161,6 +199,10 @@ export interface Legal {
   maxRaiseTo: number;
   /** Midnight Baseball: it's this player's turn to flip a card. */
   canFlip: boolean;
+  /** Crazy Pineapple: it's this player's turn to throw away a hole card. */
+  canDiscard: boolean;
+  /** Five-Card Draw: it's this player's turn to draw (throw away up to `maxDraw` cards). */
+  canDraw: boolean;
 }
 
 const holdemEval = (hole: Card[], board: Card[]) => bestOf([...hole, ...board]).value;
@@ -171,13 +213,14 @@ function blank(game: GameKind, deck: Card[], structure: BetStructure): HandState
     game, players: [], button: 0, sbSeat: -1, bbSeat: -1, sb: 0, bb: 0, board: [], deck: [...deck], street: 'preflop', toAct: null,
     currentBet: 0, minRaise: 0, structure, betSize: 0, bets: 0, result: null, log: [], evaluate: holdemEval,
     wilds: 'none', follower: { rank: null, pending: false }, events: [], bringInSeat: null, phase: 'bet', leader: null, lastFlipper: null,
+    ways: null, board2: null, discardAfterFlop: false, runningOut: false, muck: [],
   };
 }
 
 function seatPlayers(seats: (SeatIn | null)[]): PlayerState[] {
   return seats.map((s, seat) => (s && s.stack > 0 ? seat : -1)).filter((x) => x >= 0).map((seat) => ({
     seat, id: seats[seat]!.id, stack: seats[seat]!.stack, committed: 0, total: 0, hole: [], up: [], queue: [],
-    folded: false, allIn: false, acted: false, raiseRight: true, lastAction: null,
+    folded: false, allIn: false, acted: false, raiseRight: true, lastAction: null, drew: null,
   }));
 }
 
@@ -214,6 +257,13 @@ export function startHand(cfg: HandConfig): HandState {
   const sbI = n === 2 ? btn : (btn + 1) % n;
   const bbI = (sbI + 1) % n;
   Object.assign(s, { sbSeat: s.players[sbI].seat, bbSeat: s.players[bbI].seat, sb: cfg.sb, bb: cfg.bb, evaluate: cfg.evaluate ?? holdemEval });
+  s.ways = cfg.ways ?? null;
+  s.board2 = cfg.boards === 2 ? [] : null;
+  s.discardAfterFlop = !!cfg.discardAfterFlop;
+  if (cfg.draw) {
+    s.game = 'draw';
+    s.evaluate = cfg.evaluate ?? ((hole) => bestOf(hole).value);
+  }
   for (let r = 0; r < holeCards; r++) for (let k = 1; k <= n; k++) s.players[(btn + k) % n].hole.push(s.deck.pop()!);
   post(s, sbI, cfg.sb, 'small blind', true);
   post(s, bbI, cfg.bb, 'big blind', true);
@@ -279,6 +329,7 @@ export function startStud(cfg: StudConfig): HandState {
   s.betSize = cfg.small;
   s.bb = cfg.small;
   s.evaluate = (cards) => bestWild(cards, wildTest(s));
+  s.ways = cfg.ways ?? null;
   for (let i = 0; i < s.players.length; i++) post(s, i, cfg.ante, 'ante', false);
   // Third street: two down, one up, a card at a time, starting left of the marker.
   s.deck.pop();
@@ -451,7 +502,9 @@ function flTarget(s: HandState): number {
 export function legal(s: HandState): Legal | null {
   if (s.toAct === null) return null;
   const p = s.players[s.toAct];
-  if (s.game === 'nopeek' && s.phase === 'flip') return { canCheck: false, call: 0, canRaise: false, minRaiseTo: 0, maxRaiseTo: 0, canFlip: true };
+  if (s.game === 'nopeek' && s.phase === 'flip') return { canCheck: false, call: 0, canRaise: false, minRaiseTo: 0, maxRaiseTo: 0, canFlip: true, canDiscard: false, canDraw: false };
+  if (s.phase === 'discard') return { canCheck: false, call: 0, canRaise: false, minRaiseTo: 0, maxRaiseTo: 0, canFlip: false, canDiscard: true, canDraw: false };
+  if (s.phase === 'draw') return { canCheck: false, call: 0, canRaise: false, minRaiseTo: 0, maxRaiseTo: 0, canFlip: false, canDiscard: false, canDraw: true };
   const call = Math.min(s.currentBet - p.committed, p.stack);
   const allInTo = p.committed + p.stack;
   const others = s.players.filter((o) => o !== p && canAct(o));
@@ -461,10 +514,12 @@ export function legal(s: HandState): Legal | null {
     canRaise &&= s.bets < s.structure.cap;
     minRaiseTo = maxRaiseTo = Math.min(flTarget(s), allInTo);
   } else {
-    maxRaiseTo = allInTo;
+    // Pot limit: raise by at most the pot after your call (everything in the middle, plus your call).
+    maxRaiseTo = s.structure.kind === 'pl' ? Math.min(allInTo, s.currentBet + potTotal(s) + Math.max(0, call)) : allInTo;
     minRaiseTo = Math.min(s.currentBet + s.minRaise, allInTo);
+    if (minRaiseTo > maxRaiseTo) minRaiseTo = maxRaiseTo;
   }
-  return { canCheck: p.committed >= s.currentBet, call: Math.max(0, call), canRaise, minRaiseTo, maxRaiseTo, canFlip: false };
+  return { canCheck: p.committed >= s.currentBet, call: Math.max(0, call), canRaise, minRaiseTo, maxRaiseTo, canFlip: false, canDiscard: false, canDraw: false };
 }
 
 /** Apply an action for the player to act. Returns an error message, or null. */
@@ -474,6 +529,33 @@ export function act(s: HandState, playerId: string, a: PokerAction): string | nu
   const p = s.players[i];
   if (p.id !== playerId) return 'Not your turn.';
   const L = legal(s)!;
+  if (L.canDiscard) {
+    if (a.type !== 'discard') return 'Throw away one of your three cards first.';
+    if (!Number.isInteger(a.index) || a.index < 0 || a.index >= p.hole.length) return 'Pick one of your cards.';
+    p.hole.splice(a.index, 1);
+    p.acted = true;
+    s.log.push(`${p.id} discards`);
+    nextDiscard(s);
+    return null;
+  }
+  if (a.type === 'discard') return 'It’s not time to discard.';
+  if (L.canDraw) {
+    if (a.type !== 'draw') return 'Pick the cards to throw away (or stand pat) first.';
+    const picks = [...new Set(a.indices)];
+    if (picks.some((k) => !Number.isInteger(k) || k < 0 || k >= p.hole.length)) return 'Pick from your own cards.';
+    if (picks.length > MAX_DRAW) return `You can draw at most ${MAX_DRAW} cards.`;
+    for (const k of picks) {
+      const card = s.deck.pop() ?? s.muck.shift();
+      s.muck.push(p.hole[k]);
+      if (card) p.hole[k] = card;
+    }
+    p.drew = picks.length;
+    p.lastAction = picks.length ? `draws ${picks.length}` : 'stands pat';
+    s.log.push(`${p.id} ${p.lastAction}`);
+    nextDrawer(s);
+    return null;
+  }
+  if (a.type === 'draw') return 'It’s not time to draw.';
   if (L.canFlip) {
     // Folding is still allowed while it's your turn to flip.
     if (a.type === 'fold') {
@@ -512,7 +594,8 @@ export function act(s: HandState, playerId: string, a: PokerAction): string | nu
     case 'raise': {
       const to = Math.floor(a.to);
       if (!L.canRaise) return L.call > 0 ? 'You can only call or fold.' : 'You can only check.';
-      if (!Number.isSafeInteger(to) || to > L.maxRaiseTo) return s.structure.kind === 'fl' ? `In fixed limit the ${s.currentBet ? 'raise' : 'bet'} is to ${L.minRaiseTo}.` : 'You don’t have that many chips.';
+      if (!Number.isSafeInteger(to) || to > L.maxRaiseTo) return s.structure.kind === 'fl' ? `In fixed limit the ${s.currentBet ? 'raise' : 'bet'} is to ${L.minRaiseTo}.`
+        : s.structure.kind === 'pl' && to <= p.committed + p.stack ? `Pot limit: the most you can ${s.currentBet ? 'raise' : 'bet'} is to ${L.maxRaiseTo}.` : 'You don’t have that many chips.';
       const allIn = to === p.committed + p.stack;
       if (to < L.minRaiseTo && !allIn) return `The minimum ${s.currentBet ? 'raise' : 'bet'} is to ${L.minRaiseTo}.`;
       if (to <= s.currentBet) return 'That isn’t a raise.';
@@ -528,7 +611,7 @@ export function act(s: HandState, playerId: string, a: PokerAction): string | nu
       s.currentBet = to;
       if (full) {
         s.bets++;
-        if (s.structure.kind === 'nl') s.minRaise = increment;
+        if (s.structure.kind !== 'fl') s.minRaise = increment;
         // A full raise reopens the betting for everyone.
         for (const o of s.players) if (o !== p && canAct(o)) { o.acted = false; o.raiseRight = true; }
       } else {
@@ -573,6 +656,11 @@ function endRound(s: HandState): void {
     resetRound(s);
     return nextChallenger(s);
   }
+  if (s.game === 'draw') {
+    if (s.street === 'river') return finish(s, true);
+    resetRound(s);
+    return startDrawing(s);
+  }
   if (s.street === 'river' || s.street === 'seventh') return finish(s, true);
   resetRound(s);
   if (s.game === 'stud') {
@@ -584,6 +672,11 @@ function endRound(s: HandState): void {
     if (s.toAct === null) runOut(s);
     return;
   }
+  if (needsDiscard(s)) return startDiscard(s);
+  nextCommunityStreet(s);
+}
+
+function nextCommunityStreet(s: HandState): void {
   s.street = STREETS[STREETS.indexOf(s.street) + 1];
   if (s.structure.kind === 'fl') s.betSize = s.street === 'flop' ? s.structure.small : s.structure.big;
   dealCommunity(s);
@@ -595,10 +688,68 @@ function endRound(s: HandState): void {
 }
 
 function dealCommunity(s: HandState): void {
-  s.deck.pop(); // burn
   const count = s.street === 'flop' ? 3 : 1;
-  for (let k = 0; k < count; k++) s.board.push(s.deck.pop()!);
-  s.log.push(`${s.street}: ${s.board.map((c) => c.r + c.s[0]).join(' ')}`);
+  for (const board of s.board2 ? [s.board, s.board2] : [s.board]) {
+    s.deck.pop(); // burn
+    for (let k = 0; k < count; k++) board.push(s.deck.pop()!);
+  }
+  s.log.push(`${s.street}: ${s.board.map((c) => c.r + c.s[0]).join(' ')}${s.board2 ? ` / ${s.board2.map((c) => c.r + c.s[0]).join(' ')}` : ''}`);
+}
+
+// ---- Five-Card Draw ----------------------------------------------------------------------------
+
+/** The most cards a player may throw away and draw. */
+export const MAX_DRAW = 3;
+
+function startDrawing(s: HandState): void {
+  s.phase = 'draw';
+  s.events.push('The draw: throw away up to three cards.');
+  nextDrawer(s);
+}
+
+/** Draws go one at a time from the left of the button (all-in players draw too); then the second round. */
+function nextDrawer(s: HandState): void {
+  const n = s.players.length;
+  const start = (idxFromSeat(s, s.button) + 1) % n;
+  for (let k = 0; k < n; k++) {
+    const j = (start + k) % n;
+    const p = s.players[j];
+    if (!p.folded && p.drew === null) { s.toAct = j; return; }
+  }
+  s.phase = 'bet';
+  s.street = 'river'; // after the draw
+  for (const p of s.players) p.acted = false;
+  if (s.structure.kind === 'fl') s.betSize = s.structure.big;
+  if (s.runningOut || s.players.filter(canAct).length < 2) return finish(s, true);
+  s.toAct = firstToAct(s, start);
+  if (s.toAct === null) finish(s, true);
+}
+
+// ---- Crazy Pineapple's discard -----------------------------------------------------------------
+
+/** After the flop betting, everyone still in (all-in players too) is holding three cards. */
+const needsDiscard = (s: HandState) => s.discardAfterFlop && s.street === 'flop' && s.players.some((p) => !p.folded && p.hole.length > 2);
+
+/** Discards go one at a time in the post-flop order; nobody sees anyone else's. */
+function startDiscard(s: HandState): void {
+  s.phase = 'discard';
+  s.events.push('Everyone throws away one card.');
+  nextDiscard(s);
+}
+
+function nextDiscard(s: HandState): void {
+  const n = s.players.length;
+  const start = (idxFromSeat(s, s.button) + 1) % n;
+  for (let k = 0; k < n; k++) {
+    const j = (start + k) % n;
+    const p = s.players[j];
+    if (!p.folded && p.hole.length > 2) { s.toAct = j; return; }
+  }
+  s.phase = 'bet';
+  s.toAct = null;
+  for (const p of s.players) p.acted = false;
+  if (s.runningOut) return runOut(s);
+  nextCommunityStreet(s);
 }
 
 /** Nobody (or only one player) can still bet: deal the rest and show down. */
@@ -612,6 +763,11 @@ function runOut(s: HandState): void {
     s.toAct = s.players.indexOf(actors[0]);
     return;
   }
+  if (s.game === 'draw') {
+    // All in before the draw: everyone still draws, then the showdown.
+    if (s.street === 'preflop') { s.runningOut = true; resetRound(s); return startDrawing(s); }
+    return finish(s, true);
+  }
   if (s.game === 'stud') {
     while (s.street !== 'seventh') {
       resetRound(s);
@@ -620,6 +776,11 @@ function runOut(s: HandState): void {
     }
   } else {
     while (s.street !== 'river') {
+      if (needsDiscard(s)) {
+        // All in, but the discard is still everyone's own choice.
+        s.runningOut = true;
+        return startDiscard(s);
+      }
       resetRound(s);
       s.street = STREETS[STREETS.indexOf(s.street) + 1];
       dealCommunity(s);
@@ -669,9 +830,21 @@ function finish(s: HandState, showdown: boolean): void {
   const live = s.players.filter((p) => !p.folded);
   const handNames: Record<string, string> = {};
   const values = new Map<string, HandValue>();
+  /** Split-pot games: each way's value for each live player (null: doesn't qualify). */
+  const wayValues = (s.ways ?? []).map(() => new Map<string, HandValue | null>());
   if (showdown) {
     for (const p of live) {
-      const v = s.game === 'community' ? s.evaluate(p.hole, s.board) : s.evaluate(allCards(p), []);
+      if (s.ways) {
+        const names: string[] = [];
+        s.ways.forEach((w, k) => {
+          const v = w.evaluate(p, s);
+          wayValues[k].set(p.id, v);
+          if (v) names.push(w.label.startsWith('Board ') ? `${w.label.slice(6)}: ${v.name}` : v.name);
+        });
+        handNames[p.id] = names.join(' · ');
+        continue;
+      }
+      const v = s.game === 'community' || s.game === 'draw' ? s.evaluate(p.hole, s.board) : s.evaluate(allCards(p), []);
       values.set(p.id, v);
       handNames[p.id] = v.name;
     }
@@ -679,7 +852,39 @@ function finish(s: HandState, showdown: boolean): void {
   // Clockwise from the left of the button / deal marker, for odd chips.
   const order = passOrder(s).map((p) => p.id);
   const pots: PotResult[] = [];
+  /** Give `amount` to `winners`, odd chips one at a time clockwise from the button. */
+  const share = (amount: number, winners: string[]) => {
+    const each = Math.floor(amount / winners.length);
+    let odd = amount - each * winners.length;
+    for (const w of winners) payouts[w] += each;
+    for (const id of order) {
+      if (!odd) break;
+      if (winners.includes(id)) { payouts[id] += 1; odd--; }
+    }
+  };
   for (const pot of buildPots(s.players)) {
+    if (s.ways && showdown && pot.eligible.length > 1) {
+      // Divide between the ways someone qualifies for; the first way takes the odd chip.
+      const results = s.ways.map((w, k) => {
+        let best: HandValue | null = null;
+        let winners: string[] = [];
+        for (const id of pot.eligible) {
+          const v = wayValues[k].get(id);
+          if (!v) continue;
+          const c = best ? compareHands(v, best) : 1;
+          if (c > 0) { best = v; winners = [id]; } else if (c === 0) winners.push(id);
+        }
+        return { label: w.label, winners, handName: best?.name ?? '' };
+      }).filter((r) => r.winners.length);
+      if (results.length) {
+        const part = Math.floor(pot.amount / results.length);
+        const split = results.map((r, k) => ({ ...r, amount: part + (k === 0 ? pot.amount - part * results.length : 0) }));
+        for (const r of split) share(r.amount, r.winners);
+        const winners = [...new Set(split.flatMap((r) => r.winners))];
+        pots.push({ amount: pot.amount, eligible: pot.eligible, winners, handName: split.map((r) => `${r.label}: ${r.handName}`).join(' · '), split });
+        continue;
+      }
+    }
     let winners: string[];
     if (pot.eligible.length === 1) winners = pot.eligible;
     else if (!showdown) winners = live.map((p) => p.id).filter((id) => pot.eligible.includes(id));
@@ -693,13 +898,7 @@ function finish(s: HandState, showdown: boolean): void {
       }
     }
     if (!winners.length) winners = live.map((p) => p.id);
-    const share = Math.floor(pot.amount / winners.length);
-    let odd = pot.amount - share * winners.length;
-    for (const w of winners) payouts[w] += share;
-    for (const id of order) {
-      if (!odd) break;
-      if (winners.includes(id)) { payouts[id] += 1; odd--; }
-    }
+    share(pot.amount, winners);
     pots.push({ amount: pot.amount, eligible: pot.eligible, winners, handName: showdown && pot.eligible.length > 1 ? values.get(winners[0])!.name : null });
   }
   for (const p of s.players) p.stack += payouts[p.id];

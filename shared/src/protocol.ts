@@ -3,6 +3,7 @@ import type { AvatarId } from './avatars.js';
 /** WebSocket message shapes shared by server and client. All chip amounts are integers. */
 import type { BjAction, BjOutcome } from './blackjack.js';
 import type { Card, CardView } from './cards.js';
+import type { PokerVariant } from './config.js';
 import type { RouletteBetKind } from './roulette.js';
 import type { BacSpot } from './baccarat.js';
 import type { StudGame } from './stud.js';
@@ -102,7 +103,7 @@ export interface ClubInfo {
   /** First player to a billion this season — a feat; the season still runs to month end. */
   winner: { id: string; name: string; at: number } | null;
   /** Past champions, newest first. */
-  champions: { season: number; label: string; name: string; net: number; id: string | null; team: Team | null }[];
+  champions: { season: number; label: string; name: string; net: number; id: string | null; team: Team | null; teamWinner: Team | null; mvp: { name: string; net: number; id: string | null } | null }[];
 }
 
 export interface TableSummary {
@@ -215,7 +216,57 @@ export interface StudView {
   /** Recipient: can play/fold now, and what playing costs. */
   canDecide: boolean;
   playCost: number;
+  /** Three Card Draw: you can still swap a card; which one you swapped (-1: kept all three); the dealer's swapped card. */
+  canSwap: boolean;
+  swapped: number | null;
+  dealerSwapped: number;
   message: string;
+}
+
+export interface WarSeatView {
+  seat: number;
+  playerId: string | null;
+  name: string | null;
+  color: number | null;
+  bet: number;
+  tie: number;
+  /** Raised to go to war. */
+  war: number;
+  ready: boolean;
+  card: CardView | null;
+  warCard: CardView | null;
+  tied: boolean;
+  surrendered: boolean;
+  outcome: string | null;
+  net: number | null;
+  lines: string[];
+}
+
+export interface WarView {
+  kind: 'war';
+  tableId: string;
+  phase: 'betting' | 'decide' | 'war' | 'done';
+  msLeft: number | null;
+  round: number;
+  seats: WarSeatView[];
+  dealer: CardView | null;
+  dealerWar: CardView | null;
+  /** You tied: war or surrender. */
+  canChoose: boolean;
+  warCost: number;
+  message: string;
+}
+
+export interface VideoPokerView {
+  kind: 'videopoker';
+  tableId: string;
+  coins: number;
+  coinSizes: number[];
+  pays: { key: string; label: string; pays: number }[];
+  /** Your hand waiting for the draw. */
+  hand: { cards: Card[]; coins: number; coinSize: number } | null;
+  /** Your last finished hand. */
+  last: { cards: Card[]; held: number[]; line: string | null; payout: number; bet: number } | null;
 }
 
 export interface BacView {
@@ -297,7 +348,7 @@ export interface HoldemSeatView {
 export interface HoldemView {
   kind: 'holdem';
   tableId: string;
-  variant: 'holdem' | 'omaha-low' | 'follow-the-queen' | 'baseball' | 'midnight-baseball';
+  variant: PokerVariant;
   /** Betting structure and stakes for the header, e.g. "Fixed limit 10/20 · ante 2". */
   structure: string;
   /** Which cards are wild right now (stud variants), or null. */
@@ -309,19 +360,23 @@ export interface HoldemView {
   toBeat: string | null;
   /** Midnight Baseball: whose turn it is to flip (or null when betting). */
   flipSeat: number | null;
-  phase: 'waiting' | 'playing' | 'showdown';
+  phase: 'waiting' | 'choosing' | 'playing' | 'showdown';
+  /** Dealer's Choice: the games on offer, who's picking (seat), and whether it's you. */
+  choice: { options: { id: PokerVariant; label: string }[]; chooserSeat: number | null; yours: boolean } | null;
   street: string | null;
   hand: number;
   blinds: { sb: number; bb: number };
   buyIn: { min: number; max: number };
   board: Card[];
+  /** Double Board Hold'em: the second board (null at one-board tables). */
+  board2: Card[] | null;
   pot: number;
   /** Seat whose turn it is. */
   toAct: number | null;
   msLeft: number | null;
   seats: HoldemSeatView[];
   /** Your options when it's your turn. */
-  you: { seat: number; stack: number; canCheck: boolean; call: number; canRaise: boolean; minRaiseTo: number; maxRaiseTo: number; currentBet: number; committed: number; fixedLimit: boolean; canFlip: boolean; flipSeq: number } | null;
+  you: { seat: number; stack: number; canCheck: boolean; call: number; canRaise: boolean; minRaiseTo: number; maxRaiseTo: number; currentBet: number; committed: number; fixedLimit: boolean; potLimit: boolean; canFlip: boolean; flipSeq: number; canDiscard: boolean; canDraw: boolean; maxDraw: number } | null;
   message: string;
   log: string[];
 }
@@ -416,7 +471,26 @@ export interface RedDogView extends RailBase {
 }
 export type RailView = SicBoView | WheelView | CrapsView | KenoView | BingoView | RedDogView;
 
-export type GameView = StudView | BacView | PgView | HoldemView | SlotView | RailView;
+/** One finished season in a club's history. */
+export interface SeasonHistory {
+  season: number;
+  label: string;
+  endedAt: number;
+  teamWinner: Team | null;
+  teamBillion: boolean;
+  earned: { red: number | null; blue: number | null };
+  champion: { id: string | null; name: string; net: number } | null;
+  mvp: { id: string | null; name: string; net: number } | null;
+  /** Final standings by net worth. */
+  standings: { id: string; name: string; net: number; team: Team | null; defaulted: boolean; bestStreak: number | null }[];
+  /** Drafted teammates: sessions played and their net for the month. */
+  teammates: { npc: string; team: Team; sessions: number; net: number }[];
+  /** Rounds played and chips bet across the club that month. */
+  rounds: number;
+  wagered: number;
+}
+
+export type GameView = StudView | BacView | PgView | HoldemView | SlotView | RailView | WarView | VideoPokerView;
 
 export type C2S =
   | { t: 'resume'; token: string }
@@ -427,7 +501,8 @@ export type C2S =
   | { t: 'team.assign'; npcId: string; tableId: string | null }
   | { t: 'team.lend'; askId: string; amount: number }
   | { t: 'avatar'; avatar: AvatarId }
-  | { t: 'profile'; playerId: string; scope: 'season' | 'all' }
+  | { t: 'profile'; playerId: string; scope: 'season' | 'all' | number }
+  | { t: 'history' }
   | { t: 'move'; x: number; y: number }
   | { t: 'watch'; tableId: string | null }
   | { t: 'bj.sit'; tableId: string }
@@ -441,7 +516,7 @@ export type C2S =
   | { t: 'loan.repay'; amount: number }
   | { t: 'sit'; tableId: string }
   | { t: 'unsit' }
-  | { t: 'game'; tableId: string; op: string; amount?: number; side?: number; spot?: string; numbers?: number[]; play?: boolean; low?: number[]; action?: 'fold' | 'check' | 'call' | 'raise' }
+  | { t: 'game'; tableId: string; op: string; amount?: number; variant?: string; side?: number; spot?: string; numbers?: number[]; play?: boolean; low?: number[]; action?: 'fold' | 'check' | 'call' | 'raise' }
   | { t: 'ping' };
 
 export type S2C =
@@ -459,6 +534,7 @@ export type S2C =
   | { t: 'table'; state: GameView }
   | { t: 'teams'; board: TeamBoard }
   | { t: 'profile'; profile: PlayerProfile }
+  | { t: 'history'; seasons: SeasonHistory[] }
   | { t: 'toast'; text: string; tone: 'info' | 'win' | 'loss' | 'warn' }
   | { t: 'error'; text: string; fatal?: boolean; code?: string }
   | { t: 'pong' };

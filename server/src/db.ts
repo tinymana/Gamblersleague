@@ -181,6 +181,10 @@ function migrate(db: DB): void {
   if (!seasonCols.has('team_billion')) db.exec('ALTER TABLE seasons ADD COLUMN team_billion INTEGER NOT NULL DEFAULT 0');
   if (!seasonCols.has('red_earned')) db.exec('ALTER TABLE seasons ADD COLUMN red_earned INTEGER');
   if (!seasonCols.has('blue_earned')) db.exec('ALTER TABLE seasons ADD COLUMN blue_earned INTEGER');
+  // Season MVP: the player with the biggest bankroll on the winning team (creative director, Dec 7 2026).
+  if (!seasonCols.has('mvp_id')) db.exec('ALTER TABLE seasons ADD COLUMN mvp_id TEXT');
+  if (!seasonCols.has('mvp_name')) db.exec('ALTER TABLE seasons ADD COLUMN mvp_name TEXT');
+  if (!seasonCols.has('mvp_net')) db.exec('ALTER TABLE seasons ADD COLUMN mvp_net INTEGER');
 }
 
 /** Run fn inside one IMMEDIATE transaction; rolls back on throw. */

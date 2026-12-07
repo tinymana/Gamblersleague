@@ -22,11 +22,12 @@ export const FAMILY_LABEL: Record<Family, string> = { poker: 'Live poker', black
 
 export const FAMILY_OF: Partial<Record<GameKind, Family>> = {
   holdem: 'poker', 'omaha-low': 'poker', 'follow-the-queen': 'poker', baseball: 'poker', 'midnight-baseball': 'poker',
+  'seven-card-stud': 'poker', 'omaha-high': 'poker', 'omaha-hi-lo': 'poker', 'big-o': 'poker', 'high-chicago': 'poker', 'crazy-pineapple': 'poker', 'double-board': 'poker', '444': 'poker', 'five-card-draw': 'poker', 'dealers-choice': 'poker',
   blackjack: 'blackjack',
-  baccarat: 'cards', 'three-card': 'cards', caribbean: 'cards', 'pai-gow': 'cards', 'red-dog': 'cards',
+  baccarat: 'cards', 'three-card': 'cards', caribbean: 'cards', 'pai-gow': 'cards', 'red-dog': 'cards', 'casino-war': 'cards', 'three-card-draw': 'cards',
   craps: 'dice', 'sic-bo': 'dice',
   roulette: 'wheel', 'big-six': 'wheel',
-  slots: 'machines', keno: 'machines', bingo: 'machines',
+  slots: 'machines', keno: 'machines', bingo: 'machines', 'jacks-or-better': 'machines',
 };
 
 /**
@@ -36,8 +37,11 @@ export const FAMILY_OF: Partial<Record<GameKind, Family>> = {
 export const GAME_PROFILE: Partial<Record<GameKind, { rtp: number; swing: number; rounds: number }>> = {
   holdem: { rtp: 1, swing: 3, rounds: 24 }, 'omaha-low': { rtp: 1, swing: 2.5, rounds: 24 }, 'follow-the-queen': { rtp: 1, swing: 3, rounds: 20 },
   baseball: { rtp: 1, swing: 3, rounds: 20 }, 'midnight-baseball': { rtp: 1, swing: 3.2, rounds: 18 },
+  'seven-card-stud': { rtp: 1, swing: 2.6, rounds: 20 }, 'omaha-high': { rtp: 1, swing: 3.4, rounds: 22 }, 'omaha-hi-lo': { rtp: 1, swing: 2.4, rounds: 22 },
+  'big-o': { rtp: 1, swing: 3, rounds: 20 }, 'high-chicago': { rtp: 1, swing: 2.4, rounds: 20 }, 'crazy-pineapple': { rtp: 1, swing: 3.2, rounds: 22 }, 'double-board': { rtp: 1, swing: 2.8, rounds: 24 }, '444': { rtp: 1, swing: 3.4, rounds: 22 }, 'five-card-draw': { rtp: 1, swing: 2.2, rounds: 24 }, 'dealers-choice': { rtp: 1, swing: 3, rounds: 22 },
   blackjack: { rtp: 0.995, swing: 1.15, rounds: 40 },
   baccarat: { rtp: 0.988, swing: 0.95, rounds: 40 }, 'three-card': { rtp: 0.966, swing: 1.6, rounds: 35 }, caribbean: { rtp: 0.947, swing: 1.9, rounds: 30 }, 'pai-gow': { rtp: 0.975, swing: 0.75, rounds: 25 }, 'red-dog': { rtp: 0.972, swing: 1.5, rounds: 30 },
+  'casino-war': { rtp: 0.971, swing: 1.1, rounds: 40 }, 'three-card-draw': { rtp: 0.975, swing: 1.6, rounds: 35 }, 'jacks-or-better': { rtp: 0.985, swing: 3, rounds: 60 },
   craps: { rtp: 0.986, swing: 1, rounds: 30 }, 'sic-bo': { rtp: 0.972, swing: 1, rounds: 25 },
   roulette: { rtp: 0.973, swing: 1.4, rounds: 25 }, 'big-six': { rtp: 0.87, swing: 2.2, rounds: 25 },
   slots: { rtp: 0.953, swing: 4, rounds: 60 }, keno: { rtp: 0.89, swing: 3.5, rounds: 20 }, bingo: { rtp: 0.878, swing: 3, rounds: 12 },

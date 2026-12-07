@@ -136,6 +136,51 @@ export function studEquity(s: HandState, me: PlayerState, rng: Rng, iterations =
   return score / iterations;
 }
 
+/**
+ * Crazy Pineapple: which of three hole cards to throw away — the one whose loss leaves the best
+ * two-card hand on this flop, by equity against the players still in. Also the timeout pick for people.
+ */
+export function botDiscard(s: HandState, me: PlayerState): number {
+  if (me.hole.length < 3) return 0;
+  // A fixed seed: the same cards always make the same choice.
+  let seed = me.hole.concat(s.board).reduce((a, c) => (a * 31 + c.r.charCodeAt(0) * 7 + c.s.charCodeAt(0)) % 2147483647, 17);
+  const rng: Rng = (n) => { seed = (seed * 48271) % 2147483647; return seed % n; };
+  const opponents = Math.max(1, s.players.filter((p) => p !== me && !p.folded).length);
+  let best = 0, bestEq = -1;
+  for (let i = 0; i < 3; i++) {
+    const keep = me.hole.filter((_, k) => k !== i);
+    const eq = equity(keep, s.board, opponents, rng, 90);
+    if (eq > bestEq) { bestEq = eq; best = i; }
+  }
+  return best;
+}
+
+/**
+ * Five-Card Draw: which cards to throw away (positions). Pat on a straight or better; keep trips,
+ * two pair or a pair; draw to four of a flush or an open-ended straight; else keep the two highest.
+ * Also the timeout draw for people.
+ */
+export function botDraw(hole: Card[]): number[] {
+  const v = hole.map((c) => ({ A: 14, K: 13, Q: 12, J: 11 } as Record<string, number>)[c.r] ?? Number(c.r));
+  const made = bestOf(hole).value;
+  if (made.cat >= 4) return []; // straight, flush, full house, quads, straight flush
+  const count = new Map<number, number>();
+  for (const x of v) count.set(x, (count.get(x) ?? 0) + 1);
+  const grouped = (k: number) => (count.get(v[k]) ?? 0) >= 2;
+  if (made.cat >= 1) return v.map((_, k) => k).filter((k) => !grouped(k)).slice(0, 3);
+  for (const suit of ['spades', 'hearts', 'clubs', 'diamonds']) {
+    const off = hole.map((c, k) => (c.s === suit ? -1 : k)).filter((k) => k >= 0);
+    if (off.length === 1) return off;
+  }
+  // Four to an open-ended straight: four ranks in a row, not ace-ended.
+  for (let k = 0; k < 5; k++) {
+    const rest = v.filter((_, j) => j !== k).sort((a, b) => a - b);
+    if (new Set(rest).size === 4 && rest[3] - rest[0] === 3 && rest[3] < 14 && rest[0] > 1) return [k];
+  }
+  const order = v.map((x, k) => [x, k]).sort((a, b) => a[0] - b[0]).map(([, k]) => k);
+  return order.slice(0, 3).sort((a, b) => a - b);
+}
+
 /** The bot's move. `rng(n)` returns 0..n-1. */
 export function botDecide(s: HandState, style: BotStyle, rng: Rng): PokerAction {
   const L = legal(s);
@@ -144,8 +189,8 @@ export function botDecide(s: HandState, style: BotStyle, rng: Rng): PokerAction 
   const me = s.players[s.toAct];
   const st = STYLES[style];
   const opponents = s.players.filter((p) => p !== me && !p.folded).length;
-  const eq = s.game === 'community'
-    ? equity(me.hole, s.board, Math.max(1, opponents), rng, s.board.length ? 160 : 120, s.evaluate)
+  const eq = s.game === 'community' || s.game === 'draw'
+    ? equity(me.hole, s.board, Math.max(1, opponents), rng, me.hole.length >= 5 ? 45 : me.hole.length === 4 ? 80 : s.board.length ? 160 : 120, s.evaluate)
     : studEquity(s, me, rng);
   const pot = potTotal(s);
   const roll = rng(1000) / 1000;

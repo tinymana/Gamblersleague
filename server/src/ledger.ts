@@ -25,6 +25,8 @@ export interface PlayerRow {
   created_at: number;
   loan: number;
   loans_taken: number;
+  streak?: number;
+  best_streak?: number;
   loan_defaulted: number;
   team: Team | null;
   avatar: string | null;
@@ -60,6 +62,10 @@ export interface Standing {
   loan: number;
   defaulted: boolean;
   status: PlayerStatus;
+  /** Recorded from 0.11.0: the player's side, best hot streak and house loans that season. */
+  team?: Team | null;
+  bestStreak?: number;
+  loansTaken?: number;
 }
 
 export interface SeasonRow {
@@ -74,6 +80,10 @@ export interface SeasonRow {
   ended_at: number;
   /** The month's winning team: first to a billion, otherwise the team that earned more (null on a tie). */
   team_winner?: Team | null;
+  /** Season MVP: biggest bankroll (net worth) on the winning team. */
+  mvp_id?: string | null;
+  mvp_name?: string | null;
+  mvp_net?: number | null;
   team_billion?: number;
   red_earned?: number | null;
   blue_earned?: number | null;
@@ -555,20 +565,23 @@ export class Ledger {
     return tx(this.db, () => {
       const players = this.players(code);
       const standings: Standing[] = players
-        .map((p) => ({ id: p.id, name: p.name, net: p.wallet + this.inPlay(p.id) - p.loan, loan: p.loan, defaulted: p.loan > 0, status: p.status }))
+        .map((p) => ({ id: p.id, name: p.name, net: p.wallet + this.inPlay(p.id) - p.loan, loan: p.loan, defaulted: p.loan > 0, status: p.status, team: p.team, bestStreak: p.best_streak ?? 0, loansTaken: p.loans_taken ?? 0 }))
         .sort((a, b) => b.net - a.net);
       const champ = standings[0] ?? null;
       // The month's team result: first to a billion, otherwise whoever earned more (unpaid loans count against).
       const earned = this.teamSeason(code).earned;
       const teamWinner: Team | null = club.winner_team ?? (earned.red > earned.blue ? 'red' : earned.blue > earned.red ? 'blue' : null);
+      // MVP: the player on the winning team with the biggest bankroll (net worth, loans owed off).
+      const mvp = teamWinner ? standings.find((s) => players.find((p) => p.id === s.id)?.team === teamWinner) ?? null : null;
       const row: SeasonRow = {
         club_code: code, season: club.season, season_key: club.season_key ?? newKey,
         champion_id: champ?.id ?? null, champion_name: champ?.name ?? null, champion_net: champ?.net ?? null,
         billion_id: club.winner_id, standings: JSON.stringify(standings), ended_at: now(),
         team_winner: teamWinner, team_billion: club.winner_team ? 1 : 0, red_earned: earned.red, blue_earned: earned.blue,
+        mvp_id: mvp?.id ?? null, mvp_name: mvp?.name ?? null, mvp_net: mvp?.net ?? null,
       };
-      const ins = this.db.prepare('INSERT OR IGNORE INTO seasons (club_code, season, season_key, champion_id, champion_name, champion_net, billion_id, standings, ended_at, team_winner, team_billion, red_earned, blue_earned) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        .run(row.club_code, row.season, row.season_key, row.champion_id, row.champion_name, row.champion_net, row.billion_id, row.standings, row.ended_at, row.team_winner ?? null, row.team_billion ?? 0, row.red_earned ?? null, row.blue_earned ?? null);
+      const ins = this.db.prepare('INSERT OR IGNORE INTO seasons (club_code, season, season_key, champion_id, champion_name, champion_net, billion_id, standings, ended_at, team_winner, team_billion, red_earned, blue_earned, mvp_id, mvp_name, mvp_net) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(row.club_code, row.season, row.season_key, row.champion_id, row.champion_name, row.champion_net, row.billion_id, row.standings, row.ended_at, row.team_winner ?? null, row.team_billion ?? 0, row.red_earned ?? null, row.blue_earned ?? null, row.mvp_id ?? null, row.mvp_name ?? null, row.mvp_net ?? null);
       if (Number(ins.changes) !== 1) return null;
       // Teammates' unpaid house loans come off their team too.
       for (const m of this.db.prepare('SELECT npc_id, team, loan FROM teammates WHERE club_code = ? AND season = ? AND loan > 0').all(code, club.season) as { npc_id: string; team: Team; loan: number }[]) {

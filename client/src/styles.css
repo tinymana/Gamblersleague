@@ -768,3 +768,54 @@ details > summary { cursor: pointer; margin-top: 10px; font-weight: 700; min-hei
 .mate-ask-buttons .btn { min-height: 44px; }
 .mate-ask .meta { font-size: 11px; }
 @media (max-width: 520px) { .mate-ask { flex-direction: column; align-items: flex-start; } .mate-ask-face { width: 64px; height: 64px; } .mate-ask-buttons .btn { flex: 1 1 40%; } }
+
+/* Crazy Pineapple: tap a card to throw it away. */
+.poker-hand-cards .card.discard-pick { cursor: pointer; outline: 2px dashed #ffc94d; outline-offset: 2px; transition: transform .12s; }
+.poker-hand-cards .card.discard-pick:hover, .poker-hand-cards .card.discard-pick:focus-visible { transform: translateY(-6px) rotate(-3deg); }
+.discard-hint { margin: 0; color: #ffc94d; font-weight: 700; grid-column: 1 / -1; }
+/* Big O: five cards fit across a phone. */
+@media (max-width: 520px) {
+  .poker-hand.five { flex-wrap: wrap; }
+  .poker-hand.five .poker-hand-cards { flex-wrap: nowrap; width: 100%; justify-content: center; }
+  .poker-hand.five .poker-hand-cards .card { width: 54px; }
+}
+
+/* Five-Card Draw: marked cards lift and dim. */
+.poker-hand-cards .card.draw-pick { cursor: pointer; transition: transform .12s, opacity .12s; }
+.poker-hand-cards .card.draw-pick.marked { transform: translateY(-10px); opacity: .55; outline: 2px dashed #ff6b7c; outline-offset: 2px; }
+/* Dealer's Choice: the game list for the player on the button. */
+.dc-pick { display: grid; gap: 10px; }
+.dc-title { margin: 0; font-weight: 800; color: #ffc94d; }
+.dc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px; }
+.dc-game { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; min-height: 56px; padding: 8px 12px; text-transform: none; letter-spacing: 0; }
+.dc-game b { font-size: 15px; }
+.dc-game span { font-size: 12px; font-weight: 500; opacity: .8; }
+.dc-game.last { outline: 2px solid #ffc94d; }
+@media (max-width: 520px) { .dc-grid { grid-template-columns: 1fr 1fr; } .dc-game span { display: none; } }
+
+/* Jacks or Better */
+.vp-stage .vp-card { cursor: pointer; transition: transform .12s; }
+.vp-stage .vp-card.held { transform: translateY(-4%); outline: 3px solid #ffc94d; outline-offset: 2px; }
+.vp-held { background: #ffc94d; color: #111; font-weight: 800; font-size: 12px; padding: 2px 8px; border-radius: 6px; }
+.vp-hold-row { display: flex; gap: 8px; justify-content: center; flex-wrap: nowrap; }
+.vp-hold { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: #9aa3b2; }
+.vp-hold .card { width: 64px; cursor: pointer; }
+.vp-hold .card.held { outline: 3px solid #ffc94d; outline-offset: 2px; }
+.vp-hold .card.held + span { color: #ffc94d; }
+@media (max-width: 520px) { .vp-hold .card { width: 56px; } }
+.vp-pays { width: 100%; border-collapse: collapse; font-size: 13px; }
+.vp-pays td { padding: 3px 6px; border-bottom: 1px solid var(--line); text-align: right; }
+.vp-pays td:first-child { text-align: left; font-weight: 700; }
+.vp-pays td.col { background: rgba(255,201,77,.12); }
+.vp-pays tr.hit td { color: #33e29b; font-weight: 800; }
+.swap-hint { color: #ffc94d; font-weight: 700; }
+.my-hand .cards .card.discard-pick { cursor: pointer; outline: 2px dashed #ffc94d; outline-offset: 2px; }
+
+/* Season history */
+.season-history { margin-top: 10px; }
+.season-history summary { cursor: pointer; padding: 4px 0; }
+.season-history h4 { margin: 12px 0 4px; }
+.season-history .team-chip { margin-left: 6px; }
+button.linkish { background: none; border: 0; padding: 0; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
+select.past-season { margin-left: auto; background: #0b0c10; color: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; font: inherit; }
+.season-end { margin-bottom: 12px; border-color: var(--gold); }

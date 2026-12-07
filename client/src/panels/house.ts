@@ -76,7 +76,9 @@ export function studScreen(ctx: HouseCtx, def: TableDef, st: StudView): HTMLElem
   const z = art?.zones ?? {};
   const mySeat = st.seats.find((s) => s.playerId === you.id);
   const seated = you.seatedAt === def.id;
-  const tcp = st.game === 'three-card';
+  const tcp = st.game === 'three-card' || st.game === 'three-card-draw';
+  /** Three Card Draw: swap a card before deciding; no Pair Plus. */
+  const tcd = st.game === 'three-card-draw';
   const n = tcp ? 3 : 5;
   const stage = h('div.stage.house-stage', { style: art ? { backgroundImage: `url(${art.url})` } : {} });
   // Dealer and your cards in the printed slots.
@@ -109,10 +111,17 @@ export function studScreen(ctx: HouseCtx, def: TableDef, st: StudView): HTMLElem
   const controls = h('div.controls');
   if (mySeat && mySeat.cards.length) {
     controls.append(h('div.my-hand', null, h('h3', null, 'Your hand'),
-      h('div.my-hand-row', null, h('div.hand', null, cardRow(mySeat.cards),
+      h('div.my-hand-row', null, h('div.hand', null, st.canSwap ? swapRow(ctx, def, mySeat.cards) : cardRow(mySeat.cards),
         h('div', null, mySeat.handName ? h('span.total-pill.big', null, mySeat.handName) : null, ' ',
           mySeat.outcome ? h('span.outcome', { class: mySeat.outcome === 'no-qualify' ? 'win' : mySeat.outcome === 'fold' ? 'lose' : mySeat.outcome }, OUTCOME[mySeat.outcome]) : null),
         mySeat.lines.length ? h('div.meta', null, mySeat.lines.join(' · ')) : null))));
+  }
+  if (st.canSwap) {
+    controls.append(h('div.actions-row', { style: { marginTop: 0 } },
+      h('span.meta.swap-hint', null, 'Tap a card to swap it for a new one (once), or keep all three. Then play or fold.'),
+      h('button.btn.small', { type: 'button', onclick: () => ctx.net.send({ t: 'game', tableId: def.id, op: 'swap', amount: -1 }) }, 'Keep all three')));
+  } else if (tcd && st.canDecide && st.swapped !== null) {
+    controls.append(h('p.meta', { style: { margin: 0 } }, st.swapped >= 0 ? 'Card swapped. Play or fold?' : 'Kept all three. Play or fold?'));
   }
   if (st.canDecide) {
     controls.append(h('div.decision.two', null,
@@ -131,13 +140,13 @@ export function studScreen(ctx: HouseCtx, def: TableDef, st: StudView): HTMLElem
     };
     const placed = !!mySeat?.ante && mySeat.ante === houseUi.ante && mySeat.side === houseUi.side;
     controls.append(
-      tcp ? h('div.bet-kinds', { role: 'group', 'aria-label': 'Chips go on' },
+      tcp && !tcd ? h('div.bet-kinds', { role: 'group', 'aria-label': 'Chips go on' },
         ...(['ante', 'side'] as const).map((t) => h('button', { type: 'button', 'aria-pressed': String(houseUi.target === t), onclick: () => { houseUi.target = t; ctx.render(); } }, t === 'ante' ? 'Ante' : 'Pair Plus'))) : '',
       h('div.bet-builder', null,
         h('div.chip-row', { role: 'group', 'aria-label': 'Add chips' }, ...chipsFor(def).map((d) => chipButton(d, false, () => add(d)))),
         h('div', { 'aria-live': 'polite' },
           h('div.meta', null, 'Ante'), houseUi.ante ? chipStackEl(houseUi.ante) : h('span.meta', null, `${fmt(def.minBet)} min`),
-          tcp ? h('div.meta', { style: { marginTop: '4px' } }, 'Pair Plus') : null, tcp ? (houseUi.side ? chipStackEl(houseUi.side) : h('span.meta', null, 'optional')) : null)),
+          tcp && !tcd ? h('div.meta', { style: { marginTop: '4px' } }, 'Pair Plus') : null, tcp && !tcd ? (houseUi.side ? chipStackEl(houseUi.side) : h('span.meta', null, 'optional')) : null)),
       h('div.actions-row', { style: { marginTop: 0 } },
         h('button.btn', { type: 'button', onclick: () => { houseUi.ante = 0; houseUi.side = 0; ctx.net.send({ t: 'game', tableId: def.id, op: 'bet', amount: 0, side: 0 }); ctx.render(); } }, 'Clear'),
         h('button.btn.blue', { type: 'button', disabled: houseUi.ante < def.minBet || placed, onclick: () => ctx.net.send({ t: 'game', tableId: def.id, op: 'bet', amount: houseUi.ante, side: houseUi.side }) }, mySeat?.ante ? 'Update bet' : 'Place bet'),
@@ -150,8 +159,25 @@ export function studScreen(ctx: HouseCtx, def: TableDef, st: StudView): HTMLElem
   }
   controls.append(seatedControls(ctx, def, seated, canSitHere(def, st.seats.some((s) => !s.playerId))) ?? '');
   const head = seated ? [h('button.btn.small', { type: 'button', onclick: () => { ctx.net.send({ t: 'unsit' }); if (st.phase === 'betting') ctx.close(); } }, 'Leave seat')] : [];
-  const meta = tcp ? `Ante ${fmt(def.minBet)}–${fmt(def.maxBet)} · Pair Plus up to ${fmt(def.maxSide ?? def.maxBet)} · dealer qualifies Queen high` : `Ante ${fmt(def.minBet)}–${fmt(def.maxBet)} · raise 2× · dealer qualifies Ace-King`;
+  const meta = tcd ? `Ante ${fmt(def.minBet)}–${fmt(def.maxBet)} · swap one card · dealer swaps one, qualifies Queen high` : tcp ? `Ante ${fmt(def.minBet)}–${fmt(def.maxBet)} · Pair Plus up to ${fmt(def.maxSide ?? def.maxBet)} · dealer qualifies Queen high` : `Ante ${fmt(def.minBet)}–${fmt(def.maxBet)} · raise 2× · dealer qualifies Ace-King`;
   return ctx.sheet(def.name, meta, [stage, status, controls], { extra: head });
+}
+
+/** Three Card Draw: your cards, each a button that swaps it. */
+function swapRow(ctx: HouseCtx, def: TableDef, cards: CardView[]): HTMLElement {
+  const row = h('div.cards.spread', { role: 'group', 'aria-label': 'Tap a card to swap it' });
+  cards.forEach((c, i) => {
+    const el = cardEl(c);
+    el.classList.add('discard-pick');
+    el.setAttribute('role', 'button');
+    el.tabIndex = 0;
+    el.setAttribute('aria-label', 'r' in c ? `Swap the ${c.r} of ${c.s}` : 'Swap this card');
+    const go = () => ctx.net.send({ t: 'game', tableId: def.id, op: 'swap', amount: i });
+    el.addEventListener('click', go);
+    el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+    row.append(el);
+  });
+  return row;
 }
 
 function cardRow(cards: CardView[]): HTMLElement {

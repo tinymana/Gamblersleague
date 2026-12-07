@@ -3,6 +3,33 @@
 Newest first. The website's Dev Notes read the top entries of this file
 (`## version — Date · Title`, then top-level bullets).
 
+## 0.11.0 — December 7, 2026 · Dealer’s Choice, the Back Room, season history and MVP
+
+- **Dealer’s Choice** in the Live Poker Room, as you suggested: one table, fourteen games, and before every hand the player on the button picks one. Bots pick when they have the button; if your 15 seconds run out, last hand’s game plays again. The table switches to the felt of the game picked. Dealer: Carmela “Your Call” Russo.
+- **Nine new games**, all at Dealer’s Choice:
+  - **Pot-Limit Omaha** and **Big O** (five-card Omaha Hi-Lo), pot limit;
+  - **Omaha Hi-Lo**, eight or better: every pot splits between the best high and the best low;
+  - **Five-Card Draw**: one draw, where you tap up to three cards to throw away;
+  - **Crazy Pineapple**: three cards; after the flop betting you tap the one to throw away;
+  - **Double Board Hold’em**: two boards, half the pot on each;
+  - **444**: four cards, every four wild, play any number of your own cards (your house rules);
+  - **Seven-Card Stud**, classic, no wild cards;
+  - **High Chicago (Black Mariah)**: stud where half the pot goes to the highest spade face down (your house rules).
+  - Hold’em, Omaha Low, Follow the Queen, Baseball and Midnight Baseball are on the list too, and keep their own tables.
+- **The Back Room**, a new corner of the floor below the poker room:
+  - **Casino War** (Amina “Showdown” Diallo): one card against the dealer's. On a tie, go to war or surrender half. Optional 10:1 tie bet.
+  - **Three Card Draw** (Kenta “Swap” Mori), our house game: Three Card Poker where you swap one card, then play or fold. The dealer swaps one too and needs Queen high. I simulated it to about a 1.6% house edge for a sharp player.
+  - **Jacks or Better** video poker, full-pay 9/6: your own machine, one to five coins of 1–100 chips, tap to hold, one draw.
+- **Season history**: a **History** tab on the leaderboard keeps every finished season. Each one shows the team result, champion and MVP, the final standings (with best streaks) and how each drafted teammate did. Every player card can switch to any past season to show their stats for that month and how it ended.
+- **Split pots** show both halves at the table (who took the high and who took the low, the spade or each board) and call a scoop when one player wins both. Your hand shows both halves as the board comes.
+- **Pot-limit betting**: the most you can bet is the pot, and the Pot button bets it.
+- **Season MVP**: when a season ends, the player with the biggest bankroll on the winning team is the MVP. The month-end announcement names them and Past champions lists them.
+- **For the beta:**
+  - **Copy sign-in link** in the menu: open it on any phone or computer and you're signed in as yourself.
+  - New players get a reminder to save their link, since browsers can clear saved logins.
+  - **Report a problem** in the menu: write what happened and it sends a short report (your note, the version, your club and table, your device, recent errors) by text or email, or copies it.
+- The new dealers use the poker voices you've already recorded, so there's nothing new to record.
+
 ## 0.10.0 — December 7, 2026 · Red Dog, teammates at the tables, dealers on the floor, hot streaks, voices
 
 - **Red Dog** in the House Card Pit. One shared hand: ante, two cards, the dealer calls the spread, 10 seconds to raise, then the third card. Spread 1 pays 5:1, 2 pays 4:1, 3 pays 2:1, wider pays even; three of a kind 11:1. Dealer Nadia “Spread” Okonkwo.

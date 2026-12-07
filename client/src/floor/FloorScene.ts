@@ -444,7 +444,7 @@ export class FloorScene extends Phaser.Scene {
     sl.fillStyle(neon, 1);
     sl.fillRect(p.sx - sign.width / 2, signY + sign.height / 2 - 3, sign.width, 3);
     const sub = def.playable
-      ? `${def.minBet.toLocaleString('en-US')}–${def.maxBet.toLocaleString('en-US')} · ${def.dealer ? `DEALER LV ${def.dealer.level}` : ''}`
+      ? `${def.minBet.toLocaleString('en-US')}–${def.maxBet.toLocaleString('en-US')}${def.dealer ? ` · DEALER LV ${def.dealer.level}` : ''}`
       : 'COMING SOON';
     this.add.text(p.sx, signY + 24, sub, { fontFamily: 'Saira', fontSize: '12px', color: def.playable ? '#9aa3b2' : '#ffc94d', fontStyle: 'bold' })
       .setOrigin(0.5).setDepth(p.sy + 2);

@@ -1,11 +1,12 @@
 /**
- * House-banked stud games played against one dealer hand: Caribbean Stud and Three Card Poker.
+ * House-banked stud games played against one dealer hand: Caribbean Stud, Three Card Poker and
+ * Three Card Draw (the League's house variant: Three Card Poker where you and the dealer each swap a card).
  * Pure settlement maths; the server table handles seats, timers and the ledger.
  */
 import type { Card } from './cards.js';
 import { CAT, CAT3, compareHands, evaluate3, evaluate5, type HandValue } from './poker.js';
 
-export type StudGame = 'caribbean' | 'three-card';
+export type StudGame = 'caribbean' | 'three-card' | 'three-card-draw';
 
 export interface StudRules {
   game: StudGame;
@@ -17,6 +18,10 @@ export interface StudRules {
   evaluate(cards: Card[]): HandValue;
   dealerQualifies(v: HandValue): boolean;
   qualifyText: string;
+  /** Three Card Draw: you may swap one card before deciding; the dealer swaps one by a fixed rule. */
+  draw?: boolean;
+  /** The dealer not qualifying pushes the ante (instead of paying it 1:1). */
+  noQualPush?: boolean;
 }
 
 export const CARIBBEAN: StudRules = {
@@ -40,6 +45,27 @@ export const THREE_CARD: StudRules = {
   dealerQualifies: (v) => v.cat > CAT3.HIGH || v.ranks[0] >= 12,
   qualifyText: 'Dealer qualifies with Queen high or better',
 };
+
+/**
+ * Three Card Draw, the League's house variant (simulated: about a 1.6% house edge for a player who
+ * plays King-9 or better, about 6.6% playing Three Card Poker's Queen-6-4).
+ */
+export const THREE_CARD_DRAW: StudRules = {
+  ...THREE_CARD,
+  game: 'three-card-draw',
+  qualifyText: 'Dealer swaps one card, then qualifies with Queen high or better',
+  draw: true,
+  noQualPush: true,
+};
+
+/** The dealer's swap in Three Card Draw: keep a pair or better (or a flush or straight); else throw the lowest card. */
+export function dealerSwap(cards: Card[]): number {
+  if (evaluate3(cards).cat > CAT3.HIGH) return -1;
+  const v = (c: Card) => ({ A: 14, K: 13, Q: 12, J: 11 } as Record<string, number>)[c.r] ?? Number(c.r);
+  let lo = 0;
+  for (let i = 1; i < cards.length; i++) if (v(cards[i]) < v(cards[lo])) lo = i;
+  return lo;
+}
 
 /** Caribbean Stud raise paytable (x:1), by five-card category; royal flush pays 100. */
 export const CARIBBEAN_PAYS: Record<number, number> = {
@@ -89,11 +115,15 @@ export function settleStud(rules: StudRules, bets: StudBets, played: boolean, pl
   if (!played) return { outcome: 'fold', staked, payout, lines: ['Folded', ...lines] };
 
   // Three Card ante bonus pays regardless of the dealer.
-  if (rules.game === 'three-card' && TCP_ANTE_BONUS[pv.cat]) {
+  if ((rules.game === 'three-card' || rules.game === 'three-card-draw') && TCP_ANTE_BONUS[pv.cat]) {
     payout += bets.ante * TCP_ANTE_BONUS[pv.cat];
     lines.push(`Ante bonus ${TCP_ANTE_BONUS[pv.cat]}:1`);
   }
 
+  if (!rules.dealerQualifies(dv) && rules.noQualPush) {
+    payout += bets.ante + raise;
+    return { outcome: 'no-qualify', staked, payout, lines: ['Dealer doesn’t qualify: ante and play push', ...lines] };
+  }
   if (!rules.dealerQualifies(dv)) {
     payout += bets.ante * 2 + raise;
     return { outcome: 'no-qualify', staked, payout, lines: ['Dealer doesn’t qualify: ante pays 1:1, raise pushes', ...lines] };

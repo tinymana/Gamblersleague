@@ -1,4 +1,8 @@
 /** Overlay panels: table inspect, blackjack, roulette, leaderboard and the club menu. */
+import { teammateById } from '../../../shared/src/teammates.js';
+import { videoPokerScreen, warScreen } from './house2';
+import { VERSION, buildReport, sendReport } from '../report';
+import { stakesLabel } from '../../../shared/src/pokerGames.js';
 import { cardEl, chipButton, chipSrc, chipStackEl } from '../assets';
 import { h, hex, store, toast } from '../store';
 import type { Net } from '../net';
@@ -29,8 +33,8 @@ import { baccaratScreen, houseUi, paiGowScreen, studScreen, type HouseCtx } from
 
 export type View =
   | { kind: 'inspect' | 'bj' | 'rl' | 'game'; tableId: string }
-  | { kind: 'leaderboard'; tab: 'season' | 'teams' | 'league' }
-  | { kind: 'profile'; playerId: string; scope: 'season' | 'all' }
+  | { kind: 'leaderboard'; tab: 'season' | 'teams' | 'league' | 'history' }
+  | { kind: 'profile'; playerId: string; scope: 'season' | 'all' | number }
   | { kind: 'team' }
   | { kind: 'menu' };
 
@@ -40,13 +44,13 @@ const LISTENS: Record<View['kind'], string[]> = {
   bj: ['bj', 'you', 'club'],
   rl: ['rl', 'you'],
   game: ['game', 'you', 'jackpot'],
-  leaderboard: ['leaderboard', 'teams', 'you', 'club', 'players'],
+  leaderboard: ['leaderboard', 'teams', 'you', 'club', 'players', 'history'],
   profile: ['profile', 'you'],
   team: ['you', 'club', 'teams'],
   menu: ['you', 'club', 'teams'],
 };
 
-const SEATED_GAMES = new Set(['blackjack', 'caribbean', 'three-card', 'pai-gow', 'holdem', 'omaha-low', 'follow-the-queen', 'baseball', 'midnight-baseball']);
+const SEATED_GAMES = new Set(['blackjack', 'caribbean', 'three-card', 'pai-gow', 'holdem', 'omaha-low', 'follow-the-queen', 'baseball', 'midnight-baseball', 'seven-card-stud', 'omaha-high', 'omaha-hi-lo', 'big-o', 'high-chicago', 'crazy-pineapple', 'double-board', '444', 'five-card-draw', 'dealers-choice', 'casino-war', 'three-card-draw']);
 
 const OUTCOME_TEXT = { blackjack: 'Blackjack!', win: 'Win', push: 'Push', lose: 'Lose', bust: 'Bust' } as const;
 const OUTSIDE_ZONE: Record<OutsideKind, string> = {
@@ -57,6 +61,8 @@ const OUTSIDE_ZONE: Record<OutsideKind, string> = {
 export class Panels implements HouseCtx {
   private scrim: HTMLDivElement | null = null;
   private view: View | null = null;
+  /** The last table looked at, for Report a problem. */
+  private lastTableId: string | null = null;
   private body: HTMLElement | null = null;
   // Local UI state that survives re-renders.
   private bjBet = 0;
@@ -92,11 +98,12 @@ export class Panels implements HouseCtx {
     this.show({ kind: 'inspect', tableId: id });
   }
 
-  openLeaderboard(tab: 'season' | 'teams' | 'league' = 'season'): void {
+  openLeaderboard(tab: 'season' | 'teams' | 'league' | 'history' = 'season'): void {
+    if (tab === 'history') this.net.send({ t: 'history' });
     this.show({ kind: 'leaderboard', tab });
   }
 
-  openProfile(playerId: string, scope: 'season' | 'all' = 'season'): void {
+  openProfile(playerId: string, scope: 'season' | 'all' | number = 'season'): void {
     store.profile = null;
     this.net.send({ t: 'profile', playerId, scope });
     this.show({ kind: 'profile', playerId, scope });
@@ -113,6 +120,7 @@ export class Panels implements HouseCtx {
   private show(view: View): void {
     closeSpinPopup();
     const prevTable = this.view && 'tableId' in this.view ? this.view.tableId : null;
+    if ('tableId' in view) this.lastTableId = view.tableId;
     const nextTable = 'tableId' in view && (view.kind === 'bj' || view.kind === 'rl' || view.kind === 'game') ? view.tableId : null;
     if (prevTable !== nextTable) {
       this.seenCards.clear();
@@ -209,9 +217,11 @@ export class Panels implements HouseCtx {
         if (st.kind === 'keno') return kenoScreen(this, def, st);
         if (st.kind === 'bingo') return bingoScreen(this, def, st);
         if (st.kind === 'red-dog') return redDogScreen(this, def, st);
+        if (st.kind === 'war') return warScreen(this, def, st);
+        if (st.kind === 'videopoker') return videoPokerScreen(this, def, st);
         return paiGowScreen(this, def, st);
       }
-      case 'leaderboard': return v.tab === 'teams' ? this.teamsBoard() : v.tab === 'league' ? this.league() : this.leaderboard();
+      case 'leaderboard': return v.tab === 'teams' ? this.teamsBoard() : v.tab === 'league' ? this.league() : v.tab === 'history' ? this.history() : this.leaderboard();
       case 'profile': return this.profile(v.playerId, v.scope);
       case 'team': return this.teamPick();
       case 'menu': return this.menu();
@@ -260,10 +270,7 @@ export class Panels implements HouseCtx {
     fact('Area', def.area);
     fact('Room', h('span', null, room.name, room.minBankroll ? h('span', { class: locked ? 'lock' : '' }, ` · needs ${fmt(room.minBankroll)} bankroll${locked ? ' 🔒' : ' ✓'}`) : ' · open to everyone'));
     if (def.playable) {
-      fact('Stakes', def.poker ? (def.poker.variant === 'holdem' ? `Blinds ${fmt(def.blinds!.sb)}/${fmt(def.blinds!.bb)} · no limit`
-        : def.poker.variant === 'omaha-low' ? `Fixed limit ${fmt(def.poker.limit!.small)}/${fmt(def.poker.limit!.big)} · blinds ${fmt(def.blinds!.sb)}/${fmt(def.blinds!.bb)}`
-        : def.poker.variant === 'midnight-baseball' ? `Fixed limit ${fmt(def.poker.limit!.small)} · ante ${fmt(def.poker.ante!)}`
-        : `Fixed limit ${fmt(def.poker.limit!.small)}/${fmt(def.poker.limit!.big)} · ante ${fmt(def.poker.ante!)}, bring-in ${fmt(def.poker.bringIn!)}`) : def.game === 'roulette' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per bet · ${fmt(def.maxTotal ?? def.maxBet)} per spin` : def.game === 'baccarat' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per spot · ${fmt(def.maxTotal ?? def.maxBet)} per coup` : def.game === 'keno' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} a ticket · up to 5 tickets a draw` : def.game === 'bingo' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} a card · up to 4 cards a game` : RAIL_GAMES.has(def.game) ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per bet · ${fmt(def.maxTotal ?? def.maxBet)} a round` : def.game === 'blackjack' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per hand` : `Ante ${fmt(def.minBet)}–${fmt(def.maxBet)}${def.maxSide ? ` · Pair Plus up to ${fmt(def.maxSide)}` : ''}`);
+      fact('Stakes', def.poker ? stakesLabel(def) : def.game === 'roulette' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per bet · ${fmt(def.maxTotal ?? def.maxBet)} per spin` : def.game === 'baccarat' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per spot · ${fmt(def.maxTotal ?? def.maxBet)} per coup` : def.game === 'keno' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} a ticket · up to 5 tickets a draw` : def.game === 'bingo' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} a card · up to 4 cards a game` : RAIL_GAMES.has(def.game) ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per bet · ${fmt(def.maxTotal ?? def.maxBet)} a round` : def.game === 'blackjack' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per hand` : `Ante ${fmt(def.minBet)}–${fmt(def.maxBet)}${def.maxSide ? ` · Pair Plus up to ${fmt(def.maxSide)}` : ''}`);
       fact('Buy-in', def.game === 'slots' ? 'None — each spin comes from your wallet · 2% of every spin grows the club jackpot' : def.buyIn ? `${fmt(def.buyIn.min)}–${fmt(def.buyIn.max)} from your wallet · players and BOT regulars, no rake` : 'None — bets come straight from your wallet');
       fact('Seats', def.game === 'roulette' || def.game === 'baccarat' || RAIL_GAMES.has(def.game) ? `Open rail · ${summary?.players ?? 0} at the table` : `${def.seats - (summary?.players ?? 0)} of ${def.seats} open`);
     }
@@ -290,7 +297,7 @@ export class Panels implements HouseCtx {
       actions.append(h('button.btn.primary', { type: 'button', 'data-autofocus': true, onclick: () => this.show({ kind: 'rl', tableId: def.id }) }, spectator || locked ? 'Watch the wheel' : 'Join table'));
     } else if (def.game === 'baccarat' || RAIL_GAMES.has(def.game)) {
       actions.append(h('button.btn.primary', { type: 'button', 'data-autofocus': true, onclick: () => this.show({ kind: 'game', tableId: def.id }) }, spectator || locked ? 'Watch' : 'Join table'));
-    } else if (def.game === 'slots') {
+    } else if (def.game === 'slots' || def.game === 'jacks-or-better') {
       actions.append(h('button.btn.primary', { type: 'button', 'data-autofocus': true, onclick: () => this.show({ kind: 'game', tableId: def.id }) }, spectator || locked ? 'Watch' : 'Play'));
     } else {
       const seatedHere = you.seatedAt === def.id;
@@ -581,20 +588,55 @@ export class Panels implements HouseCtx {
     ));
     return this.sheet('Leaderboard', `${club.name} · Season ${club.season} · ${club.seasonLabel} · ends in ${timeLeft(club.endsAt)}`, [
       this.lbTabs('season'),
-      h('p.meta', { style: { margin: '0 0 10px' } }, `Each season is one calendar month. Whoever has the highest net worth when ${club.seasonLabel} ends is the champion, then everyone starts again at ${fmt(LEAGUE.startingBankroll)}.`),
+      h('p.meta', { style: { margin: '0 0 10px' } }, `Each season is one calendar month. Whoever has the highest net worth when ${club.seasonLabel} ends is the champion, and the player with the biggest bankroll on the winning team is the MVP. Then everyone starts again at ${fmt(LEAGUE.startingBankroll)}.`),
       club.winner ? h('div.box', { style: { borderColor: 'var(--gold)', marginBottom: '12px' } }, `💰 ${club.winner.name} hit ${fmt(club.goal)} first this season (${new Date(club.winner.at).toLocaleString()}).`) : h('div'),
       h('table.lb', null, h('thead', null, h('tr', null, h('th', null, '#'), h('th', null, 'Player'), h('th', null, 'Rank'), h('th', { style: { textAlign: 'right' } }, 'Net worth'))), h('tbody', null, ...rows)),
       h('p.meta', null, `Net worth = wallet + chips in play − any loan owed. Loans still owed at month end count as defaulted. ● = online now. Tap a name for their player card.`),
       club.champions.length ? h('div.box', { style: { marginTop: '12px' } }, h('h3', null, 'Past champions'),
-        h('ul', null, ...club.champions.map((c) => h('li', null, h('b', null, c.name), ` — Season ${c.season}, ${c.label} · ${fmt(c.net)}`)))) : h('div'),
+        h('ul', null, ...club.champions.map((c) => h('li', null, h('b', null, c.name), ` — Season ${c.season}, ${c.label} · ${fmt(c.net)}`,
+          c.teamWinner ? h('span.meta', null, ` · Team ${c.teamWinner === 'red' ? 'Red' : 'Blue'} won${c.mvp ? `, MVP ${c.mvp.name} (${fmt(c.mvp.net)})` : ''}`) : null)))) : h('div'),
     ], { narrow: true });
   }
 
-  private lbTabs(active: 'season' | 'teams' | 'league'): HTMLElement {
+  /** Every finished season in the club: the team result, champion and MVP, final standings and teammates. */
+  private history(): HTMLElement {
+    const club = store.club!;
+    const seasons = store.history;
+    const signed = (n: number) => h('b', { class: n > 0 ? 'win-text' : n < 0 ? 'loss-text' : '' }, `${n > 0 ? '+' : n < 0 ? '−' : ''}${fmt(Math.abs(n))}`);
+    const teamName = (t: string | null) => (t === 'red' ? 'Red' : t === 'blue' ? 'Blue' : '—');
+    const body = !seasons ? [h('p.meta', null, 'Pulling the record books…')]
+      : !seasons.length ? [h('p.meta', null, `No finished seasons yet. ${club.seasonLabel} is Season ${club.season}; when it ends, it goes in the books here.`)]
+      : seasons.map((s, k) => h('details.box.season-history', { open: k === 0 },
+        h('summary', null,
+          h('b', null, `Season ${s.season} · ${s.label}`),
+          h('span.meta', null, ` — ${s.teamWinner ? `Team ${teamName(s.teamWinner)} won${s.teamBillion ? ' with a billion' : ''}` : 'no team winner'}${s.champion ? ` · Champion ${s.champion.name}` : ''}${s.mvp ? ` · MVP ${s.mvp.name}` : ''}`)),
+        h('dl.facts', null,
+          h('dt', null, 'Team result'), h('dd', null, s.teamWinner ? `Team ${teamName(s.teamWinner)}${s.teamBillion ? ' reached a billion' : ` earned more: Red ${fmt(s.earned.red ?? 0)}, Blue ${fmt(s.earned.blue ?? 0)}`}` : 'Even'),
+          h('dt', null, 'Champion'), h('dd', null, s.champion ? `${s.champion.name} · ${fmt(s.champion.net)}` : '—'),
+          h('dt', null, 'MVP'), h('dd', null, s.mvp ? `${s.mvp.name} · ${fmt(s.mvp.net)}` : '—'),
+          h('dt', null, 'Played'), h('dd', null, `${fmt(s.rounds)} rounds · ${fmt(s.wagered)} chips bet`)),
+        h('table.lb', null,
+          h('thead', null, h('tr', null, h('th', null, '#'), h('th', null, 'Player'), h('th', null, 'Best streak'), h('th', { style: { textAlign: 'right' } }, 'Final net worth'))),
+          h('tbody', null, ...s.standings.map((p, i) => h('tr', { class: p.id === store.you?.id ? 'me' : '' },
+            h('td', null, String(i + 1)),
+            h('td', null, h('button.linkish', { type: 'button', onclick: () => this.openProfile(p.id, s.season) }, p.name),
+              p.team ? h('span.team-chip', { class: p.team }, p.team.toUpperCase()) : null,
+              s.champion?.id === p.id ? ' 🏆' : '', s.mvp?.id === p.id ? ' ⭐ MVP' : '', p.defaulted ? h('span.meta', null, ' · defaulted') : null),
+            h('td', null, p.bestStreak ? `${p.bestStreak} in a row` : '—'),
+            h('td.num', null, fmt(p.net)))))),
+        s.teammates.length ? h('div', null, h('h4', null, 'Teammates'),
+          h('ul.member-list', null, ...s.teammates.map((t) => h('li', null,
+            h('span', null, teammateById(t.npc)?.name ?? t.npc, h('span.team-chip', { class: t.team }, t.team.toUpperCase()), h('span.meta', null, ` · ${t.sessions} sessions`)),
+            signed(t.net))))) : h('div')));
+    return this.sheet('Season history', `${club.name} · every finished season`, [this.lbTabs('history'), ...body], { narrow: true });
+  }
+
+  private lbTabs(active: 'season' | 'teams' | 'league' | 'history'): HTMLElement {
     return h('div.tabs', { role: 'tablist', 'aria-label': 'Leaderboards', style: { marginBottom: '12px' } },
       h('button', { type: 'button', role: 'tab', 'aria-selected': String(active === 'season'), onclick: () => this.openLeaderboard('season') }, 'This season'),
       h('button', { type: 'button', role: 'tab', 'aria-selected': String(active === 'teams'), onclick: () => this.openLeaderboard('teams') }, 'Red vs Blue'),
-      h('button', { type: 'button', role: 'tab', 'aria-selected': String(active === 'league'), onclick: () => this.openLeaderboard('league') }, 'The League'));
+      h('button', { type: 'button', role: 'tab', 'aria-selected': String(active === 'league'), onclick: () => this.openLeaderboard('league') }, 'The League'),
+      h('button', { type: 'button', role: 'tab', 'aria-selected': String(active === 'history'), onclick: () => this.openLeaderboard('history') }, 'History'));
   }
 
   private league(): HTMLElement {
@@ -646,12 +688,17 @@ export class Panels implements HouseCtx {
   }
 
   /** Player card with per-game analytics. */
-  private profile(playerId: string, scope: 'season' | 'all'): HTMLElement {
-    const p = store.profile && store.profile.id === playerId && store.profile.scope === scope ? store.profile : null;
+  private profile(playerId: string, scope: 'season' | 'all' | number): HTMLElement {
+    const matches = (q: NonNullable<typeof store.profile>) => (typeof scope === 'number' ? q.scope === 'past' && q.season === scope : q.scope === scope);
+    const p = store.profile && store.profile.id === playerId && matches(store.profile) ? store.profile : null;
     const name = p?.name ?? store.players.find((x) => x.id === playerId)?.name ?? 'Player';
+    const pastSeasons = p?.seasons ?? [];
     const tabs = h('div.tabs', { role: 'tablist', 'aria-label': 'Stats range', style: { marginBottom: '12px' } },
       h('button', { type: 'button', role: 'tab', 'aria-selected': String(scope === 'season'), onclick: () => this.openProfile(playerId, 'season') }, 'This season'),
-      h('button', { type: 'button', role: 'tab', 'aria-selected': String(scope === 'all'), onclick: () => this.openProfile(playerId, 'all') }, 'All-time'));
+      h('button', { type: 'button', role: 'tab', 'aria-selected': String(scope === 'all'), onclick: () => this.openProfile(playerId, 'all') }, 'All-time'),
+      pastSeasons.length || typeof scope === 'number' ? h('select.past-season', {
+        'aria-label': 'A past season', onchange: (e: Event) => { const v = Number((e.target as HTMLSelectElement).value); if (v) this.openProfile(playerId, v); },
+      }, h('option', { value: '' }, 'Past seasons…'), ...pastSeasons.map((x) => h('option', { value: String(x.season), selected: x.season === scope }, `Season ${x.season} · ${x.label}`))) : null);
     if (!p) return this.sheet(name, 'Player card', [tabs, h('p.meta', null, 'Pulling the numbers…')], { narrow: true });
     const signed = (n: number) => h('b', { class: n > 0 ? 'win-text' : n < 0 ? 'loss-text' : '' }, `${n > 0 ? '+' : n < 0 ? '−' : ''}${fmt(Math.abs(n))}`);
     const tile = (label: string, value: string | HTMLElement) => h('div.stat-tile', null, h('span', null, label), typeof value === 'string' ? h('b', null, value) : value);
@@ -675,10 +722,16 @@ export class Panels implements HouseCtx {
             ['Biggest win', fmt(g.biggestWin)], ['Biggest loss', g.biggestLoss ? `−${fmt(-g.biggestLoss)}` : '0'], ...g.extra.map((x) => [x.label, x.value])].flatMap(([k, v]) => [h('dt', null, k), h('dd', null, v)])));
     });
     const recent = p.recent.length ? h('div.box', null, h('h3', null, 'Recent rounds'), h('ul.member-list', null, ...p.recent.map((r) => h('li', null, h('span', null, r.game), signed(r.net))))) : h('div');
-    return this.sheet(p.name, scope === 'season' ? `Player card · Season ${p.season}` : 'Player card · all-time', [
-      tabs, header, tiles,
+    const pa = p.past;
+    const ended = pa ? h('div.box.season-end', null, h('h3', null, `How ${pa.label} ended`),
+      h('p', { style: { margin: 0 } },
+        pa.rank ? `Finished ${pa.rank} of ${pa.players}` : 'Didn’t finish in the standings', pa.finalNet !== null ? ` with ${fmt(pa.finalNet)}` : '', '.',
+        pa.champion ? ' 🏆 Champion.' : '', pa.mvp ? ' ⭐ MVP.' : '', pa.teamWon ? ' Their team won the month.' : '',
+        pa.bestStreak ? ` Best streak: ${pa.bestStreak} in a row.` : '', pa.loansTaken ? ` House loans: ${pa.loansTaken}.` : '')) : null;
+    return this.sheet(p.name, pa ? `Player card · Season ${p.season} · ${pa.label}` : scope === 'season' ? `Player card · Season ${p.season}` : 'Player card · all-time', [
+      tabs, ended ?? h('div'), header, tiles,
       p.team ? h('p.meta', null, `All-time contribution to Team ${p.team === 'red' ? 'Red' : 'Blue'}: `, signed(p.teamContribution)) : h('div'),
-      ...(games.length ? games : [h('p.meta', null, scope === 'season' ? 'No hands this season yet.' : 'No hands yet.')]),
+      ...(games.length ? games : [h('p.meta', null, scope === 'season' ? 'No hands this season yet.' : typeof scope === 'number' ? 'No hands that season.' : 'No hands yet.')]),
       recent,
     ], { narrow: true });
   }
@@ -714,16 +767,18 @@ export class Panels implements HouseCtx {
       h('div.box', null, h('h3', null, 'Invite friends'), h('p', { style: { margin: '0 0 10px' } }, 'Share the code ', h('b', { class: 'silver' }, club.code), ' or the link. Up to eight players per club.'),
         h('div.actions-row', { style: { marginTop: 0 } }, h('button.btn.small', { type: 'button', onclick: () => copy(club.code, 'Club code') }, 'Copy code'), h('button.btn.small', { type: 'button', onclick: () => copy(invite, 'Invite link') }, 'Copy invite link'))),
       h('div.box', { style: { marginTop: '12px' } }, h('h3', null, `You: ${you.name}`),
-        h('p', { style: { margin: '0 0 8px', fontSize: '14px' } }, 'Your player key signs you in on another phone or computer. Keep it private — anyone with it plays as you.'),
+        h('p', { style: { margin: '0 0 8px', fontSize: '14px' } }, 'Your player key signs you in on another phone or computer, or if this browser ever forgets you. Save it somewhere safe (the sign-in link is easiest: open it on any device). Keep it private — anyone with it plays as you.'),
         keyBox,
         h('div.actions-row', { style: { marginTop: '8px' } },
           h('button.btn.small', { type: 'button', onclick: () => (keyBox.textContent = token) }, 'Show key'),
           h('button.btn.small', { type: 'button', onclick: () => copy(token, 'Player key') }, 'Copy key'),
+          h('button.btn.small', { type: 'button', onclick: () => copy(`${location.origin}${location.pathname}${location.search}#key=${encodeURIComponent(token)}`, 'Sign-in link') }, 'Copy sign-in link'),
           h('button.btn.small.ghost', { type: 'button', onclick: () => { if (confirm('Sign out on this device? You’ll need your player key to come back as yourself.')) { saveToken(this.net.url, null); location.href = location.pathname; } } }, 'Sign out'))),
       h('div.actions-row', { style: { marginTop: '12px' } },
         h('button.btn.blue', { type: 'button', onclick: () => this.openProfile(you.id) }, 'My stats'),
         h('button.btn', { type: 'button', onclick: () => this.openLeaderboard('teams') }, 'Red vs Blue')),
       this.soundBox(),
+      this.reportBox(),
       this.cutsceneBox(),
       h('div.box', { style: { marginTop: '12px' } }, h('h3', null, 'Your player'),
         avatarPicker({ selected: you.avatar, team: () => you.team, onPick: (a) => { this.net.send({ t: 'avatar', avatar: a }); toast('Looking sharp. Everyone on the floor sees your new look.', 'info'); } }).el),
@@ -737,6 +792,22 @@ export class Panels implements HouseCtx {
         h('li', null, 'Chips are fictional and earned only by playing. No purchases, no cash value, no cash-outs.'),
       )),
     ], { narrow: true });
+  }
+
+  /** Report a problem: a note, then the share sheet (or the clipboard) with the details attached. */
+  private reportBox(): HTMLElement {
+    const note = h('textarea', { id: 'report-note', rows: 3, maxlength: 1000, placeholder: 'What happened? Which table, what you tapped, what you expected.', style: { width: '100%', boxSizing: 'border-box' } }) as HTMLTextAreaElement;
+    const tableId = this.lastTableId;
+    const send = async () => {
+      const how = await sendReport(buildReport(note.value, tableId));
+      if (how === 'copied') toast('Report copied — paste it in a text or email to whoever runs your club.', 'info');
+      else if (how === 'shared') { toast('Thanks — report sent.', 'win'); note.value = ''; }
+      else if (how === 'failed') toast('Couldn’t share or copy the report on this device.', 'warn');
+    };
+    return h('div.box', { style: { marginTop: '12px' } }, h('h3', null, 'Report a problem'),
+      h('p.meta', { style: { margin: '0 0 8px' } }, `Sends a short report with your note, your club${tableId ? `, ${tableById(tableId)?.name ?? 'the table you were at'}` : ''} and your device — by text, email or however you share. Version ${VERSION}.`),
+      note,
+      h('div.actions-row', { style: { marginTop: '8px' } }, h('button.btn.small.blue', { type: 'button', onclick: () => void send() }, 'Send report')));
   }
 
   private soundBox(): HTMLElement {

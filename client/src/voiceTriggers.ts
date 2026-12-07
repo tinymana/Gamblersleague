@@ -9,7 +9,7 @@ import { DEALER_VOICE, MATE_VOICE } from '../../shared/src/voiceLines.js';
 import { FAMILY_OF, teammateById } from '../../shared/src/teammates.js';
 import { tableById } from '../../shared/src/config.js';
 import { cutsceneHooks, type CutsceneId } from './cutscenes';
-import type { RedDogView, BacView, BjTableView, CrapsView, HoldemView, KenoView, PgView, RlTableView, SicBoView, StudView, TeamBoard, WheelView, BingoView } from '../../shared/src/protocol.js';
+import type { RedDogView, BacView, BjTableView, CrapsView, HoldemView, KenoView, PgView, RlTableView, SicBoView, StudView, TeamBoard, WheelView, BingoView, WarView } from '../../shared/src/protocol.js';
 
 const pick = <T,>(xs: T[]): T => xs[Math.floor(Math.random() * xs.length)];
 const say = (tableId: string, id: string, opts?: { maxWait?: number }) => {
@@ -132,6 +132,13 @@ export function startVoiceTriggers(): () => void {
         const v = st as unknown as StudView;
         if (entered('decide')) say(tableId, v.game === 'caribbean' ? 'raise-or-fold' : 'play-or-fold');
         if (entered('done') && v.dealer.qualifies != null) say(tableId, v.dealer.qualifies ? 'qualifies' : 'no-qualify');
+        break;
+      }
+      case 'war': {
+        const v = st as unknown as WarView;
+        if (entered('decide')) say(tableId, 'war-tie');
+        if (entered('war')) say(tableId, v.seats.some((s) => s.war) ? 'war-go' : 'war-surrender');
+        if (entered('done') && v.seats.some((s) => s.outcome === 'war-win' || s.outcome === 'war-tie')) say(tableId, 'war-win');
         break;
       }
       case 'pai-gow': {

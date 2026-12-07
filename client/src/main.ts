@@ -12,6 +12,9 @@ import { loadManifest } from './assets';
 import { loadTabletops } from './tabletops';
 import { Net, loadToken, saveToken, serverUrl } from './net';
 import { h, store, toast } from './store';
+import { captureErrors } from './report';
+
+captureErrors();
 import { LEAGUE } from '../../shared/src/config.js';
 import { fmt } from '../../shared/src/chips.js';
 
@@ -66,6 +69,12 @@ function startSession() {
     store.apply(msg);
     if (msg.t === 'welcome') {
       saveToken(url, msg.token);
+      // New player: once, a minute in, remind them to keep their key (browsers can clear site data).
+      if (fresh) {
+        let told = false;
+        try { told = localStorage.getItem('gl.keyNudge') === '1'; localStorage.setItem('gl.keyNudge', '1'); } catch {}
+        if (!told) setTimeout(() => toast('Tip: save your player key (Menu → You → Copy sign-in link) so you can sign back in on any phone or computer.', 'info'), 60_000);
+      }
       net.hello = { t: 'resume', token: msg.token };
       if (!floorStarted) void enterFloor();
     } else if (msg.t === 'toast') {
@@ -91,7 +100,15 @@ function startSession() {
     store.status = s;
     store.emit('status');
   });
+  // A sign-in link from the menu (#key=…): sign in as that player on this device. The key lives in
+  // the fragment, which never reaches a server, and is cleared from the address bar straight away.
+  const linked = new URLSearchParams(location.hash.slice(1)).get('key');
+  if (linked) {
+    saveToken(url, linked);
+    history.replaceState(null, '', location.pathname + location.search);
+  }
   const token = loadToken(url);
+  const fresh = !token;
   if (token) {
     net.hello = { t: 'resume', token };
     showConnecting();

@@ -1,5 +1,6 @@
 /**
- * Caribbean Stud and Three Card Poker: seated players share one dealer hand.
+ * Caribbean Stud, Three Card Poker and Three Card Draw: seated players share one dealer hand.
+ * Three Card Draw adds a swap (one card, optional) before play or fold, and the dealer's swap before the reveal.
  * betting (ante [+ Pair Plus]) → deal → decide (play/raise or fold, timed) → reveal → settle.
  */
 import { randomInt } from 'node:crypto';
@@ -7,7 +8,7 @@ import { freshDeck, shuffle, type Card, type CardView } from '../../../shared/sr
 import { LEAGUE, roomById, type TableDef } from '../../../shared/src/config.js';
 import { fmt } from '../../../shared/src/chips.js';
 import type { StudSeatView, StudView, TableSummary } from '../../../shared/src/protocol.js';
-import { CARIBBEAN, THREE_CARD, settleStud, type StudResult, type StudRules } from '../../../shared/src/stud.js';
+import { CARIBBEAN, THREE_CARD, THREE_CARD_DRAW, dealerSwap, settleStud, type StudResult, type StudRules } from '../../../shared/src/stud.js';
 import type { ClubRuntime } from '../club.js';
 import { SeatedBase } from './seated.js';
 import type { GameOp, GameTable } from './types.js';
@@ -29,12 +30,17 @@ export class StudTable extends SeatedBase implements GameTable {
   private hands = new Map<string, Card[]>();
   private played = new Map<string, boolean>();
   private dealer: Card[] = [];
+  private deck: Card[] = [];
+  /** Three Card Draw: who has swapped (the position, or -1 for keeping all three). */
+  private swapped = new Map<string, number>();
+  /** Three Card Draw: which of the dealer's cards was swapped, for the reveal. */
+  private dealerSwapped = -1;
   private results = new Map<string, StudResult>();
   private message = 'Place your ante.';
 
   constructor(def: TableDef, club: ClubRuntime) {
     super(def, club);
-    this.rules = def.game === 'caribbean' ? CARIBBEAN : THREE_CARD;
+    this.rules = def.game === 'caribbean' ? CARIBBEAN : def.game === 'three-card-draw' ? THREE_CARD_DRAW : THREE_CARD;
   }
 
   handle(pid: string, op: GameOp): string | null {
@@ -45,6 +51,8 @@ export class StudTable extends SeatedBase implements GameTable {
         return this.readyUp(pid);
       case 'decide':
         return this.decide(pid, !!op.play);
+      case 'swap':
+        return this.swap(pid, Number(op.amount ?? -1));
       default:
         return 'Unknown move.';
     }
@@ -126,8 +134,10 @@ export class StudTable extends SeatedBase implements GameTable {
       this.message = 'Place your ante.';
       return this.push();
     }
-    const deck = shuffle(freshDeck(), randomInt);
-    const draw = () => deck.pop()!;
+    this.deck = shuffle(freshDeck(), randomInt);
+    const draw = () => this.deck.pop()!;
+    this.swapped.clear();
+    this.dealerSwapped = -1;
     this.hands.clear();
     this.played.clear();
     this.results.clear();
@@ -135,7 +145,7 @@ export class StudTable extends SeatedBase implements GameTable {
     this.dealer = Array.from({ length: this.rules.cards }, draw);
     this.roundNo++;
     this.phase = 'decide';
-    this.message = this.rules.game === 'caribbean' ? 'Raise (2× ante) or fold.' : 'Play (1× ante) or fold.';
+    this.message = this.rules.game === 'caribbean' ? 'Raise (2× ante) or fold.' : this.rules.draw ? 'Swap a card if you like, then play (1× ante) or fold.' : 'Play (1× ante) or fold.';
     this.setTimer(LEAGUE.timers.studDecideMs, () => {
       for (const pid of this.hands.keys()) {
         if (!this.played.has(pid)) {
@@ -148,6 +158,18 @@ export class StudTable extends SeatedBase implements GameTable {
     for (const pid of this.leaving) if (this.hands.has(pid)) this.played.set(pid, false);
     this.push();
     this.maybeReveal();
+  }
+
+  /** Three Card Draw: throw one card back for a new one (or -1 to keep all three). Once, before deciding. */
+  private swap(pid: string, index: number): string | null {
+    if (!this.rules.draw) return 'There’s no draw at this table.';
+    if (this.phase !== 'decide' || !this.hands.has(pid) || this.played.has(pid)) return 'No decision pending.';
+    if (this.swapped.has(pid)) return null; // a repeated tap swaps once
+    const hand = this.hands.get(pid)!;
+    if (index >= 0 && index < hand.length) hand[index] = this.deck.pop()!;
+    this.swapped.set(pid, index >= 0 && index < hand.length ? index : -1);
+    this.push();
+    return null;
   }
 
   private decide(pid: string, play: boolean): string | null {
@@ -171,6 +193,11 @@ export class StudTable extends SeatedBase implements GameTable {
 
   private reveal(): void {
     if (this.phase !== 'decide') return;
+    if (this.rules.draw && [...this.played.values()].some(Boolean)) {
+      // The dealer swaps by the house rule, in front of everyone.
+      this.dealerSwapped = dealerSwap(this.dealer);
+      if (this.dealerSwapped >= 0) this.dealer[this.dealerSwapped] = this.deck.pop()!;
+    }
     this.phase = 'reveal';
     this.message = 'Dealer reveals…';
     this.push();
@@ -208,6 +235,8 @@ export class StudTable extends SeatedBase implements GameTable {
     this.hands.clear();
     this.played.clear();
     this.results.clear();
+    this.swapped.clear();
+    this.dealerSwapped = -1;
     this.dealer = [];
     this.message = 'Place your ante.';
     for (const pid of [...this.seats]) {
@@ -251,6 +280,9 @@ export class StudTable extends SeatedBase implements GameTable {
       kind: 'stud', game: this.rules.game, tableId: this.def.id, phase: this.phase, msLeft: this.msLeft(), round: this.roundNo,
       seats, dealer: { cards: dealerCards, handName: dv?.name ?? null, qualifies: dv ? this.rules.dealerQualifies(dv) : null },
       canDecide: !!forPid && this.phase === 'decide' && this.hands.has(forPid) && !this.played.has(forPid),
+      canSwap: !!this.rules.draw && !!forPid && this.phase === 'decide' && this.hands.has(forPid) && !this.played.has(forPid) && !this.swapped.has(forPid),
+      swapped: forPid ? this.swapped.get(forPid) ?? null : null,
+      dealerSwapped: reveal ? this.dealerSwapped : -1,
       playCost: mine ? mine.ante * this.rules.playMultiple : 0,
       message: this.message,
     };

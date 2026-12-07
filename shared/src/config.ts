@@ -21,8 +21,10 @@ export type GameKind =
   | 'blackjack' | 'roulette'
   | 'holdem' | 'baccarat' | 'three-card' | 'caribbean' | 'pai-gow'
   | 'omaha-low' | 'follow-the-queen' | 'baseball' | 'midnight-baseball'
+  | 'seven-card-stud' | 'omaha-high' | 'omaha-hi-lo' | 'big-o' | 'high-chicago' | 'crazy-pineapple' | 'double-board' | '444' | 'five-card-draw' | 'dealers-choice'
   | 'slots'
-  | 'craps' | 'keno' | 'big-six' | 'sic-bo' | 'bingo' | 'red-dog';
+  | 'craps' | 'keno' | 'big-six' | 'sic-bo' | 'bingo' | 'red-dog'
+  | 'three-card-draw' | 'casino-war' | 'jacks-or-better';
 
 export interface DealerDef {
   /** Portrait id in assets/dealers (the CD's dealer pack; ivory floor, black poker room, gold high limit). */
@@ -52,11 +54,16 @@ export const FINISHES: { id: Felt; name: string; collection: 'Championship' | 'H
 /** Bankroll needed to choose a finish. */
 export const finishUnlock = (id: Felt): number => roomById(FINISHES.find((f) => f.id === id)?.room ?? 'floor').minBankroll;
 
-export type PokerVariant = 'holdem' | 'omaha-low' | 'follow-the-queen' | 'baseball' | 'midnight-baseball';
+export type PokerVariant = 'holdem' | 'omaha-low' | 'follow-the-queen' | 'baseball' | 'midnight-baseball'
+  | 'seven-card-stud' | 'omaha-high' | 'omaha-hi-lo' | 'big-o' | 'high-chicago' | 'crazy-pineapple' | 'double-board' | '444' | 'five-card-draw';
 export interface PokerSetup {
   variant: PokerVariant;
   /** Fixed-limit small and big bets (Midnight Baseball uses one increment), and the raise cap. */
   limit?: { small: number; big: number; cap: number };
+  /** Pot-limit betting (Pot-Limit Omaha, Big O). Without `limit` or this, it's no-limit. */
+  potLimit?: boolean;
+  /** Dealer's Choice: the games the button may pick from (each plays its own structure, shared/src/pokerGames.ts). */
+  choice?: PokerVariant[];
   ante?: number;
   bringIn?: number;
 }
@@ -143,6 +150,8 @@ export const LEAGUE = {
     pokerBotMaxMs: 1_500,
     pokerNextHandMs: 2_500,
     pokerShowdownMs: 5_000,
+    /** Dealer's Choice: time the button has to pick the game. */
+    pokerChooseMs: 15_000,
     crapsBetMs: 12_000,
     crapsRollMs: 2_200,
     crapsResultMs: 3_000,
@@ -369,6 +378,61 @@ export const TABLES: TableDef[] = [
       'Tap your next card to flip it. Five of a kind is the top hand.',
     ],
     payouts: ['The last hand standing, or the best five at the end, wins the pot.'],
+  },
+  {
+    id: 'dc-1', game: 'dealers-choice', art: 'dealers-choice', felt: 'black', name: 'Dealer’s Choice', area: 'Live Poker Room', room: 'floor',
+    tile: { x: 10, y: 21 }, playable: true, seats: 6, minBet: 10, maxBet: 1_000,
+    dealer: { name: 'Carmela “Your Call” Russo', portrait: 'dealer-27', level: 3, personality: 'Has dealt every game in the book. Asks “what’ll it be?” with a smile.' },
+    blinds: { sb: 5, bb: 10 }, buyIn: { min: 200, max: 1_000 },
+    poker: {
+      variant: 'holdem', limit: { small: 10, big: 20, cap: 4 }, ante: 2, bringIn: 5,
+      choice: ['holdem', 'omaha-high', 'omaha-hi-lo', 'omaha-low', 'big-o', 'crazy-pineapple', 'double-board', '444', 'five-card-draw', 'seven-card-stud', 'high-chicago', 'follow-the-queen', 'baseball', 'midnight-baseball'],
+    },
+    rules: [
+      'Dealer’s Choice for up to six: before every hand, the player on the button picks the game. Fourteen to choose from.',
+      'Hold’em, Crazy Pineapple, Double Board Hold’em and 444 play no limit; Pot-Limit Omaha and Big O play pot limit; Omaha Hi-Lo, Omaha Low, Five-Card Draw and the stud games play fixed limit 10/20. Blinds 5/10; stud antes 2 with a 5 bring-in.',
+      'Omaha Hi-Lo and Big O split every pot high and low (eight or better). High Chicago (Black Mariah) splits it with the highest spade face down. Double Board splits it between the boards.',
+      'Crazy Pineapple: three cards, throw one away after the flop betting. 444: four cards, every four wild, use any number of your cards. Five-Card Draw: one draw of up to three cards.',
+      'Pick within 15 seconds or the last hand’s game plays again. A bot on the button picks for itself. Each game’s full rules are on its own table or in the game list.',
+    ],
+    payouts: ['Best hand wins the pot, or each half in the split games (ties split).'],
+  },
+  {
+    id: 'war-1', game: 'casino-war', art: 'casino-war', felt: 'blue', name: 'Casino War', area: 'Back Room', room: 'floor',
+    tile: { x: 13, y: 26 }, playable: true, seats: 5, minBet: 5, maxBet: 500, maxSide: 100,
+    dealer: { name: 'Amina “Showdown” Diallo', portrait: 'dealer-05', level: 1, personality: 'Flips both cards at once and lives for a tie.' },
+    rules: [
+      'One card each against the dealer’s, aces high, from a six-deck shoe. Higher card wins even money.',
+      'A tie: go to war (raise as much as your bet again) or surrender half your bet. At war, three cards are burned and one more is dealt to each of you.',
+      'Win the war and the raise pays 1:1 and your bet pushes. Tie the war and both pay 1:1. Lose and you lose both.',
+      'Tie bet (optional, up to 100): pays 10:1 if your first card ties the dealer’s.',
+      'Out of time on a tie: you go to war if you have the chips, else you surrender.',
+    ],
+    payouts: ['Win 1:1 · war win: raise 1:1, bet pushes · war tie: both 1:1 · surrender: half back · tie bet 10:1.', 'House edge about 2.9% going to war.'],
+  },
+  {
+    id: 'tcd-1', game: 'three-card-draw', art: 'three-card-draw', felt: 'red', name: 'Three Card Draw', area: 'Back Room', room: 'floor',
+    tile: { x: 17, y: 26 }, playable: true, seats: 5, minBet: 5, maxBet: 500,
+    dealer: { name: 'Kenta “Swap” Mori', portrait: 'dealer-02', level: 1, personality: 'Quiet, quick, and always swaps his lowest card.' },
+    rules: [
+      'The League’s house game: Three Card Poker with a draw. Ante, then three cards each.',
+      'Swap one of your cards for a new one if you like (or keep all three), then play (a bet equal to your ante) or fold.',
+      'The dealer then swaps one card by the house rule (keeps a pair or better, otherwise throws the lowest card) and needs Queen high or better to qualify.',
+      'Dealer doesn’t qualify: your ante and play push. Dealer qualifies: the better hand wins both 1:1; a tie pushes.',
+      'Ante bonus on any hand you play: straight 1:1, three of a kind 4:1, straight flush 5:1. Three-card rankings: straight beats flush.',
+    ],
+    payouts: ['Ante and play 1:1 · ante bonus straight 1, trips 4, straight flush 5.', 'House edge about 1.6% playing King-9 or better, more with looser play.'],
+  },
+  {
+    id: 'jacks-1', game: 'jacks-or-better', art: 'jacks-or-better', felt: 'blue', name: 'Jacks or Better', area: 'Back Room', room: 'floor',
+    tile: { x: 21, y: 26 }, playable: true, seats: 8, minBet: 1, maxBet: 500,
+    rules: [
+      'Video poker, Jacks or Better, the full-pay 9/6 table. Pick a coin size (1, 5, 25 or 100 chips) and one to five coins.',
+      'Five cards: tap the ones to hold, then draw once. Pays go by your final hand, per coin played; a pair of jacks or better gives your bet back.',
+      'Play five coins for the big royal: 4,000 coins instead of 1,250.',
+      'Your own machine: play at your own pace, no dealer and no seat to take.',
+    ],
+    payouts: ['Per coin: royal 250 (800 at five coins) · straight flush 50 · four of a kind 25 · full house 9 · flush 6 · straight 4 · three of a kind 3 · two pair 2 · jacks or better 1.', 'About 99.5% back with perfect play.'],
   },
   {
     id: 'craps-1', game: 'craps', art: 'craps', felt: 'blue', name: 'Craps', area: 'Dice Pit', room: 'floor',

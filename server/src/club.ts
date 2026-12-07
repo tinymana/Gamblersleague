@@ -10,7 +10,7 @@ import type { Ledger, SeasonRow, SettleEvents } from './ledger.js';
 import { seasonEndsAt, seasonLabel } from '../../shared/src/season.js';
 import { moodFor, type Mood } from '../../shared/src/mood.js';
 import { defaultAvatar, isAvatar, type AvatarId } from '../../shared/src/avatars.js';
-import { buildProfile } from './stats.js';
+import { buildHistory, buildProfile } from './stats.js';
 import { BlackjackTable } from './tables/blackjackTable.js';
 import { RouletteTable } from './tables/rouletteTable.js';
 import { BaccaratTable } from './tables/baccaratTable.js';
@@ -22,6 +22,8 @@ import { KenoTable, WheelTable } from './tables/drawTables.js';
 import { BingoTable } from './tables/bingoTable.js';
 import { RedDogTable } from './tables/redDogTable.js';
 import { SlotTable } from './tables/slotTable.js';
+import { WarTable } from './tables/warTable.js';
+import { VideoPokerTable } from './tables/videoPokerTable.js';
 import type { GameTable } from './tables/types.js';
 
 export class ClubRuntime {
@@ -80,7 +82,9 @@ export class ClubRuntime {
       if (!def.playable) continue;
       if (def.game === 'blackjack') this.bj.set(def.id, new BlackjackTable(def, this));
       if (def.game === 'roulette') this.rl.set(def.id, new RouletteTable(def, this));
-      if (def.game === 'caribbean' || def.game === 'three-card') this.games.set(def.id, new StudTable(def, this));
+      if (def.game === 'caribbean' || def.game === 'three-card' || def.game === 'three-card-draw') this.games.set(def.id, new StudTable(def, this));
+      if (def.game === 'casino-war') this.games.set(def.id, new WarTable(def, this));
+      if (def.game === 'jacks-or-better') this.games.set(def.id, new VideoPokerTable(def, this));
       if (def.game === 'baccarat') this.games.set(def.id, new BaccaratTable(def, this));
       if (def.game === 'pai-gow') this.games.set(def.id, new PaiGowTable(def, this));
       if (def.poker) this.games.set(def.id, new HoldemTable(def, this));
@@ -251,8 +255,13 @@ export class ClubRuntime {
       case 'profile': {
         const target = this.ledger.player(String(msg.playerId));
         if (!target || target.club_code !== this.code) return err('That player isn’t in your club.');
-        const profile = buildProfile(this.ledger, target.id, msg.scope === 'all' ? 'all' : 'season');
+        const scope = msg.scope === 'all' ? 'all' : typeof msg.scope === 'number' && Number.isInteger(msg.scope) ? msg.scope : 'season';
+        const profile = buildProfile(this.ledger, target.id, scope);
         if (profile) this.send(pid, { t: 'profile', profile });
+        return;
+      }
+      case 'history': {
+        this.send(pid, { t: 'history', seasons: buildHistory(this.ledger, this.code) });
         return;
       }
       case 'loan.take': {
@@ -463,7 +472,10 @@ export class ClubRuntime {
       code: c.code, name: c.name, season: c.season, seasonName: LEAGUE.season.name, goal: LEAGUE.goal,
       seasonLabel: seasonLabel(c.season_key ?? '2026-12'), endsAt: seasonEndsAt(Date.now(), LEAGUE.season.timeZone),
       winner: c.winner_id ? { id: c.winner_id, name: this.nameOf(c.winner_id), at: c.winner_at! } : null,
-      champions: this.ledger.seasons(this.code, 6).filter((s) => s.champion_name).map((s) => ({ season: s.season, label: seasonLabel(s.season_key), name: s.champion_name!, net: s.champion_net ?? 0, id: s.champion_id ?? null, team: s.champion_id ? this.ledger.player(s.champion_id)?.team ?? null : null })),
+      champions: this.ledger.seasons(this.code, 6).filter((s) => s.champion_name).map((s) => ({
+        season: s.season, label: seasonLabel(s.season_key), name: s.champion_name!, net: s.champion_net ?? 0, id: s.champion_id ?? null, team: s.champion_id ? this.ledger.player(s.champion_id)?.team ?? null : null,
+        teamWinner: s.team_winner ?? null, mvp: s.mvp_name ? { name: s.mvp_name, net: s.mvp_net ?? 0, id: s.mvp_id ?? null } : null,
+      })),
     };
   }
 
@@ -492,7 +504,8 @@ export class ClubRuntime {
     const champ = row.champion_name ? `${row.champion_name} wins ${seasonLabel(row.season_key)} with ${fmt(row.champion_net ?? 0)} chips! ` : '';
     const tw = row.team_winner ? `Team ${row.team_winner === 'red' ? 'Red' : 'Blue'} takes the month${row.team_billion ? ' with a billion' : ` (${fmt(row.team_winner === 'red' ? row.red_earned ?? 0 : row.blue_earned ?? 0)} earned to ${fmt(row.team_winner === 'red' ? row.blue_earned ?? 0 : row.red_earned ?? 0)})`}. ` : '';
     this.broadcast({ t: 'teams', board: this.teamBoard() });
-    this.broadcast({ t: 'toast', text: `🏆 ${tw}${champ}Season ${info.season} (${info.seasonLabel}) starts now — everyone is back to ${fmt(LEAGUE.startingBankroll)} chips.`, tone: 'win' });
+    const mvp = row.mvp_name ? `MVP: ${row.mvp_name} (${fmt(row.mvp_net ?? 0)}). ` : '';
+    this.broadcast({ t: 'toast', text: `🏆 ${tw}${mvp}${champ}Season ${info.season} (${info.seasonLabel}) starts now — everyone is back to ${fmt(LEAGUE.startingBankroll)} chips.`, tone: 'win' });
   }
 
   shutdown(): void {

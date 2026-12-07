@@ -1,7 +1,7 @@
 /** Casino floor layout in isometric tile coordinates, shared so client and server agree. */
 import { TABLES, type TableDef } from './config.js';
 
-export const FLOOR = { w: 24, h: 25, spawn: { x: 12, y: 16 } };
+export const FLOOR = { w: 24, h: 29, spawn: { x: 12, y: 16 } };
 
 /** Decorative/locked zones drawn on the floor. */
 export const ZONES = [
@@ -13,6 +13,7 @@ export const ZONES = [
   { id: 'dice', label: 'DICE PIT', x0: 15, y0: 13, x1: 22, y1: 19, tint: 'blue' as const },
   { id: 'pit-100', label: 'RANK 100 PIT · 100K', x0: 12, y0: 1, x1: 14, y1: 7, tint: 'silver' as const },
   { id: 'slots', label: 'SLOT ROW · RUNNING JACKPOT', x0: 15, y0: 20, x1: 23, y1: 24, tint: 'blue' as const },
+  { id: 'back-room', label: 'BACK ROOM', x0: 12, y0: 25, x1: 23, y1: 28, tint: 'silver' as const },
 ];
 
 export const footprint = (t: TableDef): { x: number; y: number }[] => {

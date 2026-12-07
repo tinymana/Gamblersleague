@@ -69,6 +69,32 @@ export function omahaHigh(hole: Card[], board: Card[]): HandValue {
   return best!;
 }
 
+/**
+ * Omaha Hi-Lo and Big O's low half: exactly two hole cards and three board cards making five
+ * different ranks, all eight or lower (ace low). Null when there's no qualifying low.
+ */
+export function omahaLow8(hole: Card[], board: Card[]): HandValue | null {
+  if (board.length < 3) return null;
+  let best: HandValue | null = null;
+  for (const h of combos(hole, 2)) for (const b of combos(board, 3)) {
+    const five = [...h, ...b];
+    const vals = five.map((c) => (c.r === 'A' ? 1 : RANK_VALUE[c.r]));
+    if (new Set(vals).size !== 5 || Math.max(...vals) > 8) continue;
+    const v = evaluateLow5(five);
+    if (!best || compare(v, best) > 0) best = v;
+  }
+  return best;
+}
+
+const SUIT_NAME: Record<string, string> = { spades: '♠', hearts: '♥', clubs: '♣', diamonds: '♦' };
+/** High Chicago: the highest spade among a player's face-down cards. Null without one. */
+export function highSpadeInHole(down: Card[]): HandValue | null {
+  const spades = down.filter((c) => c.s === 'spades');
+  if (!spades.length) return null;
+  const top = spades.reduce((a, c) => (RANK_VALUE[c.r] > RANK_VALUE[a.r] ? c : a));
+  return { cat: 0, ranks: [RANK_VALUE[top.r]], name: `${top.r}${SUIT_NAME.spades} in the hole` };
+}
+
 function compare(a: HandValue, b: HandValue): number {
   if (a.cat !== b.cat) return a.cat - b.cat;
   for (let i = 0; i < Math.max(a.ranks.length, b.ranks.length); i++) {

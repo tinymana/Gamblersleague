@@ -98,6 +98,53 @@ describe('league roster', () => {
     expect(l2.teamDebts(c2.code).red).toBe(500);
   });
 
+  it('every season goes in the club’s history: results, standings, teammates, and each player’s card for that season', async () => {
+    const { buildHistory, buildProfile } = await import('../src/stats.js');
+    const { ledger, league, club, a, b } = setup();
+    ledger.db.prepare("UPDATE clubs SET season_key = '2099-01' WHERE code = ?").run(club.code);
+    league.draft(club.code, a.id, red[0].id);
+    ledger.db.prepare('INSERT INTO teammate_log (club_code, season, npc_id, team, table_id, sessions, rounds, net, at) VALUES (?, 1, ?, ?, ?, 3, 40, 250, 0)').run(club.code, red[0].id, 'red', 'slots-red');
+    const r = ledger.openRound(club.code, 'rl-1', 'roulette');
+    const w = ledger.placeWager(a.id, r, 100, {});
+    if (!w.ok) throw new Error();
+    ledger.settleRound(r, new Map([[w.wagerId, 300]]));
+    ledger.db.prepare('UPDATE players SET best_streak = 5 WHERE id = ?').run(a.id);
+    ledger.rolloverSeason(club.code, '2099-02');
+    // Season 2: Bee wins one; then it ends too.
+    const r2 = ledger.openRound(club.code, 'rl-1', 'roulette');
+    const w2 = ledger.placeWager(b.id, r2, 50, {});
+    if (!w2.ok) throw new Error();
+    ledger.settleRound(r2, new Map([[w2.wagerId, 100]]));
+    ledger.rolloverSeason(club.code, '2099-03');
+    const hist = buildHistory(ledger, club.code);
+    expect(hist.map((s) => s.season)).toEqual([2, 1]);
+    const s1 = hist[1];
+    expect(s1).toMatchObject({ teamWinner: 'red', rounds: 1, wagered: 100, champion: { id: a.id, net: 1200 } });
+    expect(s1.standings[0]).toMatchObject({ id: a.id, name: 'Ace', team: 'red', net: 1200, bestStreak: 5 });
+    expect(s1.teammates).toEqual([{ npc: red[0].id, team: 'red', sessions: 3, net: 250 }]);
+    expect(hist[0].champion!.id).toBe(b.id);
+    // Ace's card for season 1 (not this one): that season's hands and how it ended.
+    const card = buildProfile(ledger, a.id, 1)!;
+    expect(card).toMatchObject({ scope: 'past', season: 1, past: { rank: 1, finalNet: 1200, champion: true, bestStreak: 5 } });
+    expect(card.overall.rounds).toBe(1);
+    expect(card.seasons.map((x) => x.season)).toEqual([2, 1]);
+    expect(buildProfile(ledger, a.id, 2)!.overall.rounds).toBe(0);
+  });
+
+  it('the MVP is the biggest bankroll on the winning team, even when someone on the losing team has more', () => {
+    const { ledger, league, club, a, b } = setup();
+    const c = ledger.createPlayer(club.code, 'Cee', 3, { x: 0, y: 0 }).player;
+    ledger.setTeam(c.id, 'red');
+    league.draft(club.code, a.id, red[0].id);
+    ledger.db.prepare('UPDATE teammates SET bankroll = ? WHERE npc_id = ?').run(LEAGUE.goal, red[0].id);
+    ledger.checkTeamBillion(club.code); // Red wins the month
+    ledger.grant(c.id, 4000, 'win'); // Cee 5,000: Red's MVP
+    ledger.grant(b.id, 9000, 'win'); // Bee 10,000 on Blue: champion, not MVP
+    const row = ledger.rolloverSeason(club.code, '2099-01')!;
+    expect(row).toMatchObject({ team_winner: 'red', champion_id: b.id, mvp_id: c.id, mvp_name: 'Cee', mvp_net: 5000 });
+    expect(ledger.seasons(club.code)[0]).toMatchObject({ mvp_id: c.id, mvp_net: 5000 });
+  });
+
   it('a teammate running low asks the team; a loan comes out of the wallet and comes back with thanks', () => {
     const { ledger, league, club, a, b } = setup();
     league.draft(club.code, a.id, red[0].id);

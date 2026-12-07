@@ -21,6 +21,7 @@ export const DEALER_VOICE: Record<string, DealerSlot> = {
   'bac-1': 'dealer-man-older', 'pg-1': 'dealer-woman-mid', 'big-six-1': 'dealer-man-young', 'rd-1': 'dealer-woman-mid', 'craps-1': 'dealer-man-older', 'sic-bo-1': 'dealer-woman-young',
   'bingo-1': 'dealer-woman-older', 'keno-1': 'dealer-woman-older', 'holdem-1': 'dealer-woman-young', 'omaha-low-1': 'dealer-woman-mid',
   'ftq-1': 'dealer-man-young', 'baseball-1': 'dealer-woman-young', 'midnight-1': 'dealer-man-older',
+  'dc-1': 'dealer-woman-mid', 'war-1': 'dealer-woman-young', 'tcd-1': 'dealer-man-young',
 };
 
 /** Who each teammate sounds like (matched to their portrait). */
@@ -98,6 +99,7 @@ const GAME_LINES: Record<string, Bank> = {
     ...Object.fromEntries([1, 2, 3].map((n) => [`rd-spread-${n}`, `Spread of ${words(n)}. Pays ${['', 'five', 'four', 'two'][n]} to one.`])),
     ...Object.fromEntries([4, 5, 6, 7, 8, 9, 10, 11].map((n) => [`rd-spread-${n}`, `Spread of ${words(n)}. Even money.`])),
   },
+  war: { 'war-tie': 'A tie! War, or surrender?', 'war-go': 'War! Burning three.', 'war-win': 'You win the war!', 'war-surrender': 'Surrender. Half comes back.' },
   'pai-gow': { 'house-way': 'Setting the house way.', 'both-win': 'You win both hands!', 'one-each': 'One each. That’s a push.', 'pai-gow': 'Pai Gow. Nothing in it.' },
   poker: {
     blinds: 'Blinds are in.', flop: 'The flop.', turn: 'The turn.', river: 'The river.', showdown: 'Showdown.', 'all-in': 'All in!', 'ship-it': 'Ship it!',
@@ -110,6 +112,7 @@ export const TABLE_GAME: Record<string, keyof typeof GAME_LINES> = {
   'bj-1': 'blackjack', 'bj-2': 'blackjack', 'rl-1': 'roulette', 'craps-1': 'craps', 'sic-bo-1': 'sic-bo', 'keno-1': 'keno', 'bingo-1': 'bingo',
   'big-six-1': 'big-six', 'rd-1': 'red-dog', 'bac-1': 'baccarat', 'cs-1': 'stud', 'tcp-1': 'stud', 'pg-1': 'pai-gow',
   'holdem-1': 'poker', 'omaha-low-1': 'poker', 'ftq-1': 'poker', 'baseball-1': 'poker', 'midnight-1': 'poker',
+  'dc-1': 'poker', 'war-1': 'war', 'tcd-1': 'stud',
 };
 
 const ANNOUNCER: Bank = {

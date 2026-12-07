@@ -1,11 +1,13 @@
 /** Builds a player's profile and per-game analytics from settled wagers. */
 import { GAME_LABEL, type GameStats, type PlayerProfile, type StatLine, type WagerDetail } from '../../shared/src/analytics.js';
+import type { SeasonHistory, Team } from '../../shared/src/protocol.js';
 import { fmt } from '../../shared/src/chips.js';
 import { CAT, CAT3 } from '../../shared/src/poker.js';
 import { BET_LABEL, type RouletteBetKind } from '../../shared/src/roulette.js';
 import { CRAPS_LABEL, SICBO_LABEL, type CrapsBet } from '../../shared/src/dice.js';
 import { WHEEL_LABEL, type WheelSpot } from '../../shared/src/draws.js';
-import type { Ledger } from './ledger.js';
+import type { Ledger, Standing } from './ledger.js';
+import { seasonLabel } from '../../shared/src/season.js';
 
 interface Row {
   amount: number;
@@ -20,14 +22,40 @@ interface Row {
 
 const pct = (n: number, d: number) => (d ? `${Math.round((n / d) * 100)}%` : '—');
 
-export function buildProfile(ledger: Ledger, playerId: string, scope: 'season' | 'all'): PlayerProfile | null {
+/** A player card: this season, all-time, or one past season (by number). */
+/** Every finished season in a club, newest first: results, standings, teammates and how much was played. */
+export function buildHistory(ledger: Ledger, code: string): SeasonHistory[] {
+  return ledger.seasons(code, 240).map((s) => {
+    const standings = JSON.parse(s.standings) as Standing[];
+    const teammates = ledger.db.prepare('SELECT npc_id, team, SUM(sessions) sessions, SUM(net) net FROM teammate_log WHERE club_code = ? AND season = ? GROUP BY npc_id, team ORDER BY SUM(net) DESC')
+      .all(code, s.season) as { npc_id: string; team: Team; sessions: number; net: number }[];
+    const play = ledger.db.prepare(`SELECT COUNT(DISTINCT r.id) rounds, COALESCE(SUM(w.amount), 0) wagered FROM rounds r JOIN wagers w ON w.round_id = r.id
+        WHERE r.club_code = ? AND r.season = ? AND w.status = 'settled'`).get(code, s.season) as { rounds: number; wagered: number };
+    return {
+      season: s.season, label: seasonLabel(s.season_key), endedAt: s.ended_at,
+      teamWinner: s.team_winner ?? null, teamBillion: !!s.team_billion, earned: { red: s.red_earned ?? null, blue: s.blue_earned ?? null },
+      champion: s.champion_name ? { id: s.champion_id, name: s.champion_name, net: s.champion_net ?? 0 } : null,
+      mvp: s.mvp_name ? { id: s.mvp_id ?? null, name: s.mvp_name, net: s.mvp_net ?? 0 } : null,
+      standings: standings.map((x) => ({ id: x.id, name: x.name, net: x.net, team: x.team ?? ledger.player(x.id)?.team ?? null, defaulted: x.defaulted, bestStreak: x.bestStreak ?? null })),
+      teammates: teammates.map((t) => ({ npc: t.npc_id, team: t.team, sessions: t.sessions, net: t.net })),
+      rounds: play.rounds, wagered: play.wagered,
+    };
+  });
+}
+
+export function buildProfile(ledger: Ledger, playerId: string, scope: 'season' | 'all' | number): PlayerProfile | null {
   const p = ledger.player(playerId);
   if (!p) return null;
   const club = ledger.club(p.club_code)!;
+  const season = scope === 'all' ? null : scope === 'season' ? club.season : scope;
   const rows = ledger.db.prepare(`SELECT w.amount, w.payout, w.detail, w.spec, r.game, r.season, r.id AS round_id, w.created_at AS at
       FROM wagers w JOIN rounds r ON r.id = w.round_id
-      WHERE w.player_id = ? AND w.status = 'settled' ${scope === 'season' ? 'AND r.season = ?' : ''} ORDER BY w.created_at`)
-    .all(...(scope === 'season' ? [playerId, club.season] : [playerId])) as unknown as Row[];
+      WHERE w.player_id = ? AND w.status = 'settled' ${season !== null ? 'AND r.season = ?' : ''} ORDER BY w.created_at`)
+    .all(...(season !== null ? [playerId, season] : [playerId])) as unknown as Row[];
+  // A past season: how it ended for them (from the season's final standings).
+  const past = typeof scope === 'number' ? ledger.seasons(p.club_code, 240).find((s) => s.season === scope) ?? null : null;
+  const pastStanding = past ? (JSON.parse(past.standings) as Standing[]).find((x) => x.id === playerId) ?? null : null;
+  const pastRank = past && pastStanding ? (JSON.parse(past.standings) as Standing[]).findIndex((x) => x.id === playerId) + 1 : null;
 
   const byGame = new Map<string, Row[]>();
   for (const r of rows) byGame.set(r.game, [...(byGame.get(r.game) ?? []), r]);
@@ -55,7 +83,13 @@ export function buildProfile(ledger: Ledger, playerId: string, scope: 'season' |
   return {
     id: p.id, name: p.name, color: p.color, team: p.team, status: p.status,
     netWorth: p.wallet + inPlay - p.loan, chips: p.wallet + inPlay, loan: p.loan,
-    scope, season: club.season, seasonsPlayed, championships, teamContribution,
+    scope: typeof scope === 'number' ? 'past' : scope, season: season ?? club.season, seasonsPlayed, championships, teamContribution,
+    past: past ? {
+      label: seasonLabel(past.season_key), finalNet: pastStanding?.net ?? null, rank: pastRank, players: (JSON.parse(past.standings) as Standing[]).length,
+      champion: past.champion_id === playerId, mvp: past.mvp_id === playerId, teamWon: !!p.team && past.team_winner === p.team,
+      bestStreak: pastStanding?.bestStreak ?? null, loansTaken: pastStanding?.loansTaken ?? null,
+    } : null,
+    seasons: ledger.seasons(p.club_code, 240).filter((s) => (JSON.parse(s.standings) as Standing[]).some((x) => x.id === playerId)).map((s) => ({ season: s.season, label: seasonLabel(s.season_key) })),
     overall: {
       rounds: rv.length, wagered, net, roi: wagered ? Math.round((net / wagered) * 1000) / 10 : 0,
       winRate: rv.length ? Math.round((rv.filter((x) => x.net > 0).length / rv.length) * 100) : 0,
@@ -123,9 +157,9 @@ function extraFor(game: string, ds: WagerDetail[], bets: number): StatLine[] {
       { label: 'Most common result', value: mostCommon(rl.map((d) => String(d.result))) ?? '—' },
     ];
   }
-  if (game === 'caribbean' || game === 'three-card') {
-    const st = ds.filter((d): d is Extract<WagerDetail, { g: 'caribbean' | 'three-card' }> => d.g === game);
-    const best = st.reduce<Extract<WagerDetail, { g: 'caribbean' | 'three-card' }> | null>((a, d) => (!a || d.cat > a.cat ? d : a), null);
+  if (game === 'caribbean' || game === 'three-card' || game === 'three-card-draw') {
+    const st = ds.filter((d): d is Extract<WagerDetail, { g: 'caribbean' | 'three-card' | 'three-card-draw' }> => d.g === game);
+    const best = st.reduce<Extract<WagerDetail, { g: 'caribbean' | 'three-card' | 'three-card-draw' }> | null>((a, d) => (!a || d.cat > a.cat ? d : a), null);
     const lines: StatLine[] = [
       { label: 'Hands', value: fmt(st.length) },
       { label: game === 'caribbean' ? 'Raised' : 'Played', value: pct(count(st, (d) => d.played), st.length) },
@@ -136,6 +170,30 @@ function extraFor(game: string, ds: WagerDetail[], bets: number): StatLine[] {
     ];
     if (game === 'three-card') lines.push({ label: 'Pair Plus wins', value: `${fmt(count(st, (d) => d.sideWin))} of ${fmt(count(st, (d) => d.side > 0))}` });
     return lines;
+  }
+  if (game === 'casino-war') {
+    const wd = ds.filter((d): d is Extract<WagerDetail, { g: 'casino-war' }> => d.g === 'casino-war');
+    return [
+      { label: 'Rounds', value: fmt(wd.length) },
+      { label: 'Won', value: pct(count(wd, (d) => d.outcome === 'win' || d.outcome === 'war-win' || d.outcome === 'war-tie'), wd.length) },
+      { label: 'Wars fought', value: fmt(count(wd, (d) => d.outcome.startsWith('war-'))) },
+      { label: 'Wars won', value: fmt(count(wd, (d) => d.outcome === 'war-win' || d.outcome === 'war-tie')) },
+      { label: 'Surrenders', value: fmt(count(wd, (d) => d.outcome === 'surrender')) },
+      { label: 'Tie bets that hit', value: `${fmt(count(wd, (d) => d.tieWin))} of ${fmt(count(wd, (d) => d.tie > 0))}` },
+    ];
+  }
+  if (game === 'jacks-or-better') {
+    const vd = ds.filter((d): d is Extract<WagerDetail, { g: 'jacks-or-better' }> => d.g === 'jacks-or-better');
+    const order = ['royal', 'straight-flush', 'quads', 'full-house', 'flush', 'straight', 'trips', 'two-pair', 'jacks'];
+    const best = vd.map((d) => d.line).filter((l): l is string => !!l).sort((a, b) => order.indexOf(a) - order.indexOf(b))[0];
+    const label: Record<string, string> = { royal: 'Royal flush', 'straight-flush': 'Straight flush', quads: 'Four of a kind', 'full-house': 'Full house', flush: 'Flush', straight: 'Straight', trips: 'Three of a kind', 'two-pair': 'Two pair', jacks: 'Jacks or better' };
+    return [
+      { label: 'Hands', value: fmt(vd.length) },
+      { label: 'Paying hands', value: pct(count(vd, (d) => !!d.line), vd.length) },
+      { label: 'Played max coins', value: pct(count(vd, (d) => d.coins === 5), vd.length) },
+      { label: 'Best hand', value: best ? label[best] : '—' },
+      { label: 'Four of a kind or better', value: fmt(count(vd, (d) => !!d.line && order.indexOf(d.line) <= 2)) },
+    ];
   }
   if (game === 'baccarat') {
     const bc = ds.filter((d): d is Extract<WagerDetail, { g: 'baccarat' }> => d.g === 'baccarat');
@@ -168,8 +226,8 @@ function extraFor(game: string, ds: WagerDetail[], bets: number): StatLine[] {
       { label: 'Jackpot winnings', value: fmt(sd.reduce((a, d) => a + (d.jackpotWon ?? 0), 0)) },
     ];
   }
-  if (['holdem', 'omaha-low', 'follow-the-queen', 'baseball', 'midnight-baseball'].includes(game)) {
-    const stud = game === 'follow-the-queen' || game === 'baseball';
+  if (['holdem', 'omaha-low', 'follow-the-queen', 'baseball', 'midnight-baseball', 'seven-card-stud', 'omaha-high', 'omaha-hi-lo', 'big-o', 'high-chicago', 'crazy-pineapple', 'double-board', '444', 'five-card-draw', 'dealers-choice'].includes(game)) {
+    const stud = ['follow-the-queen', 'baseball', 'seven-card-stud', 'high-chicago'].includes(game);
     const hd = ds.filter((d): d is Extract<WagerDetail, { g: 'holdem' }> => d.g === 'holdem');
     const best = hd.reduce<Extract<WagerDetail, { g: 'holdem' }> | null>((a, d) => (d.hand && (!a || d.cat > a.cat) ? d : a), null);
     const sd = hd.filter((d) => d.showdown);

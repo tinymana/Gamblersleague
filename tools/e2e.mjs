@@ -452,15 +452,40 @@ await M.evaluate(() => window.__gl.net.send({ t: 'unsit' })); await wait(800);
 }
 
 // ---- poker variants: Omaha Low, Follow the Queen, Baseball, Midnight Baseball ----------------
-async function playVariant(P, tableId, name, tag) {
+const P_PICKS = [];
+const PICK_ORDER = ['Five-Card Draw', 'Crazy Pineapple', 'Big O', 'Double Board Hold’em', 'High Chicago (Black Mariah)', '444'];
+async function playVariant(P, tableId, name, tag, want = 3) {
   await P.evaluate((id) => { window.__gl.panels.close(); window.__gl.panels.openTable(id); }, tableId);
   await P.locator('.sheet .actions-top button:has-text("Sit down")').click();
   await P.waitForSelector('.poker-stage');
   let acted = 0, flipped = 0, shotTaken = false;
   const t0 = Date.now();
-  while (Date.now() - t0 < 90_000 && acted + flipped < 3) {
+  while (Date.now() - t0 < 150_000 && acted + flipped < want) {
+    // Dealer's Choice: your pick.
+    const games = P.locator('.dc-game');
+    if (await games.count()) {
+      const label = PICK_ORDER[P_PICKS.length % PICK_ORDER.length];
+      if (!P_PICKS.length) await shot(P, `${tag}-pick`);
+      if (await P.locator('.dc-game', { hasText: label }).first().click({ timeout: 6000 }).then(() => true, () => false)) P_PICKS.push(label);
+      await wait(350);
+      continue;
+    }
+    // Five-Card Draw: mark one card, then draw.
+    const drawBtn = P.locator('.poker-actions button:has-text("Draw"), .poker-actions button:has-text("Stand pat")');
+    if (await P.locator('.poker-hand-cards .card.draw-pick').count()) {
+      await shot(P, `${tag}-draw`);
+      await P.locator('.poker-hand-cards .card.draw-pick').first().click({ timeout: 6000 }).catch(() => {});
+      if (await drawBtn.first().click({ timeout: 6000 }).then(() => true, () => false)) { acted++; P.drew = (P.drew ?? 0) + 1; }
+      await wait(350);
+      continue;
+    }
     const flipBtn = P.locator('.poker-actions button:has-text("Flip next card")');
-    if (await flipBtn.count()) {
+    const pick = P.locator('.poker-hand-cards .card.discard-pick');
+    if (await pick.count()) {
+      // Crazy Pineapple: tap a card to throw it away.
+      if (!shotTaken) { await shot(P, `${tag}-discard`); shotTaken = true; }
+      if (await pick.nth(0).click({ timeout: 6000 }).then(() => true, () => false)) { acted++; P.discarded = (P.discarded ?? 0) + 1; }
+    } else if (await flipBtn.count()) {
       if (!shotTaken) { await shot(P, `${tag}-your-flip`); shotTaken = true; }
       if (await flipBtn.click({ timeout: 6000 }).then(() => true, () => false)) flipped++;
     } else if (await P.locator('.poker-actions button').count()) {
@@ -483,6 +508,13 @@ await playVariant(A, 'baseball-1', 'Baseball', '37-baseball');
 const mb = await playVariant(A, 'midnight-1', 'Midnight Baseball', '38-midnight');
 check(mb.seats.every((x) => x.cards.length === 0), 'Midnight Baseball: no face-down card is ever sent to anyone');
 await playVariant(M, 'midnight-1', 'Midnight Baseball on iPhone', '39-mobile-midnight');
+// Dealer's Choice (0.11.0): the button picks the game; the loop picks a different one each time.
+P_PICKS.length = 0;
+const dc = await playVariant(A, 'dc-1', 'Dealer’s Choice', '39a-dealers-choice', 6);
+check(dc.choice?.options.length === 14, `Dealer’s Choice offers fourteen games (${dc.choice?.options.length})`);
+check(P_PICKS.length > 0 || dc.hand >= 2, `Dealer’s Choice: picked ${P_PICKS.join(', ') || '(bots picked)'}; played ${dc.variant}`);
+await playVariant(M, 'dc-1', 'Dealer’s Choice on iPhone', '39b-mobile-dealers-choice', 6);
+
 
 // ---- League slots and the running jackpot ---------------------------------------------------
 {
@@ -572,7 +604,7 @@ await playVariant(M, 'midnight-1', 'Midnight Baseball on iPhone', '39-mobile-mid
   // A real trigger: with cutscenes on, borrowing from the house plays the loan scene.
   await A.evaluate(() => localStorage.setItem('gl:cutscenes:off', '0'));
   await A.evaluate(() => window.__gl.net.send({ t: 'loan.take' }));
-  await A.waitForSelector('.cutscene', { timeout: 8000 }).catch(() => {});
+  await A.waitForSelector('.cutscene .cut-img', { timeout: 20_000 }).catch(() => {});
   await wait(1500); await shot(A, '48-cutscene-house-loan');
   const loanScene = await A.evaluate(() => [...document.querySelectorAll('.cutscene .cut-img')].map((i) => i.src.split('/').slice(-2).join('/')));
   check(loanScene.some((x) => x.startsWith('house-loan/')), `taking a loan plays the house-loan cutscene (${loanScene.join(', ')})`);
@@ -588,6 +620,89 @@ await playVariant(M, 'midnight-1', 'Midnight Baseball on iPhone', '39-mobile-mid
   await M.tap('.cut-skip', { timeout: 3000 }).catch(() => {}); // (a slow test machine may finish the scene first)
   await M.waitForFunction(() => window.__cutDone, null, { timeout: 10_000 });
   check(!(await M.$('.cutscene')), 'Skip closes the cutscene on iPhone');
+}
+
+// ---- Back Room (0.11.0): Jacks or Better, Casino War, Three Card Draw; season History ----------
+{
+  await A.evaluate(() => { window.__gl.panels.close(); window.__gl.panels.openTable('jacks-1'); });
+  await A.click('.sheet .actions-top button:has-text("Play")');
+  await A.waitForSelector('.vp-stage');
+  const w0 = (await you(A)).wallet;
+  await A.click('button:has-text("Deal ·")');
+  await A.waitForSelector('.vp-hold .card', { timeout: 10_000 });
+  await A.locator('.vp-hold .card').nth(0).click();
+  await shot(A, '49a-jacks-or-better');
+  await A.click('.actions-row button:has-text("Draw")');
+  await A.waitForFunction(() => window.__gl.store.games.get('jacks-1')?.last, null, { timeout: 10_000 });
+  const vp = await A.evaluate(() => window.__gl.store.games.get('jacks-1'));
+  const w1 = (await you(A)).wallet;
+  check(vp.last.cards.length === 5 && w1 === w0 - vp.last.bet + vp.last.payout, `Jacks or Better: dealt, held, drew; ${vp.last.line ?? 'no win'} (${w0} → ${w1})`);
+  await A.evaluate(() => { window.__gl.panels.close(); window.__gl.panels.openTable('tcd-1'); });
+  await A.click('.sheet .actions-top button:has-text("Sit down")');
+  await A.waitForFunction(() => window.__gl.store.you.seatedAt === 'tcd-1', null, { timeout: 10_000 });
+  await A.locator('.chip-row button').first().click();
+  await A.click('button:has-text("Place bet")');
+  await A.click('button:has-text("Deal")');
+  await A.waitForSelector('.my-hand .card.discard-pick', { timeout: 15_000 });
+  const before = await A.evaluate(() => JSON.stringify(window.__gl.store.games.get('tcd-1').seats.find((s) => s.playerId === window.__gl.store.you.id).cards));
+  await A.locator('.my-hand .card.discard-pick').first().click();
+  await A.waitForFunction(() => window.__gl.store.games.get('tcd-1').swapped !== null, null, { timeout: 10_000 });
+  const after = await A.evaluate(() => JSON.stringify(window.__gl.store.games.get('tcd-1').seats.find((s) => s.playerId === window.__gl.store.you.id).cards));
+  check(before !== after, 'Three Card Draw: tapping a card swaps it');
+  await A.locator('.decision button').first().click();
+  await A.waitForFunction(() => window.__gl.store.games.get('tcd-1').phase === 'done', null, { timeout: 20_000 });
+  await shot(A, '49b-three-card-draw');
+  await A.evaluate(() => window.__gl.net.send({ t: 'unsit' }));
+  await A.waitForFunction(() => !window.__gl.store.you.seatedAt, null, { timeout: 30_000 });
+  await A.evaluate(() => { window.__gl.panels.close(); window.__gl.panels.openTable('war-1'); });
+  await A.click('.sheet .actions-top button:has-text("Sit down")');
+  await A.waitForFunction(() => window.__gl.store.you.seatedAt === 'war-1', null, { timeout: 10_000 });
+  await A.locator('.chip-row button').first().click();
+  await A.click('button:has-text("Place bet")');
+  await A.click('button:has-text("Deal")');
+  for (let k = 0; k < 40; k++) {
+    const st = await A.evaluate(() => window.__gl.store.games.get('war-1'));
+    if (st.phase === 'done') break;
+    if (st.canChoose) await A.click('button:has-text("Go to war")').catch(() => {});
+    await wait(500);
+  }
+  const war = await A.evaluate(() => window.__gl.store.games.get('war-1'));
+  const me = war.seats.find((x) => x.playerId);
+  check(war.phase === 'done' && !!me.outcome, `Casino War: a round played to the end (${me.outcome})`);
+  await shot(A, '49c-casino-war');
+  await A.evaluate(() => window.__gl.net.send({ t: 'unsit' }));
+  await A.waitForFunction(() => !window.__gl.store.you.seatedAt, null, { timeout: 30_000 });
+  await A.evaluate(() => { window.__gl.panels.close(); window.__gl.panels.openLeaderboard('history'); });
+  await A.waitForFunction(() => Array.isArray(window.__gl.store.history), null, { timeout: 10_000 });
+  check(await A.locator('.sheet h2, .sheet h1').first().innerText().then((t) => /history/i.test(t)).catch(() => false), 'the History tab opens (no finished seasons yet)');
+}
+
+// ---- Beta: sign-in link and Report a problem ------------------------------------------------
+{
+  await M.evaluate(() => { window.__gl.panels.close(); window.__gl.panels.openMenu(); });
+  await M.waitForSelector('#report-note');
+  await M.fill('#report-note', 'Test report from the e2e.');
+  await M.evaluate(() => { navigator.share = undefined; window.__copied = null; navigator.clipboard.writeText = async (t) => { window.__copied = t; }; });
+  await M.click('button:has-text("Send report")');
+  await M.waitForFunction(() => window.__copied, null, { timeout: 5000 });
+  const report = await M.evaluate(() => window.__copied);
+  check(/Test report from the e2e/.test(report) && /Version: \d/.test(report) && /Club: .*\([A-Z0-9]{6}\)/.test(report), 'Report a problem builds a report with your note, the version and the club');
+  await M.click('button:has-text("Copy sign-in link")');
+  const link = await M.evaluate(() => window.__copied);
+  check(/#key=/.test(link), 'the menu copies a sign-in link');
+  await shot(M, '50-mobile-menu-report');
+  // Open the link in a fresh browser: signed straight in as the same player.
+  const ctxL = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await ctxL.addInitScript(() => localStorage.setItem('gl:cutscenes:off', '1'));
+  const L = await ctxL.newPage(); watch(L, 'L');
+  const mobId = (await you(M)).id;
+  await L.goto(URL + link.slice(link.indexOf('#')));
+  await L.waitForSelector('.press-start');
+  await L.keyboard.press('Enter');
+  await L.waitForSelector('#floor canvas', { timeout: 30_000 });
+  await wait(1500);
+  check((await you(L)).id === mobId && !(await L.evaluate(() => location.hash)), 'the sign-in link signs you in on another device and clears the key from the address bar');
+  await ctxL.close();
 }
 
 console.log(errors.length ? `ERRORS:\n${errors.join('\n')}` : 'no page errors');
