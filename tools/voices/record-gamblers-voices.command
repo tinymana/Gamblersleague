@@ -35,9 +35,11 @@ else
     code=$(curl -sS -o "$TMP/v$i.json" -w "%{http_code}" -H "xi-api-key: $KEY" "$API/voices/$IDS[$i]")
     if [[ "$code" == "401" ]]; then print "ElevenLabs didn't accept that key. Check it and run the script again."; exit 1; fi
     if [[ "$code" != "200" ]]; then
-      print "Voice $IDS[$i] isn't in your account (ElevenLabs said $code)."
-      print "Open it in the ElevenLabs Voice Library, click 'Add to my voices', then run this again."
-      exit 1
+      # Not in this account's voices (e.g. it was added on another account). Still cast it, without its labels;
+      # if ElevenLabs won't record with it, those lines are skipped and you'll be told which voice to add.
+      print "  Couldn't look up $IDS[$i] on this account (ElevenLabs said $code); casting it without its labels."
+      NAME[$i]="$IDS[$i]"; G[$i]=""; A[$i]=1; USED[$i]=0
+      continue
     fi
     NAME[$i]=$(plutil -extract name raw -o - "$TMP/v$i.json" 2>/dev/null || print "Voice $i")
     g=$(plutil -extract labels.gender raw -o - "$TMP/v$i.json" 2>/dev/null || print "")
@@ -660,9 +662,11 @@ fi
 
 # ---- record --------------------------------------------------------------------------------
 done_n=0; fails=0
+typeset -A SKIP
 while IFS=$'\t' read -r slot id len enc; do
   f="$OUT/$slot/$id.mp3"
   [[ -s "$f" ]] && continue
+  [[ -n "${SKIP[$slot]:-}" ]] && continue
   mkdir -p "$OUT/$slot"
   text=$(print -r -- "$enc" | base64 -D)
   body="{\"model_id\":\"$MODEL\",\"text\":$text,\"voice_settings\":{\"stability\":0.45,\"similarity_boost\":0.8,\"style\":0.35,\"use_speaker_boost\":true}}"
@@ -677,6 +681,12 @@ while IFS=$'\t' read -r slot id len enc; do
     printf "\r  recorded %d of %d   " "$done_n" "$todo"
   else
     print ""
+    if [[ "$code" == "404" ]] || grep -q "voice_not_found" "$TMP/clip.mp3" 2>/dev/null; then
+      SKIP[$slot]=1
+      print "Voice $CAST[$slot] ($slot) isn't available on this account. Skipping its lines for now."
+      print "  To record them: open that voice in the ElevenLabs Voice Library on this account, click 'Add to my voices', and run this again."
+      continue
+    fi
     print "ElevenLabs said $code for $slot/$id: $(head -c 300 "$TMP/clip.mp3")"
     [[ "$code" == "401" ]] && { print "The key stopped working. Run the script again with a working key."; exit 1; }
     if grep -q "quota" "$TMP/clip.mp3" 2>/dev/null; then print "Out of credits. What's recorded is kept; run this again once you have more."; break; fi
