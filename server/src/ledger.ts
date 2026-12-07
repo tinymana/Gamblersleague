@@ -27,6 +27,8 @@ export interface PlayerRow {
   loans_taken: number;
   streak?: number;
   best_streak?: number;
+  skill_points?: number;
+  luck_training?: number;
   loan_defaulted: number;
   team: Team | null;
   avatar: string | null;

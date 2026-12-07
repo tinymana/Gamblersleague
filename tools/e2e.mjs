@@ -677,6 +677,18 @@ await playVariant(M, 'dc-1', 'Dealer’s Choice on iPhone', '39b-mobile-dealers-
   check(await A.locator('.sheet h2, .sheet h1').first().innerText().then((t) => /history/i.test(t)).catch(() => false), 'the History tab opens (no finished seasons yet)');
 }
 
+// ---- League Play (0.12.0): Milestones & gear, Luck before you sit ----------------------------
+{
+  await A.evaluate(() => { window.__gl.panels.close(); window.__gl.panels.openGear(); });
+  await A.waitForSelector('.gear-row .gear-piece', { timeout: 10_000 });
+  const gear = await A.evaluate(() => window.__gl.store.gear);
+  check(gear.milestones.length === 12 && gear.milestones.find((m) => m.id === 'first-round').done, `Milestones & gear: 12 milestones, first round done (${gear.points} skill points, Luck ${gear.luck}%)`);
+  await shot(A, '49d-milestones-gear');
+  await A.evaluate(() => { window.__gl.panels.close(); window.__gl.panels.openTable('bj-1'); });
+  const luckFact = await A.locator('dl.facts dd', { hasText: 'bonus on each winning hand' }).count();
+  check(luckFact === 1, 'blackjack info card shows your Luck before you sit');
+}
+
 // ---- Beta: sign-in link and Report a problem ------------------------------------------------
 {
   await M.evaluate(() => { window.__gl.panels.close(); window.__gl.panels.openMenu(); });

@@ -130,7 +130,15 @@ export function startCutsceneTriggers(): () => void {
     if (!s || s.playerId !== store.you?.id) return;
     play('hot-streak', { team: s.team ?? team(), caption: `You’re on fire: ${s.streak} wins in a row!` });
   };
-  const offs = [store.on('club', () => (started ? onClub() : onArrive())), store.on('you', () => (started ? onYou() : onArrive())), store.on('game', onGame), store.on('streak', onStreak)];
+  // Dominique introduces herself the first time each season you look at her table.
+  const onRival = (e: Event) => {
+    const club = store.club;
+    if ((e as CustomEvent).detail !== 'bj-2' || !club || !once(`rival:${club.season}`)) return;
+    play('rival-intro', { caption: 'Dominique “The Ledger” Kessler holds court at High Limit Blackjack. Her table cuts your Luck by 40%. Beat her: win 10 hands there this season.' });
+  };
+  document.addEventListener('gl-open-table', onRival);
+  const offs = [store.on('club', () => (started ? onClub() : onArrive())), store.on('you', () => (started ? onYou() : onArrive())), store.on('game', onGame), store.on('streak', onStreak),
+    () => document.removeEventListener('gl-open-table', onRival)];
   onArrive();
   return () => { clearInterval(finalHour); offs.forEach((f) => f()); };
 }

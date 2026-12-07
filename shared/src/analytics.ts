@@ -1,7 +1,7 @@
 /** Player analytics: per-wager details recorded at settlement, and the profile the client shows. */
 
 export type WagerDetail =
-  | { g: 'blackjack'; hands: { outcome: string; total: number; doubled: boolean; blackjack: boolean }[]; split: boolean; dealer: number }
+  | { g: 'blackjack'; hands: { outcome: string; total: number; doubled: boolean; blackjack: boolean }[]; split: boolean; dealer: number; luckBonus?: number }
   | { g: 'roulette'; kind: string; numbers: number[]; result: number; hit: boolean }
   | { g: 'casino-war'; outcome: string; tie: number; tieWin: boolean }
   | { g: 'jacks-or-better'; line: string | null; coins: number; coinSize: number; per: number }

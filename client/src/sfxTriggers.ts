@@ -124,6 +124,7 @@ export function startSfxTriggers(): () => void {
   const offs = [() => clearInterval(clock), store.on('you', onStatus), () => document.removeEventListener('pointerdown', tap, { capture: true }),
     store.on('game', (id) => onGame('game', id as string | undefined)), store.on('bj', (id) => onGame('bj', id as string | undefined)), store.on('rl', (id) => onGame('rl', id as string | undefined)),
     store.on('you', onYou),
+    store.on('milestone', () => audio.sfx('badge')),
   ];
   return () => offs.forEach((f) => f());
 }

@@ -183,6 +183,12 @@ function migrate(db: DB): void {
   if (!seasonCols.has('blue_earned')) db.exec('ALTER TABLE seasons ADD COLUMN blue_earned INTEGER');
   // Season MVP: the player with the biggest bankroll on the winning team (creative director, Dec 7 2026).
   if (!seasonCols.has('mvp_id')) db.exec('ALTER TABLE seasons ADD COLUMN mvp_id TEXT');
+  // League Play: gear and milestones are kept across seasons; skill points buy Luck training.
+  db.exec(`CREATE TABLE IF NOT EXISTS player_gear (player_id TEXT NOT NULL, item TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (player_id, item))`);
+  db.exec(`CREATE TABLE IF NOT EXISTS player_milestones (player_id TEXT NOT NULL, milestone TEXT NOT NULL, at INTEGER NOT NULL, PRIMARY KEY (player_id, milestone))`);
+  const pc = new Set((db.prepare('PRAGMA table_info(players)').all() as { name: string }[]).map((c) => c.name));
+  if (!pc.has('skill_points')) db.exec('ALTER TABLE players ADD COLUMN skill_points INTEGER NOT NULL DEFAULT 0');
+  if (!pc.has('luck_training')) db.exec('ALTER TABLE players ADD COLUMN luck_training INTEGER NOT NULL DEFAULT 0');
   if (!seasonCols.has('mvp_name')) db.exec('ALTER TABLE seasons ADD COLUMN mvp_name TEXT');
   if (!seasonCols.has('mvp_net')) db.exec('ALTER TABLE seasons ADD COLUMN mvp_net INTEGER');
 }

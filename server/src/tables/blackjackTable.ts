@@ -6,6 +6,8 @@ import { LEAGUE, meetsRoom, roomById, type TableDef } from '../../../shared/src/
 import { fmt } from '../../../shared/src/chips.js';
 import type { BjTableView, TableSummary } from '../../../shared/src/protocol.js';
 import type { ClubRuntime } from '../club.js';
+import { luckAt, luckBonus } from '../../../shared/src/gear.js';
+import { luckOf } from '../milestones.js';
 
 const DECKS = 6;
 const PENETRATION = 0.75;
@@ -230,14 +232,21 @@ export class BlackjackTable {
     const dealerTotal = handValue(round.dealer).total;
     for (const r of round.results()) {
       const bet = this.bets.get(r.playerId);
+      // Luck: on a winning hand, a Luck% chance of a bonus of 10% of the stake (cut at Dominique's table).
+      let lucky = 0;
+      if (LEAGUE.luck.enabled && bet && r.payout > r.staked) {
+        const pct = luckAt(luckOf(this.club.ledger, r.playerId), this.def.id);
+        if (pct > 0 && randomInt(1000) < pct * 10) lucky = luckBonus(r.staked);
+      }
       if (bet) {
-        payouts.set(bet.wagerId, r.payout);
+        payouts.set(bet.wagerId, r.payout + lucky);
         details.set(bet.wagerId, {
-          g: 'blackjack', split: r.hands.length > 1, dealer: dealerTotal,
+          g: 'blackjack', split: r.hands.length > 1, dealer: dealerTotal, luckBonus: lucky,
           hands: r.hands.map((h) => ({ outcome: h.outcome, total: handValue(h.cards).total, doubled: h.doubled, blackjack: h.outcome === 'blackjack' })),
         });
       }
-      const net = r.payout - r.staked;
+      if (lucky) this.club.toastPlayer(r.playerId, `🍀 Luck! A ${fmt(lucky)}-chip bonus on your win.`, 'win');
+      const net = r.payout + lucky - r.staked;
       const name = this.club.nameOf(r.playerId);
       lines.push(net > 0 ? `${name} +${fmt(net)}` : net < 0 ? `${name} −${fmt(-net)}` : `${name} push`);
       this.club.toastPlayer(r.playerId, net > 0 ? `You won ${fmt(net)} chips.` : net < 0 ? `You lost ${fmt(-net)} chips.` : 'Push. Your bet comes back.', net > 0 ? 'win' : net < 0 ? 'loss' : 'info');

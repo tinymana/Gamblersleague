@@ -3,6 +3,17 @@
 Newest first. The website's Dev Notes read the top entries of this file
 (`## version — Date · Title`, then top-level bullets).
 
+## 0.12.0 — December 7, 2026 · Luck, gear, milestones and Dominique
+
+- **Luck is live.** At blackjack, every winning hand has a chance, equal to your Luck %, of a bonus worth 10% of your stake, paid by the house. Luck never changes the cards. It's capped at 15% and shown on every table's info card before you sit.
+- **The Lucky Blackjack Outfit**, kept from season to season:
+  - Lucky Cufflinks (play 50 blackjack hands), Silk Vest (win 25), Midnight Fedora (get 5 blackjacks) and the Ledger's Signet (beat Dominique);
+  - +2 Luck each, and +4 more for the full set.
+- **Milestones**: twelve goals, each worked out from what you've already played (your first round, 10 poker pots, 5 games at Dealer's Choice, a 5-win streak, a 25× hit, lending a teammate chips, a 10,000 bankroll, a season as champion or MVP, and the four outfit pieces). Each pays skill points.
+- **Skill points** buy Luck training: +1 Luck for 1 point, then 2, then 3, up to +3.
+- **Dominique "The Ledger" Kessler** holds court at High Limit Blackjack. Her table cuts everyone's Luck by 40% (+10 becomes +6). Win 10 hands there in one season to beat her and take her Signet. She introduces herself (her cutscene) the first time each season you look at her table.
+- **Milestones & gear** in the menu: your outfit, your Luck and what it does, training, and every milestone with a progress bar. A milestone reached gets a toast and a badge sound, and the floor hears when someone earns a piece of the outfit.
+
 ## 0.11.0 — December 7, 2026 · Dealer’s Choice, the Back Room, season history and MVP
 
 - **Dealer’s Choice** in the Live Poker Room, as you suggested: one table, fourteen games, and before every hand the player on the button picks one. Bots pick when they have the button; if your 15 seconds run out, last hand’s game plays again. The table switches to the felt of the game picked. Dealer: Carmela “Your Call” Russo.

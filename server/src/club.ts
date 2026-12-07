@@ -11,6 +11,8 @@ import { seasonEndsAt, seasonLabel } from '../../shared/src/season.js';
 import { moodFor, type Mood } from '../../shared/src/mood.js';
 import { defaultAvatar, isAvatar, type AvatarId } from '../../shared/src/avatars.js';
 import { buildHistory, buildProfile } from './stats.js';
+import { checkMilestones, gearView, luckOf, trainLuck } from './milestones.js';
+import { GEAR } from '../../shared/src/gear.js';
 import { BlackjackTable } from './tables/blackjackTable.js';
 import { RouletteTable } from './tables/rouletteTable.js';
 import { BaccaratTable } from './tables/baccaratTable.js';
@@ -260,6 +262,18 @@ export class ClubRuntime {
         if (profile) this.send(pid, { t: 'profile', profile });
         return;
       }
+      case 'gear': {
+        this.milestones(pid, true);
+        this.send(pid, { t: 'gear', view: gearView(this.ledger, pid) });
+        return;
+      }
+      case 'gear.train': {
+        const e = trainLuck(this.ledger, pid);
+        if (e) return err(e);
+        this.send(pid, { t: 'gear', view: gearView(this.ledger, pid) });
+        this.refreshPlayer(pid);
+        return;
+      }
       case 'history': {
         this.send(pid, { t: 'history', seasons: buildHistory(this.ledger, this.code) });
         return;
@@ -393,6 +407,21 @@ export class ClubRuntime {
     for (const pid of this.conns.keys()) if (this.watching.get(pid) === tableId) this.toastPlayer(pid, text, tone);
   }
 
+  private milestoneAt = new Map<string, number>();
+  /** New milestones (at most a check every 15 seconds a player): skill points, gear, and the news. */
+  milestones(pid: string, force = false): void {
+    if (pid.startsWith('bot:')) return;
+    const at = this.milestoneAt.get(pid) ?? 0;
+    if (!force && Date.now() - at < 15_000) return;
+    this.milestoneAt.set(pid, Date.now());
+    for (const m of checkMilestones(this.ledger, pid)) {
+      const gear = m.gear ? GEAR.find((g) => g.id === m.gear)! : null;
+      this.send(pid, { t: 'milestone', label: m.label, points: m.points, gear: gear?.name ?? null });
+      this.toastPlayer(pid, `🏅 Milestone: ${m.label} — +${m.points} skill point${m.points > 1 ? 's' : ''}${gear ? ` and the ${gear.name} (+${gear.luck} Luck)` : ''}.`, 'win');
+      if (gear) this.broadcast({ t: 'toast', text: `${this.nameOf(pid)} earned the ${gear.name}.`, tone: 'info' }, pid);
+    }
+  }
+
   refreshPlayer(pid: string): void {
     this.send(pid, { t: 'you', you: this.self(pid) });
   }
@@ -400,6 +429,7 @@ export class ClubRuntime {
   /** After any settlement: balances, leaderboard, eliminations, and the billion finish. */
   afterSettlement(ev: SettleEvents): void {
     if (!ev.settled) return;
+    for (const pid of ev.players) this.milestones(pid);
     for (const pid of ev.players) this.refreshPlayer(pid);
     this.broadcast({ t: 'leaderboard', rows: this.leaderboard() });
     this.checkTeamBillion();
@@ -452,7 +482,7 @@ export class ClubRuntime {
     const pos = this.pos.get(pid) ?? { x: p.x, y: p.y };
     return {
       id: p.id, name: p.name, color: p.color, wallet: p.wallet, inPlay, bankroll: p.wallet + inPlay - p.loan,
-      loan: p.loan, loansTaken: p.loans_taken,
+      loan: p.loan, loansTaken: p.loans_taken, luck: luckOf(this.ledger, pid), skillPoints: p.skill_points ?? 0,
       status: p.status, x: pos.x, y: pos.y, seatedAt: this.seatedAt(pid), team: p.team, avatar: this.avatarOf(p),
     };
   }
@@ -506,6 +536,8 @@ export class ClubRuntime {
     this.broadcast({ t: 'teams', board: this.teamBoard() });
     const mvp = row.mvp_name ? `MVP: ${row.mvp_name} (${fmt(row.mvp_net ?? 0)}). ` : '';
     this.broadcast({ t: 'toast', text: `🏆 ${tw}${mvp}${champ}Season ${info.season} (${info.seasonLabel}) starts now — everyone is back to ${fmt(LEAGUE.startingBankroll)} chips.`, tone: 'win' });
+    // The champion and MVP earn their milestone now.
+    for (const id of [row.champion_id, row.mvp_id]) if (id) this.milestones(id, true);
   }
 
   shutdown(): void {

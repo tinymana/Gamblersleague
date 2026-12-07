@@ -3,6 +3,7 @@ import type { AvatarId } from './avatars.js';
 /** WebSocket message shapes shared by server and client. All chip amounts are integers. */
 import type { BjAction, BjOutcome } from './blackjack.js';
 import type { Card, CardView } from './cards.js';
+import type { GearView } from './gear.js';
 import type { PokerVariant } from './config.js';
 import type { RouletteBetKind } from './roulette.js';
 import type { BacSpot } from './baccarat.js';
@@ -72,6 +73,9 @@ export interface PlayerSelf {
   seatedAt: string | null;
   team: Team | null;
   avatar: AvatarId;
+  /** League Play: your Luck (percentage points) and unspent skill points. */
+  luck: number;
+  skillPoints: number;
 }
 
 export interface FloorPlayer {
@@ -503,6 +507,8 @@ export type C2S =
   | { t: 'avatar'; avatar: AvatarId }
   | { t: 'profile'; playerId: string; scope: 'season' | 'all' | number }
   | { t: 'history' }
+  | { t: 'gear' }
+  | { t: 'gear.train' }
   | { t: 'move'; x: number; y: number }
   | { t: 'watch'; tableId: string | null }
   | { t: 'bj.sit'; tableId: string }
@@ -535,6 +541,8 @@ export type S2C =
   | { t: 'teams'; board: TeamBoard }
   | { t: 'profile'; profile: PlayerProfile }
   | { t: 'history'; seasons: SeasonHistory[] }
+  | { t: 'gear'; view: GearView }
+  | { t: 'milestone'; label: string; points: number; gear: string | null }
   | { t: 'toast'; text: string; tone: 'info' | 'win' | 'loss' | 'warn' }
   | { t: 'error'; text: string; fatal?: boolean; code?: string }
   | { t: 'pong' };

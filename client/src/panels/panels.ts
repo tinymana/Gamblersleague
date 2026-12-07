@@ -1,4 +1,6 @@
 /** Overlay panels: table inspect, blackjack, roulette, leaderboard and the club menu. */
+import { gearScreen } from './gear';
+import { LUCK_BONUS_PCT, RIVAL, luckAt } from '../../../shared/src/gear.js';
 import { teammateById } from '../../../shared/src/teammates.js';
 import { videoPokerScreen, warScreen } from './house2';
 import { VERSION, buildReport, sendReport } from '../report';
@@ -36,7 +38,8 @@ export type View =
   | { kind: 'leaderboard'; tab: 'season' | 'teams' | 'league' | 'history' }
   | { kind: 'profile'; playerId: string; scope: 'season' | 'all' | number }
   | { kind: 'team' }
-  | { kind: 'menu' };
+  | { kind: 'menu' }
+  | { kind: 'gear' };
 
 /** Which server updates each panel listens to. Anything else (floor walking, other tables) leaves it alone. */
 const LISTENS: Record<View['kind'], string[]> = {
@@ -48,6 +51,7 @@ const LISTENS: Record<View['kind'], string[]> = {
   profile: ['profile', 'you'],
   team: ['you', 'club', 'teams'],
   menu: ['you', 'club', 'teams'],
+  gear: ['gear', 'you'],
 };
 
 const SEATED_GAMES = new Set(['blackjack', 'caribbean', 'three-card', 'pai-gow', 'holdem', 'omaha-low', 'follow-the-queen', 'baseball', 'midnight-baseball', 'seven-card-stud', 'omaha-high', 'omaha-hi-lo', 'big-o', 'high-chicago', 'crazy-pineapple', 'double-board', '444', 'five-card-draw', 'dealers-choice', 'casino-war', 'three-card-draw']);
@@ -76,7 +80,7 @@ export class Panels implements HouseCtx {
   private raf = 0;
 
   constructor(readonly net: Net) {
-    for (const k of ['bj', 'rl', 'game', 'you', 'tables', 'leaderboard', 'players', 'club', 'teams', 'profile', 'jackpot'] as const) store.on(k, () => {
+    for (const k of ['bj', 'rl', 'game', 'you', 'tables', 'leaderboard', 'players', 'club', 'teams', 'profile', 'jackpot', 'history', 'gear'] as const) store.on(k, () => {
       if (!this.view || !LISTENS[this.view.kind].includes(k)) return;
       // The League tab ignores floor movement and doesn't redraw while a table menu is open.
       if (this.view.kind === 'leaderboard' && this.view.tab === 'league' && (k === 'players' || document.activeElement?.matches('select.mate-table'))) return;
@@ -92,6 +96,7 @@ export class Panels implements HouseCtx {
   // ---- open / close ------------------------------------------------------------------------
 
   openTable(id: string): void {
+    document.dispatchEvent(new CustomEvent('gl-open-table', { detail: id }));
     const def = tableById(id);
     if (!def) return;
     if (def.playable && SEATED_GAMES.has(def.game) && store.you?.seatedAt === id) return this.show({ kind: def.game === 'blackjack' ? 'bj' : 'game', tableId: id });
@@ -101,6 +106,12 @@ export class Panels implements HouseCtx {
   openLeaderboard(tab: 'season' | 'teams' | 'league' | 'history' = 'season'): void {
     if (tab === 'history') this.net.send({ t: 'history' });
     this.show({ kind: 'leaderboard', tab });
+  }
+
+  openGear(): void {
+    store.gear = null;
+    this.net.send({ t: 'gear' });
+    this.show({ kind: 'gear' });
   }
 
   openProfile(playerId: string, scope: 'season' | 'all' | number = 'season'): void {
@@ -225,6 +236,7 @@ export class Panels implements HouseCtx {
       case 'profile': return this.profile(v.playerId, v.scope);
       case 'team': return this.teamPick();
       case 'menu': return this.menu();
+      case 'gear': return gearScreen(this.net, (t, m, c) => this.sheet(t, m, c, { narrow: true }));
     }
   }
 
@@ -275,7 +287,10 @@ export class Panels implements HouseCtx {
       fact('Seats', def.game === 'roulette' || def.game === 'baccarat' || RAIL_GAMES.has(def.game) ? `Open rail · ${summary?.players ?? 0} at the table` : `${def.seats - (summary?.players ?? 0)} of ${def.seats} open`);
     }
     if (def.dealer) fact('Dealer', h('span.dealer-fact', null, def.dealer.portrait ? h('img.dealer-face', { src: `assets/dealers/${def.dealer.portrait}.webp`, alt: '', width: 56, height: 56 }) : null, h('span', null, h('b', null, def.dealer.name), ` · Level ${def.dealer.level}`, h('br'), def.dealer.personality)));
-    fact('Luck', LEAGUE.luck.enabled ? `Up to +${LEAGUE.luck.capPct}% bonus chance` : 'No Luck effect yet — gear and Luck arrive in League Play. Outcomes use standard odds.');
+    fact('Luck', !LEAGUE.luck.enabled ? 'No Luck effect: outcomes use standard odds.'
+      : def.game === 'blackjack' ? `Yours here: a ${luckAt(you.luck, def.id)}% chance of a +${LUCK_BONUS_PCT}% bonus on each winning hand${def.id === RIVAL.tableId ? ` (Dominique cuts your ${you.luck}% by 40%)` : ''}. Earn gear and train Luck in Milestones & gear.`
+      : `Luck works at blackjack (yours is ${you.luck}%). Here, everyone plays the standard odds.`);
+    if (def.id === RIVAL.tableId) fact('Rival', h('span.dealer-fact', null, h('img.dealer-face', { src: 'assets/cutscenes/rival-intro/rival-character.webp', alt: '', width: 56, height: 56 }), h('span', null, h('b', null, RIVAL.name), ' holds court here. She cuts everyone’s Luck at this table by 40%. Win 10 hands here in one season to beat her and take her Signet (+2 Luck).')));
 
     const actions = h('div.actions-row');
     if (!def.playable) {
@@ -776,6 +791,7 @@ export class Panels implements HouseCtx {
           h('button.btn.small.ghost', { type: 'button', onclick: () => { if (confirm('Sign out on this device? You’ll need your player key to come back as yourself.')) { saveToken(this.net.url, null); location.href = location.pathname; } } }, 'Sign out'))),
       h('div.actions-row', { style: { marginTop: '12px' } },
         h('button.btn.blue', { type: 'button', onclick: () => this.openProfile(you.id) }, 'My stats'),
+        h('button.btn', { type: 'button', onclick: () => this.openGear() }, `Milestones & gear · Luck ${you.luck}%${you.skillPoints ? ` · ${you.skillPoints} pt` : ''}`),
         h('button.btn', { type: 'button', onclick: () => this.openLeaderboard('teams') }, 'Red vs Blue')),
       this.soundBox(),
       this.reportBox(),

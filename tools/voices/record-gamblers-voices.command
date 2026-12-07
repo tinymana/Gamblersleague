@@ -1,5 +1,5 @@
 #!/bin/zsh
-# The Gambler's League — voice recorder (622 lines, about 13,284 credits on Multilingual v2).
+# The Gambler's League — voice recorder (626 lines, about 13,371 credits on Multilingual v2).
 # Run it from Terminal:   zsh ~/Downloads/record-gamblers-voices.command
 # Your ElevenLabs key stays on this Mac. Run it again any time: it skips lines it already has.
 set -u
@@ -16,7 +16,7 @@ WANT_A=(1 0 1 2 0 1 2 0 2 0 2 0 2 0 2)
 
 print ""
 print "The Gambler's League — voice recorder"
-print "622 lines in 15 voices. Files go to: $OUT"
+print "626 lines in 15 voices. Files go to: $OUT"
 print ""
 print -n "Paste your ElevenLabs API key and press Enter (nothing shows while you paste): "
 read -rs KEY
@@ -325,6 +325,10 @@ dealer-woman-young	third-street	13	IlRoaXJkIHN0cmVldC4i
 dealer-woman-young	last-card	21	Ikxhc3QgY2FyZCwgZmFjZSBkb3duLiI=
 dealer-woman-young	queen-up	23	IkEgcXVlZW4hIE5ldyB3aWxkIGNhcmQuIg==
 dealer-woman-young	wild-threes	26	IlRocmVlcyBhbmQgbmluZXMgYXJlIHdpbGQuIg==
+dealer-woman-young	war-tie	25	IkEgdGllISBXYXIsIG9yIHN1cnJlbmRlcj8i
+dealer-woman-young	war-go	19	IldhciEgQnVybmluZyB0aHJlZS4i
+dealer-woman-young	war-win	16	IllvdSB3aW4gdGhlIHdhciEi
+dealer-woman-young	war-surrender	27	IlN1cnJlbmRlci4gSGFsZiBjb21lcyBiYWNrLiI=
 dealer-woman-mid	bets-open	16	IlBsYWNlIHlvdXIgYmV0cy4i
 dealer-woman-mid	bets-please	13	IkJldHMsIHBsZWFzZS4i
 dealer-woman-mid	last-call	19	Ikxhc3QgY2FsbCBmb3IgYmV0cy4i

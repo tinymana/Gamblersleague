@@ -819,3 +819,23 @@ details > summary { cursor: pointer; margin-top: 10px; font-weight: 700; min-hei
 button.linkish { background: none; border: 0; padding: 0; color: inherit; font: inherit; font-weight: 700; text-decoration: underline; cursor: pointer; }
 select.past-season { margin-left: auto; background: #0b0c10; color: inherit; border: 1px solid var(--line); border-radius: 10px; padding: 6px 8px; font: inherit; }
 .season-end { margin-bottom: 12px; border-color: var(--gold); }
+
+/* Milestones & gear */
+.gear-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.gear-piece { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; padding: 10px 6px; border: 1px solid var(--line); border-radius: 12px; font-size: 12px; }
+.gear-piece b { font-size: 13px; }
+.gear-piece.owned { border-color: var(--gold); color: #ffd56b; background: rgba(201,162,39,.08); }
+.gear-piece.locked { color: #6b7280; }
+.gear-piece.locked span { color: #9aa3b2; }
+.gear-icon { width: 44px; height: 44px; display: block; }
+.gear-icon svg { width: 100%; height: 100%; }
+@media (max-width: 520px) { .gear-row { grid-template-columns: 1fr 1fr; } }
+.luck-box { margin-top: 12px; border-color: #33e29b; }
+.milestones { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.milestones li { padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+.milestones li.done { border-color: #33e29b; }
+.milestones li.done b { color: #33e29b; }
+.ms-head { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.ms-bar { position: relative; height: 16px; margin-top: 6px; background: #15171d; border-radius: 8px; overflow: hidden; }
+.ms-bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #1f6fe0, #33e29b); }
+.ms-bar span { position: relative; display: block; text-align: center; font-size: 11px; font-weight: 700; line-height: 16px; }

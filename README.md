@@ -20,9 +20,10 @@ A Tiny Mana Studios game.
 | Red vs Blue | Players pick a locked side at join. Settled wagers are tagged with the team, and net results feed an all-time board (club, season, league-wide). |
 | Player cards | Per-game analytics from per-wager details recorded at settlement (`server/src/stats.ts`), this season or all-time. |
 | House loan | First bust of a season fronts 1,000 chips; repay from the menu; still owed at month end = defaulted. A second bust = spectator until next month. Net worth (chips − loan) drives rank, rooms and the leaderboard. |
-| Other tables | Shown on the floor as **Coming soon** with their rules panels: Hold’em, Big Six, craps and keno. |
+| Tables | Blackjack, roulette, the House Card Pit, craps, sic bo, keno, bingo, Big Six, Red Dog, slots, live poker (five one-game tables and Dealer’s Choice with 14 games) and the Back Room (Casino War, Three Card Draw, Jacks or Better). |
+| League Play | The League (8 a side with drafted teammates), Luck and the Lucky Blackjack Outfit, milestones and skill points, Dominique’s table, season history and the season MVP. |
 
-**Not built yet:** craps, keno, the Big Six event (next batch), live Hold’em, gear, Luck, NPC rival challenges, Vera “The Ledger” Vale, the poker variants and blackjack insurance and surrender. See [docs/ROADMAP.md](docs/ROADMAP.md).
+**Not built yet:** blackjack insurance and surrender, and more gear sets. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Run it locally
 

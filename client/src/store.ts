@@ -1,8 +1,9 @@
 /** Client-side mirror of server state, plus tiny DOM helpers. The server is the source of truth. */
 import type { BjTableView, ClubInfo, FloorPlayer, GameView, LeaderRow, PlayerSelf, RlTableView, S2C, TableSummary, TeamBoard, Jackpot, SeasonHistory } from '../../shared/src/protocol.js';
+import type { GearView } from '../../shared/src/gear.js';
 import type { PlayerProfile } from '../../shared/src/analytics.js';
 
-type Key = 'you' | 'club' | 'players' | 'pos' | 'tables' | 'leaderboard' | 'bj' | 'rl' | 'game' | 'teams' | 'profile' | 'status' | 'jackpot' | 'streak' | 'history';
+type Key = 'you' | 'club' | 'players' | 'pos' | 'tables' | 'leaderboard' | 'bj' | 'rl' | 'game' | 'teams' | 'profile' | 'status' | 'jackpot' | 'streak' | 'history' | 'gear' | 'milestone';
 
 export const store = {
   you: null as PlayerSelf | null,
@@ -18,6 +19,8 @@ export const store = {
   profile: null as PlayerProfile | null,
   /** The club's finished seasons (asked for when the History tab opens). */
   history: null as SeasonHistory[] | null,
+  /** Milestones & gear (asked for when that screen opens). */
+  gear: null as GearView | null,
   /** Local receive time for server countdowns (msLeft is relative). */
   received: new Map<string, number>(),
   status: 'closed' as 'connecting' | 'open' | 'closed',
@@ -95,6 +98,13 @@ export const store = {
       case 'history':
         this.history = msg.seasons;
         this.emit('history');
+        break;
+      case 'gear':
+        this.gear = msg.view;
+        this.emit('gear');
+        break;
+      case 'milestone':
+        this.emit('milestone', msg);
         break;
       case 'table':
         this.games.set(msg.state.tableId, msg.state);

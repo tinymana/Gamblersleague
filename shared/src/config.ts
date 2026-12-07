@@ -113,8 +113,8 @@ export const LEAGUE = {
    * the month ends is a default, and it comes off the player's team on the all-time Red vs Blue board.
    */
   loan: { amount: 1_000 },
-  /** Luck is announced but inactive until gear arrives (League Play milestone). */
-  luck: { enabled: false, baseBonusPct: 0, capPct: 15 },
+  /** Luck: a chance of a small bonus on a winning blackjack hand, from gear and training (shared/src/gear.ts). */
+  luck: { enabled: true, baseBonusPct: 0, capPct: 15 },
   ranks: [
     { id: 1, name: 'Rookie', min: 0 },
     { id: 2, name: 'Regular', min: 10_000 },
