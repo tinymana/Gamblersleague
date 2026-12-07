@@ -251,7 +251,12 @@ export interface HoldemSeatView {
   inHand: boolean;
   folded: boolean;
   allIn: boolean;
+  /** Hole / down cards (hidden unless they're yours or shown down). */
   cards: CardView[];
+  /** Face-up cards (stud upcards, Midnight Baseball flips). */
+  up: Card[];
+  /** Midnight Baseball: cards still face down in their row (nobody has seen them). */
+  hiddenCount: number;
   lastAction: string | null;
   handName: string | null;
   /** Chips won this hand (after showdown or when everyone folds). */
@@ -263,8 +268,20 @@ export interface HoldemSeatView {
 export interface HoldemView {
   kind: 'holdem';
   tableId: string;
+  variant: 'holdem' | 'omaha-low' | 'follow-the-queen' | 'baseball' | 'midnight-baseball';
+  /** Betting structure and stakes for the header, e.g. "Fixed limit 10/20 · ante 2". */
+  structure: string;
+  /** Which cards are wild right now (stud variants), or null. */
+  wildNote: string | null;
+  /** Ranks that are wild right now, for showing your best hand. */
+  wildRanks: string[];
+  /** Midnight Baseball: who leads, and the hand to beat. */
+  leaderSeat: number | null;
+  toBeat: string | null;
+  /** Midnight Baseball: whose turn it is to flip (or null when betting). */
+  flipSeat: number | null;
   phase: 'waiting' | 'playing' | 'showdown';
-  street: 'preflop' | 'flop' | 'turn' | 'river' | 'showdown' | 'done' | null;
+  street: string | null;
   hand: number;
   blinds: { sb: number; bb: number };
   buyIn: { min: number; max: number };
@@ -275,12 +292,43 @@ export interface HoldemView {
   msLeft: number | null;
   seats: HoldemSeatView[];
   /** Your options when it's your turn. */
-  you: { seat: number; stack: number; canCheck: boolean; call: number; canRaise: boolean; minRaiseTo: number; maxRaiseTo: number; currentBet: number; committed: number } | null;
+  you: { seat: number; stack: number; canCheck: boolean; call: number; canRaise: boolean; minRaiseTo: number; maxRaiseTo: number; currentBet: number; committed: number; fixedLimit: boolean; canFlip: boolean; flipSeq: number } | null;
   message: string;
   log: string[];
 }
 
-export type GameView = StudView | BacView | PgView | HoldemView;
+export interface SlotSpinView {
+  spin: number;
+  bet: number;
+  stops: number[];
+  /** grid[reel][row], symbol ids. */
+  grid: string[][];
+  lines: { line: number; symbol: string; count: number; pays: number }[];
+  scatter: { count: number; pays: number };
+  payout: number;
+  jackpotWon: number;
+}
+
+export interface SlotView {
+  kind: 'slots';
+  tableId: string;
+  cabinet: 'red' | 'blue';
+  bets: number[];
+  jackpot: Jackpot;
+  /** Your last spin on this cabinet. */
+  last: SlotSpinView | null;
+  /** Recent big wins on this cabinet (everyone's). */
+  recent: { name: string; payout: number; jackpot: boolean; at: number }[];
+}
+
+export interface Jackpot {
+  amount: number;
+  hits: number;
+  lastWinner: string | null;
+  lastAmount: number | null;
+}
+
+export type GameView = StudView | BacView | PgView | HoldemView | SlotView;
 
 export type C2S =
   | { t: 'resume'; token: string }
@@ -306,6 +354,7 @@ export type C2S =
   | { t: 'ping' };
 
 export type S2C =
+  | { t: 'jackpot'; jackpot: Jackpot }
   | { t: 'welcome'; token: string; you: PlayerSelf; club: ClubInfo; players: FloorPlayer[]; tables: TableSummary[]; leaderboard: LeaderRow[] }
   | { t: 'you'; you: PlayerSelf }
   | { t: 'players'; players: FloorPlayer[] }

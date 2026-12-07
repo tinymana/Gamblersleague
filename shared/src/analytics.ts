@@ -6,6 +6,7 @@ export type WagerDetail =
   | { g: 'caribbean' | 'three-card'; outcome: string; hand: string; cat: number; played: boolean; side: number; sideWin: boolean }
   | { g: 'baccarat'; spot: string; winner: string; natural: boolean; p: number; b: number }
   | { g: 'pai-gow'; outcome: string; high: string; highCat: number; low: string; houseWay: boolean }
+  | { g: 'slots'; bet: number; multiple: number; lines: number; scatter: number; jackpot: boolean; top: string | null; jackpotWon: number }
   | { g: 'holdem'; won: boolean; showdown: boolean; folded: string | null; hand: string | null; cat: number; pot: number; vsBots: number; vsPeople: number; preflopRaise: boolean };
 
 export interface StatLine {
@@ -50,5 +51,5 @@ export interface PlayerProfile {
 }
 
 export const GAME_LABEL: Record<string, string> = {
-  blackjack: 'Blackjack', roulette: 'Roulette', caribbean: 'Caribbean Stud', 'three-card': 'Three Card Poker', baccarat: 'Punto Banco', 'pai-gow': 'Pai Gow Poker', holdem: 'No-Limit Hold’em',
+  blackjack: 'Blackjack', roulette: 'Roulette', caribbean: 'Caribbean Stud', 'three-card': 'Three Card Poker', baccarat: 'Punto Banco', 'pai-gow': 'Pai Gow Poker', holdem: 'No-Limit Hold’em', 'omaha-low': 'Omaha Low', 'follow-the-queen': 'Follow the Queen', baseball: 'Baseball', 'midnight-baseball': 'Midnight Baseball', slots: 'League Slots',
 };

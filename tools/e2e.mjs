@@ -109,6 +109,8 @@ await B.keyboard.press('Escape');
 await B.evaluate(() => window.__gl.panels.openTable('rl-1'));
 await B.click('.sheet button:has-text("Join table")');
 await A.waitForSelector('.rl-stage'); await B.waitForSelector('.rl-stage');
+// Bets are only taken while the wheel isn't spinning: wait for an open window.
+await A.waitForFunction(() => { const r = window.__gl.store.rl.get('rl-1'); return r?.phase === 'idle' || (r?.phase === 'betting' && (r.msLeft ?? 0) > 10_000); }, null, { timeout: 60_000 });
 await A.click('.rl-stage .hot[aria-label^="Red"]'); await wait(200);
 await A.click('.rl-stage .hot[aria-label="17 black"]'); await wait(200);
 await B.click('.chip-btn[aria-label="10 chip"]');
@@ -116,6 +118,8 @@ await B.click('.rl-stage .hot[aria-label^="1st 12"]'); await wait(200);
 await B.click('.bet-kinds button:has-text("Split")');
 await B.click('.rl-stage .hot[aria-label="8 black"]');
 await B.click('.rl-stage .hot[aria-label="11 black"]'); await wait(400);
+// The software-rendered test browser can be slow to send: wait for both of Alice's bets.
+await A.waitForFunction(() => window.__gl.store.rl.get('rl-1').myBets.length === 2, null, { timeout: 8000 }).catch(() => {});
 const betsA = await A.evaluate(() => window.__gl.store.rl.get('rl-1').myBets.map((b) => b.label));
 const betsB = await B.evaluate(() => window.__gl.store.rl.get('rl-1').myBets.map((b) => b.label));
 check(betsA.length === 2 && betsB.length === 2, `bets placed — Alice: ${betsA.join(', ')} · Bob: ${betsB.join(', ')}`);
@@ -331,7 +335,7 @@ await M.evaluate(() => window.__gl.net.send({ t: 'unsit' })); await wait(800);
     if (await A.locator('.poker-actions button').count()) {
       if (!shotTaken) { await shot(A, '32-poker-your-turn'); shotTaken = true; }
       // Mostly check or call, sometimes fold. The screen re-renders as bots act, so retry on a miss.
-      const ok = await A.locator('.poker-actions button').nth(acted % 4 === 3 ? 0 : 1).click({ timeout: 1500 }).then(() => true, () => false);
+      const ok = await A.locator('.poker-actions button').nth(acted % 4 === 3 ? 0 : 1).click({ timeout: 6000 }).then(() => true, () => false);
       if (ok) acted++;
       await wait(300);
     } else await wait(400);
@@ -356,6 +360,76 @@ await M.evaluate(() => window.__gl.net.send({ t: 'unsit' })); await wait(800);
   const card = await A.evaluate(async () => { window.__gl.net.send({ t: 'profile', playerId: window.__gl.store.you.id, scope: 'season' }); await new Promise((r) => setTimeout(r, 800)); return window.__gl.store.profile; });
   const hg = card.games.find((g) => g.game === 'holdem');
   check(!!hg && hg.rounds >= 1, `player card has a Hold’em section (${hg?.rounds} hands, net ${hg?.net}); net worth ${startNet} → ${endNet}`);
+}
+
+// ---- poker variants: Omaha Low, Follow the Queen, Baseball, Midnight Baseball ----------------
+async function playVariant(P, tableId, name, tag) {
+  await P.evaluate((id) => { window.__gl.panels.close(); window.__gl.panels.openTable(id); }, tableId);
+  await P.locator('.sheet .actions-top button:has-text("Sit down")').click();
+  await P.waitForSelector('.poker-stage');
+  let acted = 0, flipped = 0, shotTaken = false;
+  const t0 = Date.now();
+  while (Date.now() - t0 < 90_000 && acted + flipped < 3) {
+    const flipBtn = P.locator('.poker-actions button:has-text("Flip next card")');
+    if (await flipBtn.count()) {
+      if (!shotTaken) { await shot(P, `${tag}-your-flip`); shotTaken = true; }
+      if (await flipBtn.click({ timeout: 6000 }).then(() => true, () => false)) flipped++;
+    } else if (await P.locator('.poker-actions button').count()) {
+      if (!shotTaken) { await shot(P, `${tag}-your-turn`); shotTaken = true; }
+      if (await P.locator('.poker-actions button').nth(1).click({ timeout: 6000 }).then(() => true, () => false)) acted++;
+    }
+    await wait(350);
+  }
+  const st = await P.evaluate((id) => window.__gl.store.games.get(id), tableId);
+  await shot(P, `${tag}-table`);
+  check(acted + flipped >= 2 && st.hand >= 1, `${name}: played through the screen (${acted} bets, ${flipped} flips, hand ${st.hand}) — ${st.structure}${st.wildNote ? ` · ${st.wildNote}` : ''}`);
+  await P.evaluate(() => window.__gl.net.send({ t: 'unsit' }));
+  await P.waitForFunction(() => !window.__gl.store.you.seatedAt, null, { timeout: 60_000 });
+  return st;
+}
+const ol = await playVariant(A, 'omaha-low-1', 'Omaha Low', '35-omaha-low');
+check(ol.seats.some((x) => x.playerId && x.cards.length === 4 || x.cards.length === 0), 'Omaha Low deals four cards');
+await playVariant(A, 'ftq-1', 'Follow the Queen', '36-follow-the-queen');
+await playVariant(A, 'baseball-1', 'Baseball', '37-baseball');
+const mb = await playVariant(A, 'midnight-1', 'Midnight Baseball', '38-midnight');
+check(mb.seats.every((x) => x.cards.length === 0), 'Midnight Baseball: no face-down card is ever sent to anyone');
+await playVariant(M, 'midnight-1', 'Midnight Baseball on iPhone', '39-mobile-midnight');
+
+// ---- League slots and the running jackpot ---------------------------------------------------
+{
+  await A.evaluate(() => { window.__gl.panels.close(); window.__gl.panels.openTable('slots-red'); });
+  await A.click('.sheet .actions-top button:has-text("Play")');
+  await A.waitForSelector('.slot-cab');
+  const jp0 = await A.evaluate(() => window.__gl.store.jackpot?.amount);
+  const w0 = (await you(A)).wallet;
+  await shot(A, '40-slots-red');
+  await A.click('.slot-btn[aria-label="Bet up"]'); // 20 a spin
+  for (let k = 0; k < 6; k++) {
+    await A.click(k % 2 ? '.slot-btn.spin' : '.slot-controls .spin', { timeout: 10_000 }); // printed button and the big one
+    await A.waitForFunction(() => !document.querySelector('.slot-controls .spin')?.disabled, null, { timeout: 10_000 });
+  }
+  await wait(400);
+  await shot(A, '41-slots-after-spins');
+  const st = await A.evaluate(() => window.__gl.store.games.get('slots-red'));
+  const jp1 = await A.evaluate(() => window.__gl.store.jackpot?.amount);
+  const w1 = (await you(A)).wallet;
+  check(!!st.last && st.last.grid.length === 5, `slots: spun the League Red cabinet (last win ${st.last?.payout ?? 0})`);
+  check(jp1 > jp0, `running jackpot grows with every spin: ${jp0} → ${jp1}`);
+  const card = await A.evaluate(async () => { window.__gl.net.send({ t: 'profile', playerId: window.__gl.store.you.id, scope: 'season' }); await new Promise((r) => setTimeout(r, 800)); return window.__gl.store.profile; });
+  const sl = card.games.find((g) => g.game === 'slots');
+  check(sl?.rounds === 6 && w1 - w0 === sl.net, `six spins on the books: wallet ${w0} → ${w1}, card net ${sl?.net}`);
+  await A.click('.slot-btn[aria-label="Paytable"]'); await wait(200);
+  await A.evaluate(() => document.querySelector('.slot-paytable')?.scrollIntoView()); await shot(A, '42-slots-paytable');
+  await M.evaluate(() => { window.__gl.panels.close(); window.__gl.panels.openTable('slots-blue'); });
+  await M.tap('.sheet .actions-top button:has-text("Play")');
+  await M.waitForSelector('.slot-cab');
+  await M.tap('.slot-controls .spin');
+  await M.waitForFunction(() => !document.querySelector('.slot-controls .spin')?.disabled, null, { timeout: 10_000 });
+  await wait(300); await shot(M, '43-mobile-slots-blue');
+  const spinBox = await M.evaluate(() => { const r = document.querySelector('.slot-controls .spin').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; });
+  check(spinBox[1] >= 44, `mobile spin button ${spinBox.join('×')}px`);
+  await A.evaluate(() => window.__gl.panels.close());
+  await shot(A, '44-floor-slot-row');
 }
 
 console.log(errors.length ? `ERRORS:\n${errors.join('\n')}` : 'no page errors');

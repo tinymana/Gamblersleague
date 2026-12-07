@@ -1,0 +1,188 @@
+{
+  "game": "The Gambler’s League",
+  "canvas": {
+    "width": 512,
+    "height": 512,
+    "format": "RGBA PNG",
+    "alignment": "center"
+  },
+  "symbols": [
+    {
+      "id": "ruby-seven",
+      "label": "Ruby Seven",
+      "path": "symbols/ruby-seven.png"
+    },
+    {
+      "id": "sapphire-diamond",
+      "label": "Sapphire Diamond",
+      "path": "symbols/sapphire-diamond.png"
+    },
+    {
+      "id": "platinum-bell",
+      "label": "Platinum Bell",
+      "path": "symbols/platinum-bell.png"
+    },
+    {
+      "id": "chrome-horseshoe",
+      "label": "Chrome Horseshoe",
+      "path": "symbols/chrome-horseshoe.png"
+    },
+    {
+      "id": "chrome-cherries",
+      "label": "Chrome Cherries",
+      "path": "symbols/chrome-cherries.png"
+    },
+    {
+      "id": "spade-shield",
+      "label": "Spade Shield",
+      "path": "symbols/spade-shield.png"
+    },
+    {
+      "id": "gl-chip",
+      "label": "GL Chip",
+      "path": "symbols/gl-chip.png"
+    },
+    {
+      "id": "holo-wild",
+      "label": "Holo Wild",
+      "path": "symbols/holo-wild.png"
+    },
+    {
+      "id": "jackpot-crown",
+      "label": "Jackpot Crown",
+      "path": "symbols/jackpot-crown.png"
+    }
+  ],
+  "cabinets": {
+    "red": {
+      "xEdges": [
+        173,
+        434,
+        702,
+        968,
+        1235,
+        1499
+      ],
+      "yEdges": [
+        140,
+        325,
+        510,
+        696
+      ],
+      "readouts": {
+        "credits": [
+          343,
+          812,
+          566,
+          874
+        ],
+        "bet": [
+          605,
+          812,
+          752,
+          873
+        ],
+        "win": [
+          787,
+          811,
+          1016,
+          874
+        ]
+      },
+      "buttons": {
+        "paytable": [
+          116,
+          801,
+          305,
+          875
+        ],
+        "betDown": [
+          1053,
+          803,
+          1165,
+          874
+        ],
+        "betUp": [
+          1195,
+          803,
+          1305,
+          874
+        ],
+        "spin": [
+          1345,
+          784,
+          1564,
+          881
+        ]
+      },
+      "path": "cabinets/league-red.png",
+      "width": 1672,
+      "height": 941
+    },
+    "blue": {
+      "xEdges": [
+        216,
+        466,
+        711,
+        960,
+        1207,
+        1456
+      ],
+      "yEdges": [
+        141,
+        325,
+        500,
+        689
+      ],
+      "readouts": {
+        "credits": [
+          342,
+          807,
+          565,
+          869
+        ],
+        "bet": [
+          599,
+          808,
+          721,
+          869
+        ],
+        "win": [
+          756,
+          806,
+          1004,
+          869
+        ]
+      },
+      "buttons": {
+        "paytable": [
+          108,
+          794,
+          293,
+          860
+        ],
+        "betDown": [
+          1053,
+          793,
+          1166,
+          861
+        ],
+        "betUp": [
+          1199,
+          793,
+          1307,
+          860
+        ],
+        "spin": [
+          1343,
+          778,
+          1574,
+          874
+        ]
+      },
+      "path": "cabinets/league-blue.png",
+      "width": 1672,
+      "height": 941
+    }
+  }
+}

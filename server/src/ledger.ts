@@ -5,6 +5,7 @@
  * Bankroll = wallet + open wagers. Nothing is counted twice: a chip is either in the wallet or in
  * exactly one open wager.
  */
+import { SLOTS } from '../../shared/src/slots.js';
 import { isAvatar, type AvatarId } from '../../shared/src/avatars.js';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { LEAGUE } from '../../shared/src/config.js';
@@ -362,6 +363,48 @@ export class Ledger {
     });
   }
 
+  /** The club's running slot jackpot (seeded the first time it's asked for). */
+  jackpot(code: string): { amount: number; cents: number; hits: number; lastWinner: string | null; lastAmount: number | null; lastAt: number | null } {
+    this.db.prepare('INSERT OR IGNORE INTO jackpots (club_code, cents) VALUES (?, ?)').run(code, SLOTS.jackpotSeed * 100);
+    const r = this.db.prepare('SELECT cents, hits, last_winner, last_amount, last_at FROM jackpots WHERE club_code = ?').get(code) as { cents: number; hits: number; last_winner: string | null; last_amount: number | null; last_at: number | null };
+    return { amount: Math.floor(r.cents / 100), cents: r.cents, hits: r.hits, lastWinner: r.last_winner, lastAmount: r.last_amount, lastAt: r.last_at };
+  }
+
+  /**
+   * One slot spin, all or nothing: take the bet, add the jackpot slice, pay line and scatter wins,
+   * and pay (then reseed) the jackpot on five crowns.
+   */
+  spinSlot(code: string, playerId: string, tableId: string, bet: number, outcome: { payout: number; jackpot: boolean; share: number; detail: unknown; summary: unknown }):
+    { ok: true; payout: number; jackpotWon: number; jackpot: number; events: SettleEvents } | { ok: false; error: string } {
+    try {
+      return this.spinInside(code, playerId, tableId, bet, outcome);
+    } catch (e) {
+      if (e instanceof SpinRefused) return { ok: false, error: e.message };
+      throw e;
+    }
+  }
+
+  private spinInside(code: string, playerId: string, tableId: string, bet: number, outcome: { payout: number; jackpot: boolean; share: number; detail: unknown; summary: unknown }) {
+    return tx(this.db, () => {
+      const roundId = this.openRound(code, tableId, 'slots');
+      const w = this.placeWager(playerId, roundId, bet, { game: 'slots', bet });
+      if (!w.ok) throw new SpinRefused(w.error);
+      const jp = this.jackpot(code);
+      let cents = jp.cents + Math.round(bet * SLOTS.jackpotRate * 100);
+      let jackpotWon = 0;
+      if (outcome.jackpot) {
+        jackpotWon = Math.floor((cents * outcome.share) / 100);
+        cents = Math.max(SLOTS.jackpotSeed * 100, cents - jackpotWon * 100);
+        this.db.prepare('UPDATE jackpots SET hits = hits + 1, last_winner = ?, last_amount = ?, last_at = ? WHERE club_code = ?').run(playerId, jackpotWon, now(), code);
+      }
+      this.db.prepare('UPDATE jackpots SET cents = ? WHERE club_code = ?').run(cents, code);
+      const amount = Math.floor(cents / 100);
+      const detail = { ...(outcome.detail as object), jackpotWon };
+      const events = this.settleRound(roundId, new Map([[w.wagerId, outcome.payout + jackpotWon]]), outcome.summary, new Map([[w.wagerId, detail]]));
+      return { ok: true as const, payout: outcome.payout + jackpotWon, jackpotWon, jackpot: amount, events };
+    });
+  }
+
   /** Void a round and refund every open wager (crash recovery, table shutdown). */
   voidRound(roundId: string): string[] {
     return tx(this.db, () => {
@@ -485,3 +528,6 @@ export class Ledger {
     tx(this.db, () => this.credit(playerId, amount, 'grant', ref, `grant:${playerId}:${ref}`));
   }
 }
+
+/** A refused spin (not enough chips, room locked): rolls the whole spin back. */
+export class SpinRefused extends Error {}

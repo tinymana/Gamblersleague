@@ -15,6 +15,7 @@ import { BaccaratTable } from './tables/baccaratTable.js';
 import { PaiGowTable } from './tables/paiGowTable.js';
 import { StudTable } from './tables/studTable.js';
 import { HoldemTable } from './tables/holdemTable.js';
+import { SlotTable } from './tables/slotTable.js';
 import type { GameTable } from './tables/types.js';
 
 export class ClubRuntime {
@@ -44,7 +45,8 @@ export class ClubRuntime {
       if (def.game === 'caribbean' || def.game === 'three-card') this.games.set(def.id, new StudTable(def, this));
       if (def.game === 'baccarat') this.games.set(def.id, new BaccaratTable(def, this));
       if (def.game === 'pai-gow') this.games.set(def.id, new PaiGowTable(def, this));
-      if (def.game === 'holdem') this.games.set(def.id, new HoldemTable(def, this));
+      if (def.poker) this.games.set(def.id, new HoldemTable(def, this));
+      if (def.game === 'slots') this.games.set(def.id, new SlotTable(def, this));
     }
   }
 
@@ -73,6 +75,7 @@ export class ClubRuntime {
       leaderboard: this.leaderboard(),
     });
     this.sendTo(ws, { t: 'teams', board: this.ledger.teamBoard(this.code) });
+    this.sendTo(ws, { t: 'jackpot', jackpot: this.jackpotView() });
     // Reconnecting mid-hand: show the table straight away.
     const seat = this.seats.get(pid);
     if (seat) this.watch(pid, seat.tableId);
@@ -264,6 +267,19 @@ export class ClubRuntime {
   send(pid: string, msg: S2C): void {
     const ws = this.conns.get(pid);
     if (ws) this.sendTo(ws, msg);
+  }
+
+  broadcastToast(text: string, tone: 'info' | 'win' | 'loss' | 'warn'): void {
+    this.broadcast({ t: 'toast', text, tone });
+  }
+
+  jackpotView() {
+    const jp = this.ledger.jackpot(this.code);
+    return { amount: jp.amount, hits: jp.hits, lastWinner: jp.lastWinner ? this.nameOf(jp.lastWinner) : null, lastAmount: jp.lastAmount };
+  }
+
+  broadcastJackpot(): void {
+    this.broadcast({ t: 'jackpot', jackpot: this.jackpotView() });
   }
 
   broadcast(msg: S2C, except?: string): void {

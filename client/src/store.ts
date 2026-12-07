@@ -1,8 +1,8 @@
 /** Client-side mirror of server state, plus tiny DOM helpers. The server is the source of truth. */
-import type { BjTableView, ClubInfo, FloorPlayer, GameView, LeaderRow, PlayerSelf, RlTableView, S2C, TableSummary, TeamBoard } from '../../shared/src/protocol.js';
+import type { BjTableView, ClubInfo, FloorPlayer, GameView, LeaderRow, PlayerSelf, RlTableView, S2C, TableSummary, TeamBoard, Jackpot } from '../../shared/src/protocol.js';
 import type { PlayerProfile } from '../../shared/src/analytics.js';
 
-type Key = 'you' | 'club' | 'players' | 'pos' | 'tables' | 'leaderboard' | 'bj' | 'rl' | 'game' | 'teams' | 'profile' | 'status';
+type Key = 'you' | 'club' | 'players' | 'pos' | 'tables' | 'leaderboard' | 'bj' | 'rl' | 'game' | 'teams' | 'profile' | 'status' | 'jackpot';
 
 export const store = {
   you: null as PlayerSelf | null,
@@ -14,6 +14,7 @@ export const store = {
   rl: new Map<string, RlTableView>(),
   games: new Map<string, GameView>(),
   teams: null as TeamBoard | null,
+  jackpot: null as Jackpot | null,
   profile: null as PlayerProfile | null,
   /** Local receive time for server countdowns (msLeft is relative). */
   received: new Map<string, number>(),
@@ -77,6 +78,10 @@ export const store = {
       case 'teams':
         this.teams = msg.board;
         this.emit('teams');
+        break;
+      case 'jackpot':
+        this.jackpot = msg.jackpot;
+        this.emit('jackpot');
         break;
       case 'profile':
         this.profile = msg.profile;

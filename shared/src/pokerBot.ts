@@ -9,7 +9,7 @@
  */
 import { freshDeck, type Card, type Rng } from './cards.js';
 import { bestOf, compareHands } from './poker.js';
-import { legal, potTotal, type HandState, type PokerAction } from './holdem.js';
+import { legal, potTotal, type HandState, type PlayerState, type PokerAction } from './holdem.js';
 import type { AvatarId } from './avatars.js';
 import type { Team } from './protocol.js';
 
@@ -85,14 +85,53 @@ export function equity(hole: Card[], board: Card[], opponents: number, rng: Rng,
 
 const bestOfFast = (h: Card[], b: Card[]) => bestOf([...h, ...b]).value;
 
+/**
+ * Stud and Midnight Baseball equity: complete every live hand to seven cards at random, knowing
+ * only what this bot may see — its own cards (in stud) and everyone's face-up cards.
+ */
+export function studEquity(s: HandState, me: PlayerState, rng: Rng, iterations = 90): number {
+  const mine = s.game === 'nopeek' ? me.up : [...me.hole, ...me.up];
+  const others = s.players.filter((p) => p !== me && !p.folded);
+  const seen = new Set([...mine, ...s.players.flatMap((p) => p.up)].map((x) => x.r + x.s));
+  const pool = freshDeck().filter((x) => !seen.has(x.r + x.s));
+  let score = 0;
+  for (let it = 0; it < iterations; it++) {
+    const deck = pool.slice();
+    let d = 0;
+    const draw = (k: number) => {
+      const out = [];
+      for (let i = 0; i < k && d < deck.length; i++) {
+        const j = d + rng(deck.length - d);
+        [deck[d], deck[j]] = [deck[j], deck[d]];
+        out.push(deck[d++]);
+      }
+      return out;
+    };
+    const myHand = [...mine, ...draw(Math.max(0, 7 - mine.length))];
+    const v = s.evaluate(myHand, []);
+    let beaten = false, ties = 0;
+    for (const o of others) {
+      const theirs = s.evaluate([...o.up, ...draw(Math.max(0, 7 - o.up.length))], []);
+      const cmp = compareHands(v, theirs);
+      if (cmp < 0) { beaten = true; break; }
+      if (cmp === 0) ties++;
+    }
+    if (!beaten) score += 1 / (1 + ties);
+  }
+  return score / iterations;
+}
+
 /** The bot's move. `rng(n)` returns 0..n-1. */
 export function botDecide(s: HandState, style: BotStyle, rng: Rng): PokerAction {
   const L = legal(s);
   if (!L || s.toAct === null) return { type: 'check' };
+  if (L.canFlip) return { type: 'flip' };
   const me = s.players[s.toAct];
   const st = STYLES[style];
   const opponents = s.players.filter((p) => p !== me && !p.folded).length;
-  const eq = equity(me.hole, s.board, Math.max(1, opponents), rng, s.board.length ? 160 : 120, s.evaluate);
+  const eq = s.game === 'community'
+    ? equity(me.hole, s.board, Math.max(1, opponents), rng, s.board.length ? 160 : 120, s.evaluate)
+    : studEquity(s, me, rng);
   const pot = potTotal(s);
   const roll = rng(1000) / 1000;
   const raiseTo = (frac: number) => {

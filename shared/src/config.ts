@@ -20,6 +20,8 @@ export interface RoomDef {
 export type GameKind =
   | 'blackjack' | 'roulette'
   | 'holdem' | 'baccarat' | 'three-card' | 'caribbean' | 'pai-gow'
+  | 'omaha-low' | 'follow-the-queen' | 'baseball' | 'midnight-baseball'
+  | 'slots'
   | 'craps' | 'keno' | 'big-six';
 
 export interface DealerDef {
@@ -48,6 +50,15 @@ export const FINISHES: { id: Felt; name: string; collection: 'Championship' | 'H
 /** Bankroll needed to choose a finish. */
 export const finishUnlock = (id: Felt): number => roomById(FINISHES.find((f) => f.id === id)?.room ?? 'floor').minBankroll;
 
+export type PokerVariant = 'holdem' | 'omaha-low' | 'follow-the-queen' | 'baseball' | 'midnight-baseball';
+export interface PokerSetup {
+  variant: PokerVariant;
+  /** Fixed-limit small and big bets (Midnight Baseball uses one increment), and the raise cap. */
+  limit?: { small: number; big: number; cap: number };
+  ante?: number;
+  bringIn?: number;
+}
+
 export interface TableDef {
   id: string;
   /** Tabletop layout slug in the tabletop manifest (e.g. 'blackjack'). */
@@ -72,6 +83,10 @@ export interface TableDef {
   /** Live poker: blinds and the buy-in range (chips taken from your wallet to the table). */
   blinds?: { sb: number; bb: number };
   buyIn?: { min: number; max: number };
+  /** Live poker variant and fixed-limit stakes (docs/POKER_VARIANTS_SPEC.md). */
+  poker?: PokerSetup;
+  /** Slot cabinet colour (League Red / League Blue art). */
+  cabinet?: 'red' | 'blue';
   rules: string[];
   payouts: string[];
 }
@@ -229,7 +244,7 @@ export const TABLES: TableDef[] = [
   {
     id: 'holdem-1', game: 'holdem', art: 'holdem', felt: 'black', name: 'No-Limit Hold’em', area: 'Live Poker Room', room: 'floor',
     tile: { x: 6, y: 17 }, playable: true, seats: 6, minBet: 10, maxBet: 1_000,
-    blinds: { sb: 5, bb: 10 }, buyIn: { min: 200, max: 1_000 },
+    blinds: { sb: 5, bb: 10 }, buyIn: { min: 200, max: 1_000 }, poker: { variant: 'holdem' },
     rules: [
       'Live No-Limit Texas Hold’em for up to six. You play your friends, not the house; there’s no rake.',
       'Blinds 5/10. Sit down with 200–1,000 chips from your wallet. Your stack stays with you between hands; top it back up from your wallet any time between hands.',
@@ -240,6 +255,74 @@ export const TABLES: TableDef[] = [
       'You have 25 seconds to act. Time out and you check, or fold if there’s a bet.',
     ],
     payouts: ['Win the pot (or your share of a split pot).', 'Fold and you lose what you’ve put in.'],
+  },
+  ...(['red', 'blue'] as const).map((cabinet): TableDef => ({
+    id: `slots-${cabinet}`, game: 'slots', art: `slots-${cabinet}`, felt: cabinet === 'red' ? 'red' : 'blue', cabinet,
+    name: cabinet === 'red' ? 'League Red Slots' : 'League Blue Slots', area: 'Slot Row', room: 'floor',
+    tile: { x: cabinet === 'red' ? 17 : 21, y: 21 }, playable: true, seats: 8, minBet: 10, maxBet: 200,
+    rules: [
+      'Five reels, three rows, ten paylines. Bet 10, 20, 50, 100 or 200 a spin; each line plays a tenth of your bet.',
+      'Line wins pay left to right from the first reel. Holo Wild stands in for every symbol except the Jackpot Crown and the GL Chip.',
+      'GL Chip is a scatter: three or more anywhere on the screen pay 2×, 10× or 50× your bet.',
+      'Five Jackpot Crowns on a line win the running jackpot — all of it on a 100+ bet, or your bet’s share of 100 below that.',
+      'Every spin on either cabinet adds 2% of the bet to the club’s jackpot (the house pays for it). After a hit, it starts again from 10,000.',
+    ],
+    payouts: ['Ruby Seven 50/200/800 · Sapphire Diamond 30/130/400 · Platinum Bell 25/80/240 (×line bet for 3/4/5).', 'Spade Shield 16/50/160 · Chrome Horseshoe 10/32/100 · Cherries 2/6/20/64 (from two).', 'Holo Wild 80/400/1,600 · Jackpot Crown 60/320, five = JACKPOT.', 'Returns about 93% plus the 2% that grows the jackpot.'],
+  })),
+  {
+    id: 'omaha-low-1', game: 'omaha-low', art: 'omaha-low', felt: 'black', name: 'Omaha Low', area: 'Live Poker Room', room: 'floor',
+    tile: { x: 10, y: 17 }, playable: true, seats: 6, minBet: 10, maxBet: 1_000,
+    blinds: { sb: 5, bb: 10 }, buyIn: { min: 200, max: 1_000 }, poker: { variant: 'omaha-low', limit: { small: 10, big: 20, cap: 4 } },
+    rules: [
+      'Live Omaha Low for up to six: four cards each, blinds 5/10, then the flop, turn and river.',
+      'Fixed limit 10/20: bets and raises are 10 on the early rounds and 20 on the later ones, with at most a bet and three raises a round. Small bets before the flop and on the flop, big bets on the turn and river.',
+      'You must use exactly two of your four cards with exactly three from the board.',
+      'The lowest hand wins the whole pot: ace to five, aces count low, straights and flushes don’t count. A-2-3-4-5 is the best hand, suited or not. There’s no qualifier: someone always wins, even with a pair.',
+      'Unpaired hands beat pairs (king-high beats a pair of aces). Compare from the top card down: 8-5 beats 8-6.',
+      'Bots on Team Red and Team Blue fill seats until four are playing. No rake.',
+    ],
+    payouts: ['Lowest hand wins the pot (ties split).'],
+  },
+  {
+    id: 'ftq-1', game: 'follow-the-queen', art: 'follow-the-queen', felt: 'black', name: 'Follow the Queen', area: 'Live Poker Room', room: 'floor',
+    tile: { x: 2, y: 17 }, playable: true, seats: 6, minBet: 10, maxBet: 1_000,
+    buyIn: { min: 200, max: 1_000 }, poker: { variant: 'follow-the-queen', limit: { small: 10, big: 20, cap: 4 }, ante: 2, bringIn: 5 },
+    rules: [
+      'Seven-card stud, high hand wins, two to six players. Ante 2; the lowest upcard brings it in for 5.',
+      'Two down and one up, then three more up and a last card down. Five betting rounds; the best hand showing opens from fourth street on (printed cards, aces high).',
+      'Fixed limit 10/20: bets and raises are 10 on the early rounds and 20 on the later ones, with at most a bet and three raises a round.',
+      'Queens are wild. When a queen is dealt face up, the next upcard’s rank becomes wild too — every card of that rank, even ones already dealt and face down.',
+      'Another queen face up cancels the old follower and the next upcard sets a new one. If the last upcard of the hand is a queen, only queens are wild.',
+      'Five of a kind is the top hand. No fees for wild cards.',
+    ],
+    payouts: ['Best five-card hand wins the pot (ties split).'],
+  },
+  {
+    id: 'baseball-1', game: 'baseball', art: 'baseball', felt: 'black', name: 'Baseball', area: 'Live Poker Room', room: 'floor',
+    tile: { x: 2, y: 21 }, playable: true, seats: 6, minBet: 10, maxBet: 1_000,
+    buyIn: { min: 200, max: 1_000 }, poker: { variant: 'baseball', limit: { small: 10, big: 20, cap: 4 }, ante: 2, bringIn: 5 },
+    rules: [
+      'Seven-card stud, high hand wins, two to six players. Ante 2; the lowest upcard brings it in for 5.',
+      'Fixed limit 10/20: bets and raises are 10 on the early rounds and 20 on the later ones, with at most a bet and three raises a round.',
+      'Threes and nines are wild, face up or down. No fees.',
+      'A four dealt face up earns you a free card face up, right away — and a four on that card earns another. Fours dealt face down earn nothing.',
+      'Five of a kind is the top hand.',
+    ],
+    payouts: ['Best five-card hand wins the pot (ties split).'],
+  },
+  {
+    id: 'midnight-1', game: 'midnight-baseball', art: 'baseball', felt: 'red', name: 'Midnight Baseball', area: 'Live Poker Room', room: 'floor',
+    tile: { x: 6, y: 21 }, playable: true, seats: 6, minBet: 10, maxBet: 1_000,
+    buyIn: { min: 200, max: 1_000 }, poker: { variant: 'midnight-baseball', limit: { small: 10, big: 10, cap: 4 }, ante: 5 },
+    rules: [
+      'No Peek Baseball for two to six. Ante 5, then everyone gets seven cards face down — and nobody looks, not even at their own.',
+      'The first player flips a card and opens the betting. After each betting round, the next player flips one card at a time until their best showing hand beats the leader’s, then they lead and open a new round.',
+      'Run out of cards without taking the lead and you’re out (if you’re all in, you stay in for the pots you’re in).',
+      'Threes and nines are wild. Flip a four and you get a free card face down at the end of your row.',
+      'Fixed limit: every bet and raise is 10, at most a bet and three raises a round.',
+      'Tap your next card to flip it. Five of a kind is the top hand.',
+    ],
+    payouts: ['The last hand standing, or the best five at the end, wins the pot.'],
   },
   soon('craps', 'craps', 'blue', 'Craps', 'Dice Pit', { x: 18, y: 16 }, 'Pass, Don’t Pass, Come, Don’t Come and odds. Arrives with the full opening floor.'),
   soon('keno', 'keno', 'blue', 'Keno Lounge', 'Keno Lounge', { x: 18, y: 3 }, 'Shared timed draws with individual tickets. Arrives with the full opening floor.'),

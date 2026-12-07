@@ -1,17 +1,18 @@
 /** Casino floor layout in isometric tile coordinates, shared so client and server agree. */
 import { TABLES, type TableDef } from './config.js';
 
-export const FLOOR = { w: 24, h: 21, spawn: { x: 12, y: 16 } };
+export const FLOOR = { w: 24, h: 25, spawn: { x: 12, y: 16 } };
 
 /** Decorative/locked zones drawn on the floor. */
 export const ZONES = [
   { id: 'card-pit', label: 'HOUSE CARD PIT', x0: 0, y0: 1, x1: 11, y1: 10, tint: 'red' as const },
   { id: 'high-limit', label: 'HIGH LIMIT RAIL · 10K', x0: 3, y0: 11, x1: 9, y1: 15, tint: 'red' as const },
-  { id: 'poker', label: 'LIVE POKER ROOM', x0: 3, y0: 16, x1: 9, y1: 20, tint: 'red' as const },
+  { id: 'poker', label: 'LIVE POKER ROOM', x0: 0, y0: 16, x1: 11, y1: 24, tint: 'red' as const },
   { id: 'wheel', label: 'WHEEL FLOOR', x0: 15, y0: 6, x1: 22, y1: 11, tint: 'blue' as const },
   { id: 'keno', label: 'KENO LOUNGE', x0: 15, y0: 1, x1: 22, y1: 5, tint: 'blue' as const },
   { id: 'dice', label: 'DICE PIT', x0: 15, y0: 13, x1: 22, y1: 19, tint: 'blue' as const },
   { id: 'pit-100', label: 'RANK 100 PIT · 100K', x0: 12, y0: 1, x1: 14, y1: 7, tint: 'silver' as const },
+  { id: 'slots', label: 'SLOT ROW · RUNNING JACKPOT', x0: 15, y0: 20, x1: 23, y1: 24, tint: 'blue' as const },
 ];
 
 export const footprint = (t: TableDef): { x: number; y: number }[] => {

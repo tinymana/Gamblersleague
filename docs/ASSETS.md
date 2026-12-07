@@ -42,3 +42,14 @@ node tools/avatars/bake.mjs man-1 art/models/man-1.glb mx_Idle walk=Walking --ch
 - Sheets go to `client/public/assets/avatars/<id>/<team>-<mood>.webp`, along with `portrait-<team>.webp`. Their sizes and strides go to `client/src/floor/avatarSheets.json`. The list of people players can pick is `shared/src/avatars.ts`.
 - Moods map to net worth in `shared/src/mood.ts`.
 - Unused clips are kept for later: Walking_1, Walking_2, Standard_Walk, Walking_Backwards, Walking_Turn_180 and Start_Walking.
+
+## Slots
+
+The creative director's Red/Blue Slot UI Pack is kept whole in `art/slots/` (CLAUDE_INTEGRATION.md, manifest.json, cabinets, symbols).
+
+- Web copies are in `client/public/assets/slots/`:
+  - symbols as 256 px WebP;
+  - both cabinets at full size, plus a 360 px floor version each.
+- The cabinet geometry (reel cell edges, readouts and buttons, in source pixels) is copied into `client/src/slotCabinets.json`. The slot screen scales everything together from it.
+- Reel strips, paylines, the paytable and jackpot rules live in `shared/src/slots.ts`.
+- `shared/test/slots.test.ts` measures the return over a million spins. Currently about 93% before the 2% jackpot slice, with the jackpot hitting about 1 in 27,000 spins.

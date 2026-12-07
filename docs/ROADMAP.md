@@ -24,7 +24,7 @@ Craps (Pass, Don't Pass, Come, Don't Come, odds; point, shooter and wagers persi
 
 ## 5. Expand
 
-Pot-Limit Omaha High, Omaha Hi-Lo 8, Seven-Card Stud, Five-Card Draw, High Chicago, Black Mariah, Crazy Pineapple and 444. Red Dog, Three Card Draw and Jacks or Better. Omaha Low, Follow the Queen, Baseball and Midnight Baseball are approved; their house rules are in [POKER_VARIANTS_SPEC.md](POKER_VARIANTS_SPEC.md) and they build on the live poker engine.
+Pot-Limit Omaha High, Omaha Hi-Lo 8, Seven-Card Stud, Five-Card Draw, High Chicago, Black Mariah, Crazy Pineapple and 444. Red Dog, Three Card Draw and Jacks or Better. Omaha Low, Follow the Queen, Baseball and Midnight Baseball shipped in 0.6.0, to the house rules in [POKER_VARIANTS_SPEC.md](POKER_VARIANTS_SPEC.md). Still to do there: Omaha Hi-Lo 8-or-better has no table yet, so the spec's "Hi-Lo regression" check waits for it. League slots (Red and Blue cabinets, a running club jackpot) also shipped in 0.6.0. Next: Team Timeout (benching a cold teammate) once the creative director picks the bench lengths and vote rule.
 
 ## Open questions for the creative director
 

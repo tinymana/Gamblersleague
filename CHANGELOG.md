@@ -3,6 +3,19 @@
 Newest first. The website's Dev Notes read the top entries of this file
 (`## version — Date · Title`, then top-level bullets).
 
+## 0.6.0 — December 7, 2026 · Poker variants and League Slots
+
+- **Four new poker tables** in a bigger Live Poker Room, built to the League's approved house rules:
+  - **Omaha Low** (fixed limit 10/20): four cards, exactly two with three from the board. The lowest ace-to-five hand takes the whole pot, with no qualifier.
+  - **Follow the Queen** (seven-card stud, fixed limit): queens are wild, and so is the rank of the next card dealt face up after a queen, until another queen changes it. The table shows what's wild right now.
+  - **Baseball**: threes and nines are wild, and a four dealt face up earns a free card on the spot.
+  - **Midnight Baseball**: all seven cards face down and nobody peeks. Flip until you beat the leader, then bet. Tap your next card or the Flip button.
+  - Five of a kind beats a straight flush. Bots play every variant.
+- **League Slots**: League Red and League Blue cabinets on a new Slot Row. Five reels, ten lines, Holo Wilds and GL Chip scatters, bets 10–200.
+- **Running jackpot**: one club-wide jackpot grows by 2% of every spin and shows above both cabinets. Five Jackpot Crowns on a line win it — all of it on a 100+ bet. After a hit it restarts at 10,000, and everyone hears about it.
+- Table screens no longer redraw when someone walks across the floor, so taps on Check, Call or Spin can't be lost mid-tap.
+- Player cards get Slots stats, and third-street stats for the stud games.
+
 ## 0.5.0 — December 6, 2026 · Live No-Limit Hold'em
 
 - **No-Limit Hold'em is open** in the Live Poker Room. Up to six players, blinds 5/10, and you sit down with 200–1,000 chips from your wallet. Two cards each, then the flop, turn and river. No-limit betting follows the real minimum-raise and short all-in rules, with side pots, split pots and the odd chip left of the button. No rake.

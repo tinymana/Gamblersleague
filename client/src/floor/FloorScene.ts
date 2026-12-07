@@ -127,6 +127,7 @@ export class FloorScene extends Phaser.Scene {
     for (const def of TABLES) {
       const art = tableArt(def);
       if (art) this.load.image(`felt-${def.id}`, art.floorUrl);
+      if (def.cabinet) this.load.image(`cab-${def.id}`, `assets/slots/cabinets/league-${def.cabinet}-floor.webp`);
     }
   }
 
@@ -260,7 +261,43 @@ export class FloorScene extends Phaser.Scene {
     }).setOrigin(0.5).setDepth(c.sy);
   }
 
+  /** A slot cabinet standing on the floor, with the club's running jackpot above it. */
+  private drawCabinet(def: TableDef) {
+    const p = iso(def.tile.x, def.tile.y);
+    const neon = def.cabinet === 'blue' ? BLUE : RED;
+    const glow = this.add.graphics().setDepth(p.sy - 1);
+    const g = this.add.graphics().setDepth(p.sy);
+    g.fillStyle(0x000000, 0.5);
+    g.fillEllipse(p.sx, p.sy + 18, TW * 2.1, TH * 1.1);
+    g.lineStyle(3, neon, 0.85);
+    g.strokeEllipse(p.sx, p.sy + 18, TW * 2.1, TH * 1.1);
+    const img = this.add.image(p.sx, p.sy + 22, `cab-${def.id}`).setOrigin(0.5, 1).setDepth(p.sy + 1);
+    img.setScale(180 / img.width);
+    const top = p.sy + 22 - img.displayHeight;
+    const marquee = this.add.text(p.sx, top - 22, '', {
+      fontFamily: 'Russo One', fontSize: '18px', color: '#ffc83c', backgroundColor: 'rgba(5,6,8,0.9)', padding: { x: 10, y: 4 },
+    }).setOrigin(0.5).setDepth(p.sy + 3);
+    const ml = this.add.graphics().setDepth(p.sy + 4);
+    const paint = () => {
+      const jp = store.jackpot?.amount;
+      marquee.setText(jp ? `JACKPOT ${jp.toLocaleString('en-US')}` : 'JACKPOT');
+      ml.clear();
+      ml.fillStyle(neon, 1);
+      ml.fillRect(p.sx - marquee.width / 2, top - 22 + marquee.height / 2 - 3, marquee.width, 3);
+    };
+    paint();
+    this.unsubs.push(store.on('jackpot', paint));
+    const sign = this.add.text(p.sx, top - 52, def.name.toUpperCase(), {
+      fontFamily: 'Russo One', fontSize: '14px', color: '#f1f4f8', fontStyle: 'italic', backgroundColor: 'rgba(5,6,8,0.8)', padding: { x: 8, y: 3 },
+    }).setOrigin(0.5).setDepth(p.sy + 2);
+    const badge = this.add.text(p.sx + sign.width / 2 + 6, top - 52, '', {
+      fontFamily: 'Saira', fontSize: '12px', color: '#33e29b', fontStyle: 'bold', backgroundColor: 'rgba(5,6,8,0.9)', padding: { x: 6, y: 3 },
+    }).setOrigin(0, 0.5).setDepth(p.sy + 3);
+    this.tableObjs.push({ def, glow, badge });
+  }
+
   private drawTable(def: TableDef) {
+    if (def.game === 'slots') return this.drawCabinet(def);
     const p = iso(def.tile.x, def.tile.y);
     const g = this.add.graphics().setDepth(p.sy);
     const leftSide = def.tile.x - def.tile.y < 3;
@@ -399,7 +436,7 @@ export class FloorScene extends Phaser.Scene {
     }
 
     // Signage banner.
-    const signY = def.game === 'big-six' ? p.sy - 250 : def.game === 'keno' ? p.sy - 170 : p.sy - 110;
+    const signY = def.game === 'big-six' ? p.sy - 250 : def.game === 'keno' ? p.sy - 170 : def.poker ? p.sy - 66 : p.sy - 110;
     const label = def.name.toUpperCase();
     const sign = this.add.text(p.sx, signY, label, {
       fontFamily: 'Russo One', fontSize: '17px', color: '#f1f4f8', fontStyle: 'italic', backgroundColor: 'rgba(5,6,8,0.85)', padding: { x: 12, y: 6 },

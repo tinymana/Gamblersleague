@@ -104,6 +104,15 @@ function migrate(db: DB): void {
     PRIMARY KEY (club_code, season)
   )`);
   // Loans still owed when a season ends: they count against the borrower's team for good.
+  // The club's running slot jackpot, kept in hundredths of a chip so small bets still add to it.
+  db.exec(`CREATE TABLE IF NOT EXISTS jackpots (
+    club_code TEXT PRIMARY KEY,
+    cents INTEGER NOT NULL CHECK (cents >= 0),
+    hits INTEGER NOT NULL DEFAULT 0,
+    last_winner TEXT,
+    last_amount INTEGER,
+    last_at INTEGER
+  )`);
   db.exec(`CREATE TABLE IF NOT EXISTS team_debts (
     club_code TEXT NOT NULL,
     season INTEGER NOT NULL,
@@ -116,7 +125,28 @@ function migrate(db: DB): void {
 }
 
 /** Run fn inside one IMMEDIATE transaction; rolls back on throw. */
+const depth = new WeakMap<DB, number>();
+
+/** Run fn in one transaction. Nested calls join the outer transaction (an error rolls it all back). */
 export function tx<T>(db: DB, fn: () => T): T {
+  const d = depth.get(db) ?? 0;
+  if (d > 0) {
+    depth.set(db, d + 1);
+    try {
+      return fn();
+    } finally {
+      depth.set(db, d);
+    }
+  }
+  depth.set(db, 1);
+  try {
+    return txOuter(db, fn);
+  } finally {
+    depth.set(db, 0);
+  }
+}
+
+function txOuter<T>(db: DB, fn: () => T): T {
   db.exec('BEGIN IMMEDIATE');
   try {
     const out = fn();

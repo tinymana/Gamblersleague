@@ -12,6 +12,7 @@ import { RouletteWheel } from './wheel';
 import { timeLeft } from '../../../shared/src/season.js';
 import { avatarPicker } from '../avatarPicker';
 import { holdemScreen } from './poker';
+import { slotScreen } from './slots';
 import { baccaratScreen, houseUi, paiGowScreen, studScreen, type HouseCtx } from './house';
 
 type View =
@@ -21,7 +22,19 @@ type View =
   | { kind: 'team' }
   | { kind: 'menu' };
 
-const SEATED_GAMES = new Set(['blackjack', 'caribbean', 'three-card', 'pai-gow', 'holdem']);
+/** Which server updates each panel listens to. Anything else (floor walking, other tables) leaves it alone. */
+const LISTENS: Record<View['kind'], string[]> = {
+  inspect: ['tables', 'you', 'club', 'jackpot'],
+  bj: ['bj', 'you', 'club'],
+  rl: ['rl', 'you'],
+  game: ['game', 'you', 'jackpot'],
+  leaderboard: ['leaderboard', 'teams', 'you', 'club', 'players'],
+  profile: ['profile', 'you'],
+  team: ['you', 'club', 'teams'],
+  menu: ['you', 'club', 'teams'],
+};
+
+const SEATED_GAMES = new Set(['blackjack', 'caribbean', 'three-card', 'pai-gow', 'holdem', 'omaha-low', 'follow-the-queen', 'baseball', 'midnight-baseball']);
 
 const OUTCOME_TEXT = { blackjack: 'Blackjack!', win: 'Win', push: 'Push', lose: 'Lose', bust: 'Bust' } as const;
 const OUTSIDE_ZONE: Record<OutsideKind, string> = {
@@ -45,7 +58,7 @@ export class Panels implements HouseCtx {
   private raf = 0;
 
   constructor(readonly net: Net) {
-    for (const k of ['bj', 'rl', 'game', 'you', 'tables', 'leaderboard', 'players', 'club', 'teams', 'profile'] as const) store.on(k, () => this.render());
+    for (const k of ['bj', 'rl', 'game', 'you', 'tables', 'leaderboard', 'players', 'club', 'teams', 'profile', 'jackpot'] as const) store.on(k, () => { if (this.view && LISTENS[this.view.kind].includes(k)) this.render(false, true); });
     window.addEventListener('keydown', (e) => this.onKey(e));
   }
 
@@ -127,7 +140,10 @@ export class Panels implements HouseCtx {
 
   // ---- render ------------------------------------------------------------------------------
 
-  render(force = false): void {
+  private lastSig = '';
+
+  /** `fromStore`: a server update. Local changes (picking a chip, a raise size) always redraw. */
+  render(force = false, fromStore = false): void {
     if (!this.scrim || !this.view) return;
     const v = this.view;
     // Seat changes move between inspect and the live table.
@@ -135,6 +151,14 @@ export class Panels implements HouseCtx {
       this.view = { kind: tableById(v.tableId)?.game === 'blackjack' ? 'bj' : 'game', tableId: v.tableId };
       this.net.send({ t: 'watch', tableId: v.tableId });
     }
+    // Table screens redraw only when the table or you change. Floor movement, leaderboards and
+    // timer ticks would otherwise rebuild the buttons under a player's finger and eat the tap.
+    if (this.view.kind === 'game') {
+      const st = store.games.get(this.view.tableId);
+      const sig = JSON.stringify([this.view.tableId, st && { ...st, msLeft: null }, store.you, st?.kind === 'slots' ? store.jackpot : null]);
+      if (fromStore && !force && sig === this.lastSig) return;
+      this.lastSig = sig;
+    } else this.lastSig = '';
     const scroll = this.body?.parentElement?.scrollTop ?? 0;
     const sheet = this.renderView(this.view);
     if (!sheet) return;
@@ -155,6 +179,7 @@ export class Panels implements HouseCtx {
         if (st.kind === 'stud') return studScreen(this, def, st);
         if (st.kind === 'baccarat') return baccaratScreen(this, def, st);
         if (st.kind === 'holdem') return holdemScreen(this, def, st);
+        if (st.kind === 'slots') return slotScreen(this, def, st);
         return paiGowScreen(this, def, st);
       }
       case 'leaderboard': return v.tab === 'teams' ? this.teamsBoard() : this.leaderboard();
@@ -196,8 +221,11 @@ export class Panels implements HouseCtx {
     fact('Area', def.area);
     fact('Room', h('span', null, room.name, room.minBankroll ? h('span', { class: locked ? 'lock' : '' }, ` · needs ${fmt(room.minBankroll)} bankroll${locked ? ' 🔒' : ' ✓'}`) : ' · open to everyone'));
     if (def.playable) {
-      fact('Stakes', def.game === 'holdem' ? `Blinds ${fmt(def.blinds!.sb)}/${fmt(def.blinds!.bb)} · no limit` : def.game === 'roulette' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per bet · ${fmt(def.maxTotal ?? def.maxBet)} per spin` : def.game === 'baccarat' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per spot · ${fmt(def.maxTotal ?? def.maxBet)} per coup` : def.game === 'blackjack' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per hand` : `Ante ${fmt(def.minBet)}–${fmt(def.maxBet)}${def.maxSide ? ` · Pair Plus up to ${fmt(def.maxSide)}` : ''}`);
-      fact('Buy-in', def.buyIn ? `${fmt(def.buyIn.min)}–${fmt(def.buyIn.max)} from your wallet · players and BOT regulars, no rake` : 'None — bets come straight from your wallet');
+      fact('Stakes', def.poker ? (def.poker.variant === 'holdem' ? `Blinds ${fmt(def.blinds!.sb)}/${fmt(def.blinds!.bb)} · no limit`
+        : def.poker.variant === 'omaha-low' ? `Fixed limit ${fmt(def.poker.limit!.small)}/${fmt(def.poker.limit!.big)} · blinds ${fmt(def.blinds!.sb)}/${fmt(def.blinds!.bb)}`
+        : def.poker.variant === 'midnight-baseball' ? `Fixed limit ${fmt(def.poker.limit!.small)} · ante ${fmt(def.poker.ante!)}`
+        : `Fixed limit ${fmt(def.poker.limit!.small)}/${fmt(def.poker.limit!.big)} · ante ${fmt(def.poker.ante!)}, bring-in ${fmt(def.poker.bringIn!)}`) : def.game === 'roulette' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per bet · ${fmt(def.maxTotal ?? def.maxBet)} per spin` : def.game === 'baccarat' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per spot · ${fmt(def.maxTotal ?? def.maxBet)} per coup` : def.game === 'blackjack' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per hand` : `Ante ${fmt(def.minBet)}–${fmt(def.maxBet)}${def.maxSide ? ` · Pair Plus up to ${fmt(def.maxSide)}` : ''}`);
+      fact('Buy-in', def.game === 'slots' ? 'None — each spin comes from your wallet · 2% of every spin grows the club jackpot' : def.buyIn ? `${fmt(def.buyIn.min)}–${fmt(def.buyIn.max)} from your wallet · players and BOT regulars, no rake` : 'None — bets come straight from your wallet');
       fact('Seats', def.game === 'roulette' || def.game === 'baccarat' ? `Open rail · ${summary?.players ?? 0} at the table` : `${def.seats - (summary?.players ?? 0)} of ${def.seats} open`);
     }
     if (def.dealer) fact('Dealer', `${def.dealer.name} · Level ${def.dealer.level} — ${def.dealer.personality}`);
@@ -223,6 +251,8 @@ export class Panels implements HouseCtx {
       actions.append(h('button.btn.primary', { type: 'button', 'data-autofocus': true, onclick: () => this.show({ kind: 'rl', tableId: def.id }) }, spectator || locked ? 'Watch the wheel' : 'Join table'));
     } else if (def.game === 'baccarat') {
       actions.append(h('button.btn.primary', { type: 'button', 'data-autofocus': true, onclick: () => this.show({ kind: 'game', tableId: def.id }) }, spectator || locked ? 'Watch' : 'Join table'));
+    } else if (def.game === 'slots') {
+      actions.append(h('button.btn.primary', { type: 'button', 'data-autofocus': true, onclick: () => this.show({ kind: 'game', tableId: def.id }) }, spectator || locked ? 'Watch' : 'Play'));
     } else {
       const seatedHere = you.seatedAt === def.id;
       const full = (summary?.players ?? 0) >= def.seats;

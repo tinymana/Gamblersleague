@@ -1,5 +1,6 @@
 /**
- * Live No-Limit Hold'em: people (and house bots) play each other; there's no rake.
+ * Live poker tables — No-Limit Hold'em, Omaha Low, Follow the Queen, Baseball and Midnight
+ * Baseball: people (and house bots) play each other; there's no rake.
  *
  * Chips: a seated player's stack is an allotment of their wallet (clamped to the wallet at the
  * start of every hand). Within a hand, everything they put in the pot is their wager on that
@@ -11,7 +12,9 @@ import { randomInt } from 'node:crypto';
 import { freshDeck, shuffle, type CardView } from '../../../shared/src/cards.js';
 import { LEAGUE, type TableDef } from '../../../shared/src/config.js';
 import { fmt } from '../../../shared/src/chips.js';
-import { act, legal, potTotal, startHand, type HandState, type PokerAction } from '../../../shared/src/holdem.js';
+import { act, allCards, legal, potTotal, startHand, startNoPeek, startStud, type HandState, type PokerAction } from '../../../shared/src/holdem.js';
+import { omahaLow, partial } from '../../../shared/src/handRank.js';
+import type { PokerVariant } from '../../../shared/src/config.js';
 import { BOTS, botDecide, botById, isBotId, type BotProfile } from '../../../shared/src/pokerBot.js';
 import type { HoldemSeatView, HoldemView, TableSummary } from '../../../shared/src/protocol.js';
 import type { ClubRuntime } from '../club.js';
@@ -45,8 +48,12 @@ export class HoldemTable implements GameTable {
   private readonly sb: number;
   private readonly bb: number;
   private readonly buyIn: { min: number; max: number };
+  readonly variant: PokerVariant;
+  /** Table notices already said from the engine's event list. */
+  private eventsSaid = 0;
 
   constructor(readonly def: TableDef, private club: ClubRuntime) {
+    this.variant = def.poker?.variant ?? 'holdem';
     this.sitters = Array(def.seats).fill(null);
     this.sb = def.blinds?.sb ?? 5;
     this.bb = def.blinds?.bb ?? 10;
@@ -213,18 +220,28 @@ export class HoldemTable implements GameTable {
       const i = (this.button + k + this.sitters.length) % this.sitters.length;
       if (live[i]) { this.button = i; break; }
     }
-    this.hand = startHand({
-      seats: live.map((s) => (s ? { id: s.id, stack: s.stack } : null)), button: this.button,
-      sb: this.sb, bb: this.bb, deck: shuffle(freshDeck(), randomInt),
-    });
+    const seats = live.map((s) => (s ? { id: s.id, stack: s.stack } : null));
+    const deck = shuffle(freshDeck(), randomInt);
+    const lim = this.def.poker?.limit ?? { small: this.bb, big: this.bb * 2, cap: 4 };
+    const v = this.variant;
+    this.hand = v === 'holdem' ? startHand({ seats, button: this.button, sb: this.sb, bb: this.bb, deck })
+      : v === 'omaha-low' ? startHand({ seats, button: this.button, sb: this.sb, bb: this.bb, deck, holeCards: 4, evaluate: omahaLow, structure: { kind: 'fl', ...lim } })
+      : v === 'midnight-baseball' ? startNoPeek({ seats, marker: this.button, ante: this.def.poker?.ante ?? 5, bet: lim.small, cap: lim.cap, deck })
+      : startStud({ seats, marker: this.button, ante: this.def.poker?.ante ?? 2, bringIn: this.def.poker?.bringIn ?? 5, small: lim.small, big: lim.big, cap: lim.cap, deck, wilds: v });
+    this.eventsSaid = 0;
     this.handNo++;
     this.phase = 'playing';
     this.wagers.clear();
     this.preflopRaisers.clear();
     this.foldedOn.clear();
-    this.roundId = this.club.ledger.openRound(this.club.code, this.def.id, 'holdem');
+    this.roundId = this.club.ledger.openRound(this.club.code, this.def.id, this.def.game);
     this.log = [];
-    this.say(`Hand ${this.handNo}. ${this.nameOf(this.hand.players.find((p) => p.seat === this.hand!.sbSeat)!.id)} posts ${this.sb}, ${this.nameOf(this.hand.players.find((p) => p.seat === this.hand!.bbSeat)!.id)} posts ${this.bb}.`);
+    const h = this.hand;
+    const seatName = (seat: number | null) => this.nameOf(h.players.find((p) => p.seat === seat)?.id ?? '');
+    if (h.game === 'community') this.say(`Hand ${this.handNo}. ${seatName(h.sbSeat)} posts ${this.sb}, ${seatName(h.bbSeat)} posts ${this.bb}.`);
+    else if (h.game === 'stud') this.say(`Hand ${this.handNo}. Antes in; ${seatName(h.bringInSeat)} brings it in for ${this.def.poker?.bringIn ?? 5}.`);
+    else this.say(`Hand ${this.handNo}. Antes in, seven cards each, face down. ${this.nameOf(h.players[h.toAct!].id)} flips first.`);
+    this.sayEvents();
     this.record();
     this.afterAction();
   }
@@ -237,7 +254,7 @@ export class HoldemTable implements GameTable {
       const w = this.wagers.get(p.id);
       const ledger = this.club.ledger;
       if (!w) {
-        const res = ledger.placeWager(p.id, this.roundId, p.total, { game: 'holdem', hand: this.handNo });
+        const res = ledger.placeWager(p.id, this.roundId, p.total, { game: this.def.game, hand: this.handNo });
         if (res.ok) this.wagers.set(p.id, { wagerId: res.wagerId, recorded: p.total });
         else console.error(`[${this.def.id}] wager failed for ${p.id}: ${res.error}`);
       } else if (p.total > w.recorded) {
@@ -250,9 +267,15 @@ export class HoldemTable implements GameTable {
 
   handle(pid: string, op: GameOp): string | null {
     if (op.op === 'act') {
-      const a = op.action;
+      const a = op.action as string;
       const me = this.sitters[this.seatOf(pid)];
       if (me) me.timeouts = 0;
+      if (a === 'flip') {
+        // A repeated tap (or a reconnect replaying it) carries the card count it saw: flip once.
+        const p = this.hand?.players.find((x) => x.id === pid);
+        if (p && typeof op.amount === 'number' && op.amount !== p.up.length) return null;
+        return this.apply(pid, { type: 'flip' });
+      }
       if (a === 'fold' || a === 'check' || a === 'call') return this.apply(pid, { type: a });
       if (a === 'raise') return this.apply(pid, { type: 'raise', to: Number(op.amount) });
       return 'Unknown move.';
@@ -276,6 +299,16 @@ export class HoldemTable implements GameTable {
   private apply(pid: string, a: PokerAction): string | null {
     const h = this.hand;
     if (!h || h.result || h.toAct === null) return 'Wait for your turn.';
+    if (a.type === 'flip') {
+      const err = act(h, pid, a);
+      if (err) return err;
+      const p = h.players.find((x) => x.id === pid)!;
+      const card = p.up[p.up.length - 1];
+      this.say(`${this.nameOf(pid)} flips ${cardLabel(card)} — ${partial(p.up, (c) => c.r === '3' || c.r === '9').name}.`);
+      this.sayEvents();
+      this.afterAction();
+      return null;
+    }
     const street = h.street;
     const L = legal(h);
     const actor = h.players[h.toAct];
@@ -284,7 +317,7 @@ export class HoldemTable implements GameTable {
     const err = act(h, pid, a);
     if (err) return err;
     const p = h.players.find((x) => x.id === pid)!;
-    if (street === 'preflop' && a.type === 'raise') this.preflopRaisers.add(pid);
+    if ((street === 'preflop' || street === 'third') && a.type === 'raise') this.preflopRaisers.add(pid);
     if (a.type === 'fold') this.foldedOn.set(pid, street);
     // Describe the move from what was paid: the street may already have closed and reset.
     const name = this.nameOf(pid);
@@ -296,9 +329,21 @@ export class HoldemTable implements GameTable {
         ? `${name} calls ${fmt(paid)}${allIn ? ' and is all in' : ''}.`
         : `${name} ${L?.canCheck ? 'bets' : 'raises to'} ${fmt(committedBefore + paid)}${allIn ? ' (all in)' : ''}.`;
     this.say(line);
+    this.sayEvents();
     this.record();
     this.afterAction();
     return null;
+  }
+
+  /** Engine notices (bonus fours, follower changes, new leaders) with player names. */
+  private sayEvents(): void {
+    const h = this.hand;
+    if (!h) return;
+    while (this.eventsSaid < h.events.length) {
+      let line = h.events[this.eventsSaid++];
+      for (const p of h.players) line = line.split(p.id).join(this.nameOf(p.id));
+      this.say(line);
+    }
   }
 
   private afterAction(): void {
@@ -307,10 +352,11 @@ export class HoldemTable implements GameTable {
     if (h.result) return this.settle();
     const p = h.players[h.toAct!];
     const sitter = this.sitters[p.seat];
+    const flipping = !!legal(h)?.canFlip;
     if (sitter?.bot) {
       const bot = sitter.bot;
       const wait = LEAGUE.timers.pokerBotMinMs + randomInt(LEAGUE.timers.pokerBotMaxMs - LEAGUE.timers.pokerBotMinMs);
-      this.message = `${bot.name} is thinking…`;
+      this.message = flipping ? `${bot.name} flips…` : `${bot.name} is thinking…`;
       this.setTimer(wait, () => {
         if (this.hand !== h || h.toAct === null || h.players[h.toAct].id !== bot.id) return;
         const move = botDecide(h, bot.style, randomInt);
@@ -319,11 +365,17 @@ export class HoldemTable implements GameTable {
     } else if (!sitter || sitter.leaving) {
       return void this.apply(p.id, legal(h)?.canCheck ? { type: 'check' } : { type: 'fold' });
     } else {
-      this.message = `${this.nameOf(p.id)} to act.`;
+      this.message = flipping ? `${this.nameOf(p.id)} to flip.` : `${this.nameOf(p.id)} to act.`;
       this.setTimer(LEAGUE.timers.pokerActMs, () => {
         if (this.hand !== h || h.toAct === null || h.players[h.toAct].id !== p.id) return;
         sitter.timeouts++;
         const L = legal(h);
+        if (L?.canFlip) {
+          // Out of time to flip: the next card flips itself, through the same path as a tap.
+          this.club.toastPlayer(p.id, 'Time’s up — your next card flips.', 'warn');
+          this.apply(p.id, { type: 'flip' });
+          return;
+        }
         this.club.toastPlayer(p.id, L?.canCheck ? 'Time’s up — you check.' : 'Time’s up — you fold.', 'warn');
         if (sitter.timeouts >= 3) sitter.leaving = true;
         this.apply(p.id, L?.canCheck ? { type: 'check' } : { type: 'fold' });
@@ -347,7 +399,7 @@ export class HoldemTable implements GameTable {
       const p = h.players.find((x) => x.id === pid)!;
       const won = r.payouts[pid] ?? 0;
       payouts.set(w.wagerId, won);
-      const v = r.showdown && r.shown.includes(pid) ? h.evaluate(p.hole, h.board) : null;
+      const v = r.showdown && r.shown.includes(pid) ? (h.game === 'community' ? h.evaluate(p.hole, h.board) : h.evaluate(allCards(p), [])) : null;
       details.set(w.wagerId, {
         g: 'holdem', won: won > p.total, showdown: r.showdown && r.shown.includes(pid), folded: this.foldedOn.get(pid) ?? null,
         hand: v?.name ?? null, cat: v?.cat ?? -1, pot: potTotal(h), vsBots: h.players.length - people, vsPeople: people - 1,
@@ -442,6 +494,7 @@ export class HoldemTable implements GameTable {
       const player = s && !s.bot ? this.club.ledger.player(s.id) : null;
       const showCards = !!p && (p.id === forPid || (!!r && r.shown.includes(p.id)));
       const cards: CardView[] = p ? p.hole.map((c) => (showCards ? c : { hidden: true })) : [];
+      const up = p ? p.up : [];
       return {
         seat, playerId: s?.id ?? null, name: s ? this.nameOf(s.id) : null, bot: !!s?.bot,
         team: s?.bot ? s.bot.team : player?.team ?? null,
@@ -450,6 +503,8 @@ export class HoldemTable implements GameTable {
         bet: p && !r ? p.committed : 0,
         inHand: !!p, folded: !!p?.folded, allIn: !!p?.allIn,
         cards: p?.folded && p.id !== forPid ? [] : cards,
+        up: p?.folded && h?.game === 'community' ? [] : up,
+        hiddenCount: p && !p.folded ? p.queue.length : 0,
         lastAction: p?.lastAction ?? null,
         handName: p && r && showCards ? r.handNames[p.id] ?? null : null,
         won: p && r ? r.payouts[p.id] ?? 0 : 0,
@@ -467,11 +522,16 @@ export class HoldemTable implements GameTable {
         seat: mySeat, stack: me ? me.stack : this.sitters[mySeat]!.stack,
         canCheck: !!L?.canCheck, call: L?.call ?? 0, canRaise: !!L?.canRaise, minRaiseTo: L?.minRaiseTo ?? 0, maxRaiseTo: L?.maxRaiseTo ?? 0,
         currentBet: h && !r ? h.currentBet : 0, committed: me && !r ? me.committed : 0,
+        fixedLimit: h?.structure.kind === 'fl', canFlip: !!L?.canFlip, flipSeq: me?.up.length ?? 0,
       };
-      if (!myTurn) { you.canCheck = false; you.canRaise = false; }
+      if (!myTurn) { you.canCheck = false; you.canRaise = false; you.canFlip = false; }
     }
     return {
-      kind: 'holdem', tableId: this.def.id, phase: this.phase, street: h?.street ?? null, hand: this.handNo,
+      kind: 'holdem', tableId: this.def.id, variant: this.variant, structure: this.structureLabel(), wildNote: this.wildNote(), wildRanks: this.wildRanks(),
+      leaderSeat: h?.game === 'nopeek' && h.leader !== null && !r ? h.players[h.leader].seat : null,
+      toBeat: h?.game === 'nopeek' && h.leader !== null && !r ? partial(h.players[h.leader].up, (c) => c.r === '3' || c.r === '9').name : null,
+      flipSeat: h && !r && h.toAct !== null && legal(h)?.canFlip ? h.players[h.toAct].seat : null,
+      phase: this.phase, street: h?.street ?? null, hand: this.handNo,
       blinds: { sb: this.sb, bb: this.bb }, buyIn: this.buyIn,
       board: h?.board ?? [], pot: h ? (r ? r.pots.reduce((a, p) => a + p.amount, 0) : potTotal(h)) : 0,
       toAct: h && !r && h.toAct !== null ? h.players[h.toAct].seat : null,
@@ -480,9 +540,40 @@ export class HoldemTable implements GameTable {
     };
   }
 
+  private structureLabel(): string {
+    const lim = this.def.poker?.limit;
+    switch (this.variant) {
+      case 'holdem': return `No limit · blinds ${fmt(this.sb)}/${fmt(this.bb)}`;
+      case 'omaha-low': return `Fixed limit ${fmt(lim!.small)}/${fmt(lim!.big)} · blinds ${fmt(this.sb)}/${fmt(this.bb)}`;
+      case 'midnight-baseball': return `Fixed limit ${fmt(lim!.small)} · ante ${fmt(this.def.poker?.ante ?? 5)}`;
+      default: return `Fixed limit ${fmt(lim!.small)}/${fmt(lim!.big)} · ante ${fmt(this.def.poker?.ante ?? 2)}, bring-in ${fmt(this.def.poker?.bringIn ?? 5)}`;
+    }
+  }
+
+  private wildRanks(): string[] {
+    if (this.variant === 'baseball' || this.variant === 'midnight-baseball') return ['3', '9'];
+    if (this.variant !== 'follow-the-queen') return [];
+    const f = this.hand?.follower;
+    return f?.rank ? ['Q', f.rank] : ['Q'];
+  }
+
+  private wildNote(): string | null {
+    if (this.variant === 'baseball') return 'Threes and nines are wild · a four face up earns a free card';
+    if (this.variant === 'midnight-baseball') return 'Threes and nines are wild · flip a four for a free face-down card';
+    if (this.variant !== 'follow-the-queen') return null;
+    const f = this.hand?.follower;
+    if (f?.rank) return `Queens and ${RANK_PLURAL[f.rank] ?? f.rank + 's'} are wild`;
+    if (f?.pending) return 'Queens are wild · the next upcard sets the follower';
+    return 'Queens are wild · a queen face up makes the next upcard’s rank wild too';
+  }
+
   summary(): TableSummary {
     const people = this.humans().length;
     return { id: this.def.id, players: people, phase: this.phase, active: !!this.hand && !this.hand.result };
   }
 }
 
+
+const SUIT_MARK: Record<string, string> = { spades: '♠', hearts: '♥', clubs: '♣', diamonds: '♦' };
+const cardLabel = (c: { r: string; s: string }) => `${c.r}${SUIT_MARK[c.s] ?? ''}`;
+const RANK_PLURAL: Record<string, string> = { A: 'aces', K: 'kings', J: 'jacks', '10': 'tens', '9': 'nines', '8': 'eights', '7': 'sevens', '6': 'sixes', '5': 'fives', '4': 'fours', '3': 'threes', '2': 'twos' };

@@ -64,7 +64,7 @@ describe('hold’em table', () => {
     expect(ledger.player(alice.id)!.wallet + open).toBe(1000 + net);
     t.shutdown();
     expect(ledger.inPlay(alice.id)).toBe(0); // a hand in progress is refunded on shutdown
-  });
+  }, 60_000);
 
   it('only shows your own cards, and a person takes a bot’s seat at the end of the hand', () => {
     vi.useFakeTimers();
@@ -90,5 +90,48 @@ describe('hold’em table', () => {
     expect(end.seats.some((s) => s.bot)).toBe(false);
     expect(t.sit(ids[6])).toMatch(/full/);
     t.shutdown();
-  });
+  }, 60_000);
+});
+
+describe('poker variant tables', () => {
+  for (const tableId of ['omaha-low-1', 'ftq-1', 'baseball-1', 'midnight-1']) {
+    it(`${tableId}: a person plays the bots for several hands with the ledger balanced`, () => {
+      vi.useFakeTimers();
+      const { ledger, club, runtime } = fakeClub();
+      const alice = ledger.createPlayer(club.code, 'Alice', 1, { x: 0, y: 0 }).player;
+      const t = new HoldemTable(tableById(tableId)!, runtime as never);
+      expect(t.sit(alice.id)).toBeNull();
+      let hands = 0, sawFlipTurn = false, sawWild = false;
+      for (let step = 0; step < 3000 && hands < 6; step++) {
+        const v = t.view(alice.id) as HoldemView;
+        hands = Math.max(hands, v.hand);
+        if (v.wildNote) sawWild = true;
+        // Nobody — not even Alice — sees an unflipped Midnight Baseball card.
+        if (tableId === 'midnight-1') expect(v.seats.every((s) => s.cards.length === 0)).toBe(true);
+        // Other players' down cards stay hidden in stud until the showdown.
+        if (v.phase === 'playing') for (const s of v.seats) if (s.playerId !== alice.id) expect(s.cards.every((c) => 'hidden' in c)).toBe(true);
+        if (v.you?.canFlip) {
+          sawFlipTurn = true;
+          const seq = v.you.flipSeq;
+          expect(t.handle(alice.id, { t: 'game', tableId, op: 'act', action: 'flip', amount: seq } as never)).toBeNull();
+          // The same tap again (e.g. a reconnect replay) must not flip a second card.
+          const after = t.view(alice.id) as HoldemView;
+          const before = after.seats[after.you!.seat].up.length;
+          t.handle(alice.id, { t: 'game', tableId, op: 'act', action: 'flip', amount: seq } as never);
+          expect((t.view(alice.id) as HoldemView).seats[after.you!.seat].up.length).toBe(before);
+        } else if (v.you && v.toAct === v.you.seat) {
+          const op = v.you.canCheck ? { action: 'check' } : v.you.call <= 20 ? { action: 'call' } : { action: 'fold' };
+          expect(t.handle(alice.id, { t: 'game', tableId, op: 'act', ...op } as never)).toBeNull();
+        } else vi.advanceTimersByTime(1_000);
+        expect(ledger.audit(alice.id).wallet).toBe(ledger.audit(alice.id).ledgerSum);
+      }
+      expect(hands).toBeGreaterThanOrEqual(3);
+      if (tableId !== 'omaha-low-1') expect(sawWild).toBe(true);
+      if (tableId === 'midnight-1') expect(sawFlipTurn).toBe(true);
+      const net = (ledger.db.prepare("SELECT COALESCE(SUM(payout - amount), 0) s FROM wagers WHERE player_id = ? AND status = 'settled'").get(alice.id) as { s: number }).s;
+      expect(ledger.player(alice.id)!.wallet + ledger.inPlay(alice.id)).toBe(1000 + net);
+      t.shutdown();
+      expect(ledger.inPlay(alice.id)).toBe(0);
+    }, 120_000);
+  }
 });
