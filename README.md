@@ -71,7 +71,7 @@ shared/src   Rules and data shared by server and client: cards, chips, blackjack
 server/src   Authoritative server: clubs, identity, ledger (SQLite), blackjack + roulette tables
 client/src   Title, join, Phaser floor, HUD, table panels (DOM over the tabletop art)
 client/public/assets/pack        Cards + chips asset pack (manifest-driven)
-client/public/assets/tabletops   Tabletops in blue/black/red felt (WebP, manifest-driven)
+client/public/assets/tabletops   Tabletops: Championship blue/black/red + High Roller gold/marble finishes (WebP, manifest-driven)
 site/        Public landing page and dev notes (built from CHANGELOG.md)
 tools/       Dev runner, e2e test, site builder, tabletop converter
 docs/        Architecture, rules, roadmap, asset notes

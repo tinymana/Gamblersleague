@@ -4,7 +4,7 @@ import { h, hex, store, toast } from '../store';
 import type { Net } from '../net';
 import { feltChoice, setFeltChoice, tableArt, zoneBox, zoneCenter, type FeltChoice } from '../tabletops';
 import { loadToken, saveToken } from '../net';
-import { LEAGUE, rankFor, roomById, tableById, type TableDef } from '../../../shared/src/config.js';
+import { FINISHES, LEAGUE, rankFor, roomById, tableById, type TableDef } from '../../../shared/src/config.js';
 import { DENOMINATIONS, fmt } from '../../../shared/src/chips.js';
 import type { BjAction } from '../../../shared/src/blackjack.js';
 import { BET_LABEL, INSIDE_SIZE, OUTSIDE_KINDS, colorOf, payoutMultiple, type InsideKind, type OutsideKind } from '../../../shared/src/roulette.js';
@@ -463,8 +463,10 @@ export class Panels {
       }
     };
     const keyBox = h('code', { style: { wordBreak: 'break-all', fontSize: '13px' } }, '••••••••••••');
-    const felt = h('div.bet-kinds', { role: 'radiogroup', 'aria-label': 'Table felt' }, ...(['auto', 'blue', 'black', 'red'] as FeltChoice[]).map((f) =>
-      h('button', { type: 'button', role: 'radio', 'aria-pressed': String(feltChoice() === f), 'aria-checked': String(feltChoice() === f), onclick: () => { setFeltChoice(f); location.reload(); } }, f === 'auto' ? 'Table default' : `${f[0].toUpperCase()}${f.slice(1)} felt`)));
+    const pick = (f: FeltChoice, label: string) => h('button', { type: 'button', role: 'radio', 'aria-pressed': String(feltChoice() === f), 'aria-checked': String(feltChoice() === f), onclick: () => { setFeltChoice(f); location.reload(); } }, label);
+    const felt = h('div', { role: 'radiogroup', 'aria-label': 'Table finish' },
+      h('div.bet-kinds', null, pick('auto', 'Table default')),
+      ...(['Championship', 'High Roller'] as const).map((col) => h('div', null, h('div.meta', null, col), h('div.bet-kinds', null, ...FINISHES.filter((f) => f.collection === col).map((f) => pick(f.id, f.name))))));
     return this.sheet(club.name, `Club code ${club.code} · ${store.players.length}/${LEAGUE.maxPlayersPerClub} players`, [
       h('div.box', null, h('h3', null, 'Invite friends'), h('p', { style: { margin: '0 0 10px' } }, 'Share the code ', h('b', { class: 'silver' }, club.code), ' or the link. Up to eight players per club.'),
         h('div.actions-row', { style: { marginTop: 0 } }, h('button.btn.small', { type: 'button', onclick: () => copy(club.code, 'Club code') }, 'Copy code'), h('button.btn.small', { type: 'button', onclick: () => copy(invite, 'Invite link') }, 'Copy invite link'))),
@@ -475,7 +477,7 @@ export class Panels {
           h('button.btn.small', { type: 'button', onclick: () => (keyBox.textContent = token) }, 'Show key'),
           h('button.btn.small', { type: 'button', onclick: () => copy(token, 'Player key') }, 'Copy key'),
           h('button.btn.small.ghost', { type: 'button', onclick: () => { if (confirm('Sign out on this device? You’ll need your player key to come back as yourself.')) { saveToken(this.net.url, null); location.href = location.pathname; } } }, 'Sign out'))),
-      h('div.box', { style: { marginTop: '12px' } }, h('h3', null, 'Table felt'), felt, h('p.meta', null, 'Applies to every table on this device.')),
+      h('div.box', { style: { marginTop: '12px' } }, h('h3', null, 'Table finish'), felt, h('p.meta', null, 'Table default uses each room’s own finish (High Limit tables are Champagne Gold). A choice here applies to every table on this device.')),
       h('div.box', { style: { marginTop: '12px' } }, h('h3', null, 'How the season works'), h('ul', null,
         h('li', null, `Everyone starts with ${fmt(LEAGUE.startingBankroll)} chips. First verified ${fmt(LEAGUE.goal)}-chip bankroll wins the season.`),
         h('li', null, `Ranks and rooms unlock at bankroll thresholds (${LEAGUE.rooms.filter((r) => r.minBankroll).map((r) => `${r.name} ${fmt(r.minBankroll)}`).join(', ')}). Drop below and you lose access, not your gear.`),

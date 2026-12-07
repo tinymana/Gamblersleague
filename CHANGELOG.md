@@ -3,6 +3,13 @@
 Newest first. The website's Dev Notes read the top entries of this file
 (`## version — Date · Title`, then top-level bullets).
 
+## 0.1.1 — December 6, 2026 · Championship felts and the High Roller collection
+
+- **Championship felts**: every table now uses the new Championship Blue, Black and Red tabletops, with neon red and blue rails and the GL mark in the felt.
+- **High Roller collection**: three premium finishes, Champagne Gold, Black Marble on emerald felt and Black Marble on charcoal felt. High Limit Blackjack now plays on Champagne Gold.
+- **New craps layout**: the half-table casino tub with Place numbers, the Field, Big 6 and 8, and separate hardways, horn and proposition bets, in every finish.
+- **Finish picker**: choose any of the six finishes in the club menu, or leave tables on their own room's finish.
+
 ## 0.1.0 — December 6, 2026 · First playable slice
 
 - **Title screen**: the approved Neon Championship art, with a real Press Start control that works with Enter, Space, a click or a tap.

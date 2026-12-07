@@ -1,0 +1,5525 @@
+{
+ "game": "The Gambler’s League",
+ "view": "orthographic-top-down",
+ "coordinateOrigin": "top-left",
+ "tables": {
+  "blackjack": {
+   "title": "BLACKJACK",
+   "family": "house cards",
+   "image": "tables/blackjack.webp",
+   "width": 1440,
+   "height": 900,
+   "zones": {
+    "dealer_card_1": {
+     "shape": "rect",
+     "bounds": [
+      640,
+      220,
+      714,
+      324
+     ]
+    },
+    "dealer_card_2": {
+     "shape": "rect",
+     "bounds": [
+      726,
+      220,
+      800,
+      324
+     ]
+    },
+    "seat_1_bet": {
+     "shape": "circle",
+     "center": [
+      280,
+      492
+     ],
+     "radius": 42
+    },
+    "seat_2_bet": {
+     "shape": "circle",
+     "center": [
+      500,
+      554
+     ],
+     "radius": 42
+    },
+    "seat_3_bet": {
+     "shape": "circle",
+     "center": [
+      720,
+      616
+     ],
+     "radius": 42
+    },
+    "seat_4_bet": {
+     "shape": "circle",
+     "center": [
+      940,
+      554
+     ],
+     "radius": 42
+    },
+    "seat_5_bet": {
+     "shape": "circle",
+     "center": [
+      1160,
+      492
+     ],
+     "radius": 42
+    }
+   },
+   "floorImage": "floor/blackjack.webp"
+  },
+  "three-card-poker": {
+   "title": "THREE CARD POKER",
+   "family": "house cards",
+   "image": "tables/three-card-poker.webp",
+   "width": 1440,
+   "height": 900,
+   "zones": {
+    "dealer_card_1": {
+     "shape": "rect",
+     "bounds": [
+      597,
+      220,
+      671,
+      324
+     ]
+    },
+    "dealer_card_2": {
+     "shape": "rect",
+     "bounds": [
+      683,
+      220,
+      757,
+      324
+     ]
+    },
+    "dealer_card_3": {
+     "shape": "rect",
+     "bounds": [
+      769,
+      220,
+      843,
+      324
+     ]
+    },
+    "player_card_1": {
+     "shape": "rect",
+     "bounds": [
+      632,
+      370,
+      685,
+      444
+     ]
+    },
+    "player_card_2": {
+     "shape": "rect",
+     "bounds": [
+      693,
+      370,
+      746,
+      444
+     ]
+    },
+    "player_card_3": {
+     "shape": "rect",
+     "bounds": [
+      754,
+      370,
+      807,
+      444
+     ]
+    },
+    "seat_1_ante": {
+     "shape": "circle",
+     "center": [
+      208,
+      492
+     ],
+     "radius": 33
+    },
+    "seat_1_play": {
+     "shape": "circle",
+     "center": [
+      280,
+      492
+     ],
+     "radius": 33
+    },
+    "seat_1_pair_+": {
+     "shape": "circle",
+     "center": [
+      352,
+      492
+     ],
+     "radius": 33
+    },
+    "seat_2_ante": {
+     "shape": "circle",
+     "center": [
+      428,
+      554
+     ],
+     "radius": 33
+    },
+    "seat_2_play": {
+     "shape": "circle",
+     "center": [
+      500,
+      554
+     ],
+     "radius": 33
+    },
+    "seat_2_pair_+": {
+     "shape": "circle",
+     "center": [
+      572,
+      554
+     ],
+     "radius": 33
+    },
+    "seat_3_ante": {
+     "shape": "circle",
+     "center": [
+      648,
+      616
+     ],
+     "radius": 33
+    },
+    "seat_3_play": {
+     "shape": "circle",
+     "center": [
+      720,
+      616
+     ],
+     "radius": 33
+    },
+    "seat_3_pair_+": {
+     "shape": "circle",
+     "center": [
+      792,
+      616
+     ],
+     "radius": 33
+    },
+    "seat_4_ante": {
+     "shape": "circle",
+     "center": [
+      868,
+      554
+     ],
+     "radius": 33
+    },
+    "seat_4_play": {
+     "shape": "circle",
+     "center": [
+      940,
+      554
+     ],
+     "radius": 33
+    },
+    "seat_4_pair_+": {
+     "shape": "circle",
+     "center": [
+      1012,
+      554
+     ],
+     "radius": 33
+    },
+    "seat_5_ante": {
+     "shape": "circle",
+     "center": [
+      1088,
+      492
+     ],
+     "radius": 33
+    },
+    "seat_5_play": {
+     "shape": "circle",
+     "center": [
+      1160,
+      492
+     ],
+     "radius": 33
+    },
+    "seat_5_pair_+": {
+     "shape": "circle",
+     "center": [
+      1232,
+      492
+     ],
+     "radius": 33
+    }
+   },
+   "floorImage": "floor/three-card-poker.webp"
+  },
+  "caribbean-stud": {
+   "title": "CARIBBEAN STUD",
+   "family": "house cards",
+   "image": "tables/caribbean-stud.webp",
+   "width": 1440,
+   "height": 900,
+   "zones": {
+    "dealer_card_1": {
+     "shape": "rect",
+     "bounds": [
+      511,
+      220,
+      585,
+      324
+     ]
+    },
+    "dealer_card_2": {
+     "shape": "rect",
+     "bounds": [
+      597,
+      220,
+      671,
+      324
+     ]
+    },
+    "dealer_card_3": {
+     "shape": "rect",
+     "bounds": [
+      683,
+      220,
+      757,
+      324
+     ]
+    },
+    "dealer_card_4": {
+     "shape": "rect",
+     "bounds": [
+      769,
+      220,
+      843,
+      324
+     ]
+    },
+    "dealer_card_5": {
+     "shape": "rect",
+     "bounds": [
+      855,
+      220,
+      929,
+      324
+     ]
+    },
+    "player_card_1": {
+     "shape": "rect",
+     "bounds": [
+      572,
+      370,
+      625,
+      444
+     ]
+    },
+    "player_card_2": {
+     "shape": "rect",
+     "bounds": [
+      633,
+      370,
+      686,
+      444
+     ]
+    },
+    "player_card_3": {
+     "shape": "rect",
+     "bounds": [
+      694,
+      370,
+      747,
+      444
+     ]
+    },
+    "player_card_4": {
+     "shape": "rect",
+     "bounds": [
+      755,
+      370,
+      808,
+      444
+     ]
+    },
+    "player_card_5": {
+     "shape": "rect",
+     "bounds": [
+      816,
+      370,
+      869,
+      444
+     ]
+    },
+    "seat_1_ante": {
+     "shape": "circle",
+     "center": [
+      244,
+      492
+     ],
+     "radius": 33
+    },
+    "seat_1_play": {
+     "shape": "circle",
+     "center": [
+      316,
+      492
+     ],
+     "radius": 33
+    },
+    "seat_2_ante": {
+     "shape": "circle",
+     "center": [
+      464,
+      554
+     ],
+     "radius": 33
+    },
+    "seat_2_play": {
+     "shape": "circle",
+     "center": [
+      536,
+      554
+     ],
+     "radius": 33
+    },
+    "seat_3_ante": {
+     "shape": "circle",
+     "center": [
+      684,
+      616
+     ],
+     "radius": 33
+    },
+    "seat_3_play": {
+     "shape": "circle",
+     "center": [
+      756,
+      616
+     ],
+     "radius": 33
+    },
+    "seat_4_ante": {
+     "shape": "circle",
+     "center": [
+      904,
+      554
+     ],
+     "radius": 33
+    },
+    "seat_4_play": {
+     "shape": "circle",
+     "center": [
+      976,
+      554
+     ],
+     "radius": 33
+    },
+    "seat_5_ante": {
+     "shape": "circle",
+     "center": [
+      1124,
+      492
+     ],
+     "radius": 33
+    },
+    "seat_5_play": {
+     "shape": "circle",
+     "center": [
+      1196,
+      492
+     ],
+     "radius": 33
+    }
+   },
+   "floorImage": "floor/caribbean-stud.webp"
+  },
+  "casino-war": {
+   "title": "CASINO WAR",
+   "family": "house cards",
+   "image": "tables/casino-war.webp",
+   "width": 1440,
+   "height": 900,
+   "zones": {
+    "dealer_card_1": {
+     "shape": "rect",
+     "bounds": [
+      683,
+      220,
+      757,
+      324
+     ]
+    },
+    "player_card_1": {
+     "shape": "rect",
+     "bounds": [
+      694,
+      370,
+      747,
+      444
+     ]
+    },
+    "seat_1_bet": {
+     "shape": "circle",
+     "center": [
+      244,
+      492
+     ],
+     "radius": 33
+    },
+    "seat_1_war": {
+     "shape": "circle",
+     "center": [
+      316,
+      492
+     ],
+     "radius": 33
+    },
+    "seat_2_bet": {
+     "shape": "circle",
+     "center": [
+      464,
+      554
+     ],
+     "radius": 33
+    },
+    "seat_2_war": {
+     "shape": "circle",
+     "center": [
+      536,
+      554
+     ],
+     "radius": 33
+    },
+    "seat_3_bet": {
+     "shape": "circle",
+     "center": [
+      684,
+      616
+     ],
+     "radius": 33
+    },
+    "seat_3_war": {
+     "shape": "circle",
+     "center": [
+      756,
+      616
+     ],
+     "radius": 33
+    },
+    "seat_4_bet": {
+     "shape": "circle",
+     "center": [
+      904,
+      554
+     ],
+     "radius": 33
+    },
+    "seat_4_war": {
+     "shape": "circle",
+     "center": [
+      976,
+      554
+     ],
+     "radius": 33
+    },
+    "seat_5_bet": {
+     "shape": "circle",
+     "center": [
+      1124,
+      492
+     ],
+     "radius": 33
+    },
+    "seat_5_war": {
+     "shape": "circle",
+     "center": [
+      1196,
+      492
+     ],
+     "radius": 33
+    }
+   },
+   "floorImage": "floor/casino-war.webp"
+  },
+  "three-card-draw": {
+   "title": "THREE CARD DRAW",
+   "family": "house cards",
+   "image": "tables/three-card-draw.webp",
+   "width": 1440,
+   "height": 900,
+   "zones": {
+    "dealer_card_1": {
+     "shape": "rect",
+     "bounds": [
+      597,
+      220,
+      671,
+      324
+     ]
+    },
+    "dealer_card_2": {
+     "shape": "rect",
+     "bounds": [
+      683,
+      220,
+      757,
+      324
+     ]
+    },
+    "dealer_card_3": {
+     "shape": "rect",
+     "bounds": [
+      769,
+      220,
+      843,
+      324
+     ]
+    },
+    "player_card_1": {
+     "shape": "rect",
+     "bounds": [
+      632,
+      370,
+      685,
+      444
+     ]
+    },
+    "player_card_2": {
+     "shape": "rect",
+     "bounds": [
+      693,
+      370,
+      746,
+      444
+     ]
+    },
+    "player_card_3": {
+     "shape": "rect",
+     "bounds": [
+      754,
+      370,
+      807,
+      444
+     ]
+    },
+    "seat_1_ante": {
+     "shape": "circle",
+     "center": [
+      244,
+      492
+     ],
+     "radius": 33
+    },
+    "seat_1_play": {
+     "shape": "circle",
+     "center": [
+      316,
+      492
+     ],
+     "radius": 33
+    },
+    "seat_2_ante": {
+     "shape": "circle",
+     "center": [
+      464,
+      554
+     ],
+     "radius": 33
+    },
+    "seat_2_play": {
+     "shape": "circle",
+     "center": [
+      536,
+      554
+     ],
+     "radius": 33
+    },
+    "seat_3_ante": {
+     "shape": "circle",
+     "center": [
+      684,
+      616
+     ],
+     "radius": 33
+    },
+    "seat_3_play": {
+     "shape": "circle",
+     "center": [
+      756,
+      616
+     ],
+     "radius": 33
+    },
+    "seat_4_ante": {
+     "shape": "circle",
+     "center": [
+      904,
+      554
+     ],
+     "radius": 33
+    },
+    "seat_4_play": {
+     "shape": "circle",
+     "center": [
+      976,
+      554
+     ],
+     "radius": 33
+    },
+    "seat_5_ante": {
+     "shape": "circle",
+     "center": [
+      1124,
+      492
+     ],
+     "radius": 33
+    },
+    "seat_5_play": {
+     "shape": "circle",
+     "center": [
+      1196,
+      492
+     ],
+     "radius": 33
+    }
+   },
+   "floorImage": "floor/three-card-draw.webp"
+  },
+  "baccarat": {
+   "title": "BACCARAT",
+   "family": "house cards",
+   "image": "tables/baccarat.webp",
+   "width": 1440,
+   "height": 900,
+   "zones": {
+    "player_card_1": {
+     "shape": "rect",
+     "bounds": [
+      346,
+      236,
+      425,
+      347
+     ]
+    },
+    "player_card_2": {
+     "shape": "rect",
+     "bounds": [
+      438,
+      236,
+      517,
+      347
+     ]
+    },
+    "player_card_3": {
+     "shape": "rect",
+     "bounds": [
+      530,
+      236,
+      609,
+      347
+     ]
+    },
+    "banker_card_1": {
+     "shape": "rect",
+     "bounds": [
+      832,
+      236,
+      911,
+      347
+     ]
+    },
+    "banker_card_2": {
+     "shape": "rect",
+     "bounds": [
+      924,
+      236,
+      1003,
+      347
+     ]
+    },
+    "banker_card_3": {
+     "shape": "rect",
+     "bounds": [
+      1016,
+      236,
+      1095,
+      347
+     ]
+    },
+    "player": {
+     "shape": "rect",
+     "bounds": [
+      280,
+      449,
+      530,
+      579
+     ]
+    },
+    "tie": {
+     "shape": "rect",
+     "bounds": [
+      595,
+      449,
+      845,
+      579
+     ]
+    },
+    "banker": {
+     "shape": "rect",
+     "bounds": [
+      910,
+      449,
+      1160,
+      579
+     ]
+    }
+   },
+   "floorImage": "floor/baccarat.webp"
+  },
+  "pai-gow-poker": {
+   "title": "PAI GOW POKER",
+   "family": "house cards",
+   "image": "tables/pai-gow-poker.webp",
+   "width": 1440,
+   "height": 900,
+   "zones": {
+    "dealer_high_1": {
+     "shape": "rect",
+     "bounds": [
+      341,
+      216,
+      405,
+      306
+     ]
+    },
+    "dealer_high_2": {
+     "shape": "rect",
+     "bounds": [
+      414,
+      216,
+      478,
+      306
+     ]
+    },
+    "dealer_high_3": {
+     "shape": "rect",
+     "bounds": [
+      487,
+      216,
+      551,
+      306
+     ]
+    },
+    "dealer_high_4": {
+     "shape": "rect",
+     "bounds": [
+      560,
+      216,
+      624,
+      306
+     ]
+    },
+    "dealer_high_5": {
+     "shape": "rect",
+     "bounds": [
+      633,
+      216,
+      697,
+      306
+     ]
+    },
+    "dealer_low_1": {
+     "shape": "rect",
+     "bounds": [
+      904,
+      216,
+      968,
+      306
+     ]
+    },
+    "dealer_low_2": {
+     "shape": "rect",
+     "bounds": [
+      977,
+      216,
+      1041,
+      306
+     ]
+    },
+    "player_high_1": {
+     "shape": "rect",
+     "bounds": [
+      341,
+      389,
+      405,
+      479
+     ]
+    },
+    "player_high_2": {
+     "shape": "rect",
+     "bounds": [
+      414,
+      389,
+      478,
+      479
+     ]
+    },
+    "player_high_3": {
+     "shape": "rect",
+     "bounds": [
+      487,
+      389,
+      551,
+      479
+     ]
+    },
+    "player_high_4": {
+     "shape": "rect",
+     "bounds": [
+      560,
+      389,
+      624,
+      479
+     ]
+    },
+    "player_high_5": {
+     "shape": "rect",
+     "bounds": [
+      633,
+      389,
+      697,
+      479
+     ]
+    },
+    "player_low_1": {
+     "shape": "rect",
+     "bounds": [
+      904,
+      389,
+      968,
+      479
+     ]
+    },
+    "player_low_2": {
+     "shape": "rect",
+     "bounds": [
+      977,
+      389,
+      1041,
+      479
+     ]
+    },
+    "ante": {
+     "shape": "circle",
+     "center": [
+      720,
+      622
+     ],
+     "radius": 45
+    }
+   },
+   "floorImage": "floor/pai-gow-poker.webp"
+  },
+  "red-dog": {
+   "title": "RED DOG",
+   "family": "house cards",
+   "image": "tables/red-dog.webp",
+   "width": 1440,
+   "height": 900,
+   "zones": {
+    "opening_card_1": {
+     "shape": "rect",
+     "bounds": [
+      448,
+      244,
+      534,
+      364
+     ]
+    },
+    "opening_card_2": {
+     "shape": "rect",
+     "bounds": [
+      553,
+      244,
+      639,
+      364
+     ]
+    },
+    "reveal_card_1": {
+     "shape": "rect",
+     "bounds": [
+      864,
+      244,
+      950,
+      364
+     ]
+    },
+    "inside": {
+     "shape": "rect",
+     "bounds": [
+      351,
+      449,
+      639,
+      583
+     ]
+    },
+    "outside": {
+     "shape": "rect",
+     "bounds": [
+      801,
+      449,
+      1089,
+      583
+     ]
+    }
+   },
+   "floorImage": "floor/red-dog.webp"
+  },
+  "holdem": {
+   "title": "TEXAS HOLD’EM",
+   "family": "live poker",
+   "image": "tables/holdem.webp",
+   "width": 1440,
+   "height": 900,
+   "zones": {
+    "seat_1": {
+     "shape": "rect",
+     "bounds": [
+      349,
+      212,
+      459,
+      264
+     ]
+    },
+    "seat_2": {
+     "shape": "rect",
+     "bounds": [
+      981,
+      212,
+      1091,
+      264
+     ]
+    },
+    "seat_3": {
+     "shape": "rect",
+     "bounds": [
+      169,
+      347,
+      279,
+      399
+     ]
+    },
+    "seat_4": {
+     "shape": "rect",
+     "bounds": [
+      1161,
+      347,
+      1271,
+      399
+     ]
+    },
+    "seat_5": {
+     "shape": "rect",
+     "bounds": [
+      187,
+      507,
+      297,
+      559
+     ]
+    },
+    "seat_6": {
+     "shape": "rect",
+     "bounds": [
+      1143,
+      507,
+      1253,
+      559
+     ]
+    },
+    "seat_7": {
+     "shape": "rect",
+     "bounds": [
+      386,
+      624,
+      496,
+      676
+     ]
+    },
+    "seat_8": {
+     "shape": "rect",
+     "bounds": [
+      944,
+      624,
+      1054,
+      676
+     ]
+    },
+    "community_1": {
+     "shape": "rect",
+     "bounds": [
+      486,
+      300,
+      569,
+      416
+     ]
+    },
+    "community_2": {
+     "shape": "rect",
+     "bounds": [
+      582,
+      300,
+      665,
+      416
+     ]
+    },
+    "community_3": {
+     "shape": "rect",
+     "bounds": [
+      678,
+      300,
+      761,
+      416
+     ]
+    },
+    "community_4": {
+     "shape": "rect",
+     "bounds": [
+      774,
+      300,
+      857,
+      416
+     ]
+    },
+    "community_5": {
+     "shape": "rect",
+     "bounds": [
+      870,
+      300,
+      953,
+      416
+     ]
+    },
+    "pot": {
+     "shape": "rect",
+     "bounds": [
+      625,
+      535,
+      815,
+      590
+     ]
+    },
+    "local_hand_1": {
+     "shape": "rect",
+     "bounds": [
+      662,
+      632,
+      716,
+      708
+     ]
+    },
+    "local_hand_2": {
+     "shape": "rect",
+     "bounds": [
+      724,
+      632,
+      778,
+      708
+     ]
+    }
+   },
+   "floorImage": "floor/holdem.webp"
+  },
+  "omaha-high": {
+   "title": "OMAHA HIGH",
+   "family": "live poker",
+   "image": "tables/omaha-high.webp",
+   "width": 1440,
+   "height": 900,
+   "zones": {
+    "seat_1": {
+     "shape": "rect",
+     "bounds": [
+      349,
+      212,
+      459,
+      264
+     ]
+    },
+    "seat_2": {
+     "shape": "rect",
+     "bounds": [
+      981,
+      212,
+      1091,
+      264
+     ]
+    },
+    "seat_3": {
+     "shape": "rect",
+     "bounds": [
+      169,
+      347,
+      279,
+      399
+     ]
+    },
+    "seat_4": {
+     "shape": "rect",
+     "bounds": [
+      1161,
+      347,
+      1271,
+      399
+     ]
+    },
+    "seat_5": {
+     "shape": "rect",
+     "bounds": [
+      187,
+      507,
+      297,
+      559
+     ]
+    },
+    "seat_6": {
+     "shape": "rect",
+     "bounds": [
+      1143,
+      507,
+      1253,
+      559
+     ]
+    },
+    "seat_7": {
+     "shape": "rect",
+     "bounds": [
+      386,
+      624,
+      496,
+      676
+     ]
+    },
+    "seat_8": {
+     "shape": "rect",
+     "bounds": [
+      944,
+      624,
+      1054,
+      676
+     ]
+    },
+    "community_1": {
+     "shape": "rect",
+     "bounds": [
+      486,
+      300,
+      569,
+      416
+     ]
+    },
+    "community_2": {
+     "shape": "rect",
+     "bounds": [
+      582,
+      300,
+      665,
+      416
+     ]
+    },
+    "community_3": {
+     "shape": "rect",
+     "bounds": [
+      678,
+      300,
+      761,
+      416
+     ]
+    },
+    "community_4": {
+     "shape": "rect",
+     "bounds": [
+      774,
+      300,
+      857,
+      416
+     ]
+    },
+    "community_5": {
+     "shape": "rect",
+     "bounds": [
+      870,
+      300,
+      953,
+      416
+     ]
+    },
+    "pot": {
+     "shape": "rect",
+     "bounds": [
+      625,
+      535,
+      815,
+      590
+     ]
+    },
+    "local_hand_1": {
+     "shape": "rect",
+     "bounds": [
+      600,
+      632,
+      654,
+      708
+     ]
+    },
+    "local_hand_2": {
+     "shape": "rect",
+     "bounds": [
+      662,
+      632,
+      716,
+      708
+     ]
+    },
+    "local_hand_3": {
+     "shape": "rect",
+     "bounds": [
+      724,
+      632,
+      778,
+      708
+     ]
+    },
+    "local_hand_4": {
+     "shape": "rect",
+     "bounds": [
+      786,
+      632,
+      840,
+      708
+     ]
+    }
+   },
+   "floorImage": "floor/omaha-high.webp"
+  },
+  "omaha-hi-lo": {
+   "title": "OMAHA HI-LO",
+   "family": "live poker",
+   "image": "tables/omaha-hi-lo.webp",
+   "width": 1440,
+   "height": 900,
+   "zones": {
+    "seat_1": {
+     "shape": "rect",
+     "bounds": [
+      349,
+      212,
+      459,
+      264
+     ]
+    },
+    "seat_2": {
+     "shape": "rect",
+     "bounds": [
+      981,
+      212,
+      1091,
+      264
+     ]
+    },
+    "seat_3": {
+     "shape": "rect",
+     "bounds": [
+      169,
+      347,
+      279,
+      399
+     ]
+    },
+    "seat_4": {
+     "shape": "rect",
+     "bounds": [
+      1161,
+      347,
+      1271,
+      399
+     ]
+    },
+    "seat_5": {
+     "shape": "rect",
+     "bounds": [
+      187,
+      507,
+      297,
+      559
+     ]
+    },
+    "seat_6": {
+     "shape": "rect",
+     "bounds": [
+      1143,
+      507,
+      1253,
+      559
+     ]
+    },
+    "seat_7": {
+     "shape": "rect",
+     "bounds": [
+      386,
+      624,
+      496,
+      676
+     ]
+    },
+    "seat_8": {
+     "shape": "rect",
+     "bounds": [
+      944,
+      624,
+      1054,
+      676
+     ]
+    },
+    "community_1": {
+     "shape": "rect",
+     "bounds": [
+      486,
+      300,
+      569,
+      416
+     ]
+    },
+    "community_2": {
+     "shape": "rect",
+     "bounds": [
+      582,
+      300,
+      665,
+      416
+     ]
+    },
+    "community_3": {
+     "shape": "rect",
+     "bounds": [
+      678,
+      300,
+      761,
+      416
+     ]
+    },
+    "community_4": {
+     "shape": "rect",
+     "bounds": [
+      774,
+      300,
+      857,
+      416
+     ]
+    },
+    "community_5": {
+     "shape": "rect",
+     "bounds": [
+      870,
+      300,
+      953,
+      416
+     ]
+    },
+    "pot": {
+     "shape": "rect",
+     "bounds": [
+      625,
+      535,
+      815,
+      590
+     ]
+    },
+    "local_hand_1": {
+     "shape": "rect",
+     "bounds": [
+      600,
+      632,
+      654,
+      708
+     ]
+    },
+    "local_hand_2": {
+     "shape": "rect",
+     "bounds": [
+      662,
+      632,
+      716,
+      708
+     ]
+    },
+    "local_hand_3": {
+     "shape": "rect",
+     "bounds": [
+      724,
+      632,
+      778,
+      708
+     ]
+    },
+    "local_hand_4": {
+     "shape": "rect",
+     "bounds": [
+      786,
+      632,
+      840,
+      708
+     ]
+    }
+   },
+   "floorImage": "floor/omaha-hi-lo.webp"
+  },
+  "omaha-low": {
+   "title": "OMAHA LOW",
+   "family": "live poker",
+   "image": "tables/omaha-low.webp",
+   "width": 1440,
+   "height": 900,
+   "zones": {
+    "seat_1": {
+     "shape": "rect",
+     "bounds": [
+      349,
+      212,
+      459,
+      264
+     ]
+    },
+    "seat_2": {
+     "shape": "rect",
+     "bounds": [
+      981,
+      212,
+      1091,
+      264
+     ]
+    },
+    "seat_3": {
+     "shape": "rect",
+     "bounds": [
+      169,
+      347,
+      279,
+      399
+     ]
+    },
+    "seat_4": {
+     "shape": "rect",
+     "bounds": [
+      1161,
+      347,
+      1271,
+      399
+     ]
+    },
+    "seat_5": {
+     "shape": "rect",
+     "bounds": [
+      187,
+      507,
+      297,
+      559
+     ]
+    },
+    "seat_6": {
+     "shape": "rect",
+     "bounds": [
+      1143,
+      507,
+      1253,
+      559
+     ]
+    },
+    "seat_7": {
+     "shape": "rect",
+     "bounds": [
+      386,
+      624,
+      496,
+      676
+     ]
+    },
+    "seat_8": {
+     "shape": "rect",
+     "bounds": [
+      944,
+      624,
+      1054,
+      676
+     ]
+    },
+    "community_1": {
+     "shape": "rect",
+     "bounds": [
+      486,
+      300,
+      569,
+      416
+     ]
+    },
+    "community_2": {
+     "shape": "rect",
+     "bounds": [
+      582,
+      300,
+      665,
+      416
+     ]
+    },
+    "community_3": {
+     "shape": "rect",
+     "bounds": [
+      678,
+      300,
+      761,
+      416
+     ]
+    },
+    "community_4": {
+     "shape": "rect",
+     "bounds": [
+      774,
+      300,
+      857,
+      416
+     ]
+    },
+    "community_5": {
+     "shape": "rect",
+     "bounds": [
+      870,
+      300,
+      953,
+      416
+     ]
+    },
+    "pot": {
+     "shape": "rect",
+     "bounds": [
+      625,
+      535,
+      815,
+      590
+     ]
+    },
+    "local_hand_1": {
+     "shape": "rect",
+     "bounds": [
+      600,
+      632,
+      654,
+      708
+     ]
+    },
+    "local_hand_2": {
+     "shape": "rect",
+     "bounds": [
+      662,
+      632,
+      716,
+      708
+     ]
+    },
+    "local_hand_3": {
+     "shape": "rect",
+     "bounds": [
+      724,
+      632,
+      778,
+      708
+     ]
+    },
+    "local_hand_4": {
+     "shape": "rect",
+     "bounds": [
+      786,
+      632,
+      840,
+      708
+     ]
+    }
+   },
+   "floorImage": "floor/omaha-low.webp"
+  },
+  "big-o": {
+   "title": "BIG O",
+   "family": "live poker",
+   "image": "tables/big-o.webp",
+   "width": 1440,
+   "height": 900,
+   "zones": {
+    "seat_1": {
+     "shape": "rect",
+     "bounds": [
+      349,
+      212,
+      459,
+      264
+     ]
+    },
+    "seat_2": {
+     "shape": "rect",
+     "bounds": [
+      981,
+      212,
+      1091,
+      264
+     ]
+    },
+    "seat_3": {
+     "shape": "rect",
+     "bounds": [
+      169,
+      347,
+      279,
+      399
+     ]
+    },
+    "seat_4": {
+     "shape": "rect",
+     "bounds": [
+      1161,
+      347,
+      1271,
+      399
+     ]
+    },
+    "seat_5": {
+     "shape": "rect",
+     "bounds": [
+      187,
+      507,
+      297,
+      559
+     ]
+    },
+    "seat_6": {
+     "shape": "rect",
+     "bounds": [
+      1143,
+      507,
+      1253,
+      559
+     ]
+    },
+    "seat_7": {
+     "shape": "rect",
+     "bounds": [
+      386,
+      624,
+      496,
+      676
+     ]
+    },
+    "seat_8": {
+     "shape": "rect",
+     "bounds": [
+      944,
+      624,
+      1054,
+      676
+     ]
+    },
+    "community_1": {
+     "shape": "rect",
+     "bounds": [
+      486,
+      300,
+      569,
+      416
+     ]
+    },
+    "community_2": {
+     "shape": "rect",
+     "bounds": [
+      582,
+      300,
+      665,
+      416
+     ]
+    },
+    "community_3": {
+     "shape": "rect",
+     "bounds": [
+      678,
+      300,
+      761,
+      416
+     ]
+    },
+    "community_4": {
+     "shape": "rect",
+     "bounds": [
+      774,
+      300,
+      857,
+      416
+     ]
+    },
+    "community_5": {
+     "shape": "rect",
+     "bounds": [
+      870,
+      300,
+      953,
+      416
+     ]
+    },
+    "pot": {
+     "shape": "rect",
+     "bounds": [
+      625,
+      535,
+      815,
+      590
+     ]
+    },
+    "local_hand_1": {
+     "shape": "rect",
+     "bounds": [
+      576,
+      632,
+      627,
+      703
+     ]
+    },
+    "local_hand_2": {
+     "shape": "rect",
+     "bounds": [
+      635,
+      632,
+      686,
+      703
+     ]
+    },
+    "local_hand_3": {
+     "shape": "rect",
+     "bounds": [
+      694,
+      632,
+      745,
+      703
+     ]
+    },
+    "local_hand_4": {
+     "shape": "rect",
+     "bounds": [
+      753,
+      632,
+      804,
+      703
+     ]
+    },
+    "local_hand_5": {
+     "shape": "rect",
+     "bounds": [
+      812,
+      632,
+      863,
+      703
+     ]
+    }
+   },
+   "floorImage": "floor/big-o.webp"
+  },
+  "seven-card-stud": {
+   "title": "SEVEN-CARD STUD",
+   "family": "live poker",
+   "image": "tables/seven-card-stud.webp",
+   "width": 1440,
+   "height": 900,
+   "zones": {
+    "seat_1": {
+     "shape": "rect",
+     "bounds": [
+      349,
+      212,
+      459,
+      264
+     ]
+    },
+    "seat_2": {
+     "shape": "rect",
+     "bounds": [
+      981,
+      212,
+      1091,
+      264
+     ]
+    },
+    "seat_3": {
+     "shape": "rect",
+     "bounds": [
+      169,
+      347,
+      279,
+      399
+     ]
+    },
+    "seat_4": {
+     "shape": "rect",
+     "bounds": [
+      1161,
+      347,
+      1271,
+      399
+     ]
+    },
+    "seat_5": {
+     "shape": "rect",
+     "bounds": [
+      187,
+      507,
+      297,
+      559
+     ]
+    },
+    "seat_6": {
+     "shape": "rect",
+     "bounds": [
+      1143,
+      507,
+      1253,
+      559
+     ]
+    },
+    "seat_7": {
+     "shape": "rect",
+     "bounds": [
+      386,
+      624,
+      496,
+      676
+     ]
+    },
+    "seat_8": {
+     "shape": "rect",
+     "bounds": [
+      944,
+      624,
+      1054,
+      676
+     ]
+    },
+    "pot": {
+     "shape": "rect",
+     "bounds": [
+      625,
+      535,
+      815,
+      590
+     ]
+    },
+    "local_hand_1": {
+     "shape": "rect",
+     "bounds": [
+      518,
+      632,
+      569,
+      703
+     ]
+    },
+    "local_hand_2": {
+     "shape": "rect",
+     "bounds": [
+      577,
+      632,
+      628,
+      703
+     ]
+    },
+    "local_hand_3": {
+     "shape": "rect",
+     "bounds": [
+      636,
+      632,
+      687,
+      703
+     ]
+    },
+    "local_hand_4": {
+     "shape": "rect",
+     "bounds": [
+      695,
+      632,
+      746,
+      703
+     ]
+    },
+    "local_hand_5": {
+     "shape": "rect",
+     "bounds": [
+      754,
+      632,
+      805,
+      703
+     ]
+    },
+    "local_hand_6": {
+     "shape": "rect",
+     "bounds": [
+      813,
+      632,
+      864,
+      703
+     ]
+    },
+    "local_hand_7": {
+     "shape": "rect",
+     "bounds": [
+      872,
+      632,
+      923,
+      703
+     ]
+    }
+   },
+   "floorImage": "floor/seven-card-stud.webp"
+  },
+  "five-card-draw": {
+   "title": "FIVE-CARD DRAW",
+   "family": "live poker",
+   "image": "tables/five-card-draw.webp",
+   "width": 1440,
+   "height": 900,
+   "zones": {
+    "seat_1": {
+     "shape": "rect",
+     "bounds": [
+      349,
+      212,
+      459,
+      264
+     ]
+    },
+    "seat_2": {
+     "shape": "rect",
+     "bounds": [
+      981,
+      212,
+      1091,
+      264
+     ]
+    },
+    "seat_3": {
+     "shape": "rect",
+     "bounds": [
+      169,
+      347,
+      279,
+      399
+     ]
+    },
+    "seat_4": {
+     "shape": "rect",
+     "bounds": [
+      1161,
+      347,
+      1271,
+      399
+     ]
+    },
+    "seat_5": {
+     "shape": "rect",
+     "bounds": [
+      187,
+      507,
+      297,
+      559
+     ]
+    },
+    "seat_6": {
+     "shape": "rect",
+     "bounds": [
+      1143,
+      507,
+      1253,
+      559
+     ]
+    },
+    "seat_7": {
+     "shape": "rect",
+     "bounds": [
+      386,
+      624,
+      496,
+      676
+     ]
+    },
+    "seat_8": {
+     "shape": "rect",
+     "bounds": [
+      944,
+      624,
+      1054,
+      676
+     ]
+    },
+    "pot": {
+     "shape": "rect",
+     "bounds": [
+      625,
+      535,
+      815,
+      590
+     ]
+    },
+    "local_hand_1": {
+     "shape": "rect",
+     "bounds": [
+      576,
+      632,
+      627,
+      703
+     ]
+    },
+    "local_hand_2": {
+     "shape": "rect",
+     "bounds": [
+      635,
+      632,
+      686,
+      703
+     ]
+    },
+    "local_hand_3": {
+     "shape": "rect",
+     "bounds": [
+      694,
+      632,
+      745,
+      703
+     ]
+    },
+    "local_hand_4": {
+     "shape": "rect",
+     "bounds": [
+      753,
+      632,
+      804,
+      703
+     ]
+    },
+    "local_hand_5": {
+     "shape": "rect",
+     "bounds": [
+      812,
+      632,
+      863,
+      703
+     ]
+    }
+   },
+   "floorImage": "floor/five-card-draw.webp"
+  },
+  "high-chicago": {
+   "title": "HIGH CHICAGO",
+   "family": "live poker",
+   "image": "tables/high-chicago.webp",
+   "width": 1440,
+   "height": 900,
+   "zones": {
+    "seat_1": {
+     "shape": "rect",
+     "bounds": [
+      349,
+      212,
+      459,
+      264
+     ]
+    },
+    "seat_2": {
+     "shape": "rect",
+     "bounds": [
+      981,
+      212,
+      1091,
+      264
+     ]
+    },
+    "seat_3": {
+     "shape": "rect",
+     "bounds": [
+      169,
+      347,
+      279,
+      399
+     ]
+    },
+    "seat_4": {
+     "shape": "rect",
+     "bounds": [
+      1161,
+      347,
+      1271,
+      399
+     ]
+    },
+    "seat_5": {
+     "shape": "rect",
+     "bounds": [
+      187,
+      507,
+      297,
+      559
+     ]
+    },
+    "seat_6": {
+     "shape": "rect",
+     "bounds": [
+      1143,
+      507,
+      1253,
+      559
+     ]
+    },
+    "seat_7": {
+     "shape": "rect",
+     "bounds": [
+      386,
+      624,
+      496,
+      676
+     ]
+    },
+    "seat_8": {
+     "shape": "rect",
+     "bounds": [
+      944,
+      624,
+      1054,
+      676
+     ]
+    },
+    "pot": {
+     "shape": "rect",
+     "bounds": [
+      625,
+      535,
+      815,
+      590
+     ]
+    },
+    "local_hand_1": {
+     "shape": "rect",
+     "bounds": [
+      518,
+      632,
+      569,
+      703
+     ]
+    },
+    "local_hand_2": {
+     "shape": "rect",
+     "bounds": [
+      577,
+      632,
+      628,
+      703
+     ]
+    },
+    "local_hand_3": {
+     "shape": "rect",
+     "bounds": [
+      636,
+      632,
+      687,
+      703
+     ]
+    },
+    "local_hand_4": {
+     "shape": "rect",
+     "bounds": [
+      695,
+      632,
+      746,
+      703
+     ]
+    },
+    "local_hand_5": {
+     "shape": "rect",
+     "bounds": [
+      754,
+      632,
+      805,
+      703
+     ]
+    },
+    "local_hand_6": {
+     "shape": "rect",
+     "bounds": [
+      813,
+      632,
+      864,
+      703
+     ]
+    },
+    "local_hand_7": {
+     "shape": "rect",
+     "bounds": [
+      872,
+      632,
+      923,
+      703
+     ]
+    }
+   },
+   "floorImage": "floor/high-chicago.webp"
+  },
+  "black-mariah": {
+   "title": "BLACK MARIAH",
+   "family": "live poker",
+   "image": "tables/black-mariah.webp",
+   "width": 1440,
+   "height": 900,
+   "zones": {
+    "seat_1": {
+     "shape": "rect",
+     "bounds": [
+      349,
+      212,
+      459,
+      264
+     ]
+    },
+    "seat_2": {
+     "shape": "rect",
+     "bounds": [
+      981,
+      212,
+      1091,
+      264
+     ]
+    },
+    "seat_3": {
+     "shape": "rect",
+     "bounds": [
+      169,
+      347,
+      279,
+      399
+     ]
+    },
+    "seat_4": {
+     "shape": "rect",
+     "bounds": [
+      1161,
+      347,
+      1271,
+      399
+     ]
+    },
+    "seat_5": {
+     "shape": "rect",
+     "bounds": [
+      187,
+      507,
+      297,
+      559
+     ]
+    },
+    "seat_6": {
+     "shape": "rect",
+     "bounds": [
+      1143,
+      507,
+      1253,
+      559
+     ]
+    },
+    "seat_7": {
+     "shape": "rect",
+     "bounds": [
+      386,
+      624,
+      496,
+      676
+     ]
+    },
+    "seat_8": {
+     "shape": "rect",
+     "bounds": [
+      944,
+      624,
+      1054,
+      676
+     ]
+    },
+    "pot": {
+     "shape": "rect",
+     "bounds": [
+      625,
+      535,
+      815,
+      590
+     ]
+    },
+    "local_hand_1": {
+     "shape": "rect",
+     "bounds": [
+      518,
+      632,
+      569,
+      703
+     ]
+    },
+    "local_hand_2": {
+     "shape": "rect",
+     "bounds": [
+      577,
+      632,
+      628,
+      703
+     ]
+    },
+    "local_hand_3": {
+     "shape": "rect",
+     "bounds": [
+      636,
+      632,
+      687,
+      703
+     ]
+    },
+    "local_hand_4": {
+     "shape": "rect",
+     "bounds": [
+      695,
+      632,
+      746,
+      703
+     ]
+    },
+    "local_hand_5": {
+     "shape": "rect",
+     "bounds": [
+      754,
+      632,
+      805,
+      703
+     ]
+    },
+    "local_hand_6": {
+     "shape": "rect",
+     "bounds": [
+      813,
+      632,
+      864,
+      703
+     ]
+    },
+    "local_hand_7": {
+     "shape": "rect",
+     "bounds": [
+      872,
+      632,
+      923,
+      703
+     ]
+    }
+   },
+   "floorImage": "floor/black-mariah.webp"
+  },
+  "crazy-pineapple": {
+   "title": "CRAZY PINEAPPLE",
+   "family": "live poker",
+   "image": "tables/crazy-pineapple.webp",
+   "width": 1440,
+   "height": 900,
+   "zones": {
+    "seat_1": {
+     "shape": "rect",
+     "bounds": [
+      349,
+      212,
+      459,
+      264
+     ]
+    },
+    "seat_2": {
+     "shape": "rect",
+     "bounds": [
+      981,
+      212,
+      1091,
+      264
+     ]
+    },
+    "seat_3": {
+     "shape": "rect",
+     "bounds": [
+      169,
+      347,
+      279,
+      399
+     ]
+    },
+    "seat_4": {
+     "shape": "rect",
+     "bounds": [
+      1161,
+      347,
+      1271,
+      399
+     ]
+    },
+    "seat_5": {
+     "shape": "rect",
+     "bounds": [
+      187,
+      507,
+      297,
+      559
+     ]
+    },
+    "seat_6": {
+     "shape": "rect",
+     "bounds": [
+      1143,
+      507,
+      1253,
+      559
+     ]
+    },
+    "seat_7": {
+     "shape": "rect",
+     "bounds": [
+      386,
+      624,
+      496,
+      676
+     ]
+    },
+    "seat_8": {
+     "shape": "rect",
+     "bounds": [
+      944,
+      624,
+      1054,
+      676
+     ]
+    },
+    "community_1": {
+     "shape": "rect",
+     "bounds": [
+      486,
+      300,
+      569,
+      416
+     ]
+    },
+    "community_2": {
+     "shape": "rect",
+     "bounds": [
+      582,
+      300,
+      665,
+      416
+     ]
+    },
+    "community_3": {
+     "shape": "rect",
+     "bounds": [
+      678,
+      300,
+      761,
+      416
+     ]
+    },
+    "community_4": {
+     "shape": "rect",
+     "bounds": [
+      774,
+      300,
+      857,
+      416
+     ]
+    },
+    "community_5": {
+     "shape": "rect",
+     "bounds": [
+      870,
+      300,
+      953,
+      416
+     ]
+    },
+    "pot": {
+     "shape": "rect",
+     "bounds": [
+      625,
+      535,
+      815,
+      590
+     ]
+    },
+    "local_hand_1": {
+     "shape": "rect",
+     "bounds": [
+      631,
+      632,
+      685,
+      708
+     ]
+    },
+    "local_hand_2": {
+     "shape": "rect",
+     "bounds": [
+      693,
+      632,
+      747,
+      708
+     ]
+    },
+    "local_hand_3": {
+     "shape": "rect",
+     "bounds": [
+      755,
+      632,
+      809,
+      708
+     ]
+    }
+   },
+   "floorImage": "floor/crazy-pineapple.webp"
+  },
+  "444": {
+   "title": "444",
+   "family": "live poker",
+   "image": "tables/444.webp",
+   "width": 1440,
+   "height": 900,
+   "zones": {
+    "seat_1": {
+     "shape": "rect",
+     "bounds": [
+      349,
+      212,
+      459,
+      264
+     ]
+    },
+    "seat_2": {
+     "shape": "rect",
+     "bounds": [
+      981,
+      212,
+      1091,
+      264
+     ]
+    },
+    "seat_3": {
+     "shape": "rect",
+     "bounds": [
+      169,
+      347,
+      279,
+      399
+     ]
+    },
+    "seat_4": {
+     "shape": "rect",
+     "bounds": [
+      1161,
+      347,
+      1271,
+      399
+     ]
+    },
+    "seat_5": {
+     "shape": "rect",
+     "bounds": [
+      187,
+      507,
+      297,
+      559
+     ]
+    },
+    "seat_6": {
+     "shape": "rect",
+     "bounds": [
+      1143,
+      507,
+      1253,
+      559
+     ]
+    },
+    "seat_7": {
+     "shape": "rect",
+     "bounds": [
+      386,
+      624,
+      496,
+      676
+     ]
+    },
+    "seat_8": {
+     "shape": "rect",
+     "bounds": [
+      944,
+      624,
+      1054,
+      676
+     ]
+    },
+    "community_1": {
+     "shape": "rect",
+     "bounds": [
+      486,
+      300,
+      569,
+      416
+     ]
+    },
+    "community_2": {
+     "shape": "rect",
+     "bounds": [
+      582,
+      300,
+      665,
+      416
+     ]
+    },
+    "community_3": {
+     "shape": "rect",
+     "bounds": [
+      678,
+      300,
+      761,
+      416
+     ]
+    },
+    "community_4": {
+     "shape": "rect",
+     "bounds": [
+      774,
+      300,
+      857,
+      416
+     ]
+    },
+    "community_5": {
+     "shape": "rect",
+     "bounds": [
+      870,
+      300,
+      953,
+      416
+     ]
+    },
+    "pot": {
+     "shape": "rect",
+     "bounds": [
+      625,
+      535,
+      815,
+      590
+     ]
+    },
+    "local_hand_1": {
+     "shape": "rect",
+     "bounds": [
+      600,
+      632,
+      654,
+      708
+     ]
+    },
+    "local_hand_2": {
+     "shape": "rect",
+     "bounds": [
+      662,
+      632,
+      716,
+      708
+     ]
+    },
+    "local_hand_3": {
+     "shape": "rect",
+     "bounds": [
+      724,
+      632,
+      778,
+      708
+     ]
+    },
+    "local_hand_4": {
+     "shape": "rect",
+     "bounds": [
+      786,
+      632,
+      840,
+      708
+     ]
+    }
+   },
+   "floorImage": "floor/444.webp"
+  },
+  "follow-the-queen": {
+   "title": "FOLLOW THE QUEEN",
+   "family": "live poker",
+   "image": "tables/follow-the-queen.webp",
+   "width": 1440,
+   "height": 900,
+   "zones": {
+    "seat_1": {
+     "shape": "rect",
+     "bounds": [
+      349,
+      212,
+      459,
+      264
+     ]
+    },
+    "seat_2": {
+     "shape": "rect",
+     "bounds": [
+      981,
+      212,
+      1091,
+      264
+     ]
+    },
+    "seat_3": {
+     "shape": "rect",
+     "bounds": [
+      169,
+      347,
+      279,
+      399
+     ]
+    },
+    "seat_4": {
+     "shape": "rect",
+     "bounds": [
+      1161,
+      347,
+      1271,
+      399
+     ]
+    },
+    "seat_5": {
+     "shape": "rect",
+     "bounds": [
+      187,
+      507,
+      297,
+      559
+     ]
+    },
+    "seat_6": {
+     "shape": "rect",
+     "bounds": [
+      1143,
+      507,
+      1253,
+      559
+     ]
+    },
+    "seat_7": {
+     "shape": "rect",
+     "bounds": [
+      386,
+      624,
+      496,
+      676
+     ]
+    },
+    "seat_8": {
+     "shape": "rect",
+     "bounds": [
+      944,
+      624,
+      1054,
+      676
+     ]
+    },
+    "pot": {
+     "shape": "rect",
+     "bounds": [
+      625,
+      535,
+      815,
+      590
+     ]
+    },
+    "local_hand_1": {
+     "shape": "rect",
+     "bounds": [
+      518,
+      632,
+      569,
+      703
+     ]
+    },
+    "local_hand_2": {
+     "shape": "rect",
+     "bounds": [
+      577,
+      632,
+      628,
+      703
+     ]
+    },
+    "local_hand_3": {
+     "shape": "rect",
+     "bounds": [
+      636,
+      632,
+      687,
+      703
+     ]
+    },
+    "local_hand_4": {
+     "shape": "rect",
+     "bounds": [
+      695,
+      632,
+      746,
+      703
+     ]
+    },
+    "local_hand_5": {
+     "shape": "rect",
+     "bounds": [
+      754,
+      632,
+      805,
+      703
+     ]
+    },
+    "local_hand_6": {
+     "shape": "rect",
+     "bounds": [
+      813,
+      632,
+      864,
+      703
+     ]
+    },
+    "local_hand_7": {
+     "shape": "rect",
+     "bounds": [
+      872,
+      632,
+      923,
+      703
+     ]
+    }
+   },
+   "floorImage": "floor/follow-the-queen.webp"
+  },
+  "baseball": {
+   "title": "BASEBALL",
+   "family": "live poker",
+   "image": "tables/baseball.webp",
+   "width": 1440,
+   "height": 900,
+   "zones": {
+    "seat_1": {
+     "shape": "rect",
+     "bounds": [
+      349,
+      212,
+      459,
+      264
+     ]
+    },
+    "seat_2": {
+     "shape": "rect",
+     "bounds": [
+      981,
+      212,
+      1091,
+      264
+     ]
+    },
+    "seat_3": {
+     "shape": "rect",
+     "bounds": [
+      169,
+      347,
+      279,
+      399
+     ]
+    },
+    "seat_4": {
+     "shape": "rect",
+     "bounds": [
+      1161,
+      347,
+      1271,
+      399
+     ]
+    },
+    "seat_5": {
+     "shape": "rect",
+     "bounds": [
+      187,
+      507,
+      297,
+      559
+     ]
+    },
+    "seat_6": {
+     "shape": "rect",
+     "bounds": [
+      1143,
+      507,
+      1253,
+      559
+     ]
+    },
+    "seat_7": {
+     "shape": "rect",
+     "bounds": [
+      386,
+      624,
+      496,
+      676
+     ]
+    },
+    "seat_8": {
+     "shape": "rect",
+     "bounds": [
+      944,
+      624,
+      1054,
+      676
+     ]
+    },
+    "pot": {
+     "shape": "rect",
+     "bounds": [
+      625,
+      535,
+      815,
+      590
+     ]
+    },
+    "local_hand_1": {
+     "shape": "rect",
+     "bounds": [
+      518,
+      632,
+      569,
+      703
+     ]
+    },
+    "local_hand_2": {
+     "shape": "rect",
+     "bounds": [
+      577,
+      632,
+      628,
+      703
+     ]
+    },
+    "local_hand_3": {
+     "shape": "rect",
+     "bounds": [
+      636,
+      632,
+      687,
+      703
+     ]
+    },
+    "local_hand_4": {
+     "shape": "rect",
+     "bounds": [
+      695,
+      632,
+      746,
+      703
+     ]
+    },
+    "local_hand_5": {
+     "shape": "rect",
+     "bounds": [
+      754,
+      632,
+      805,
+      703
+     ]
+    },
+    "local_hand_6": {
+     "shape": "rect",
+     "bounds": [
+      813,
+      632,
+      864,
+      703
+     ]
+    },
+    "local_hand_7": {
+     "shape": "rect",
+     "bounds": [
+      872,
+      632,
+      923,
+      703
+     ]
+    }
+   },
+   "floorImage": "floor/baseball.webp"
+  },
+  "double-board-holdem": {
+   "title": "DOUBLE-BOARD HOLD’EM",
+   "family": "live poker",
+   "image": "tables/double-board-holdem.webp",
+   "width": 1440,
+   "height": 900,
+   "zones": {
+    "seat_1": {
+     "shape": "rect",
+     "bounds": [
+      349,
+      212,
+      459,
+      264
+     ]
+    },
+    "seat_2": {
+     "shape": "rect",
+     "bounds": [
+      981,
+      212,
+      1091,
+      264
+     ]
+    },
+    "seat_3": {
+     "shape": "rect",
+     "bounds": [
+      169,
+      347,
+      279,
+      399
+     ]
+    },
+    "seat_4": {
+     "shape": "rect",
+     "bounds": [
+      1161,
+      347,
+      1271,
+      399
+     ]
+    },
+    "seat_5": {
+     "shape": "rect",
+     "bounds": [
+      187,
+      507,
+      297,
+      559
+     ]
+    },
+    "seat_6": {
+     "shape": "rect",
+     "bounds": [
+      1143,
+      507,
+      1253,
+      559
+     ]
+    },
+    "seat_7": {
+     "shape": "rect",
+     "bounds": [
+      386,
+      624,
+      496,
+      676
+     ]
+    },
+    "seat_8": {
+     "shape": "rect",
+     "bounds": [
+      944,
+      624,
+      1054,
+      676
+     ]
+    },
+    "board_a_1": {
+     "shape": "rect",
+     "bounds": [
+      549,
+      245,
+      611,
+      332
+     ]
+    },
+    "board_a_2": {
+     "shape": "rect",
+     "bounds": [
+      619,
+      245,
+      681,
+      332
+     ]
+    },
+    "board_a_3": {
+     "shape": "rect",
+     "bounds": [
+      689,
+      245,
+      751,
+      332
+     ]
+    },
+    "board_a_4": {
+     "shape": "rect",
+     "bounds": [
+      759,
+      245,
+      821,
+      332
+     ]
+    },
+    "board_a_5": {
+     "shape": "rect",
+     "bounds": [
+      829,
+      245,
+      891,
+      332
+     ]
+    },
+    "board_b_1": {
+     "shape": "rect",
+     "bounds": [
+      549,
+      392,
+      611,
+      479
+     ]
+    },
+    "board_b_2": {
+     "shape": "rect",
+     "bounds": [
+      619,
+      392,
+      681,
+      479
+     ]
+    },
+    "board_b_3": {
+     "shape": "rect",
+     "bounds": [
+      689,
+      392,
+      751,
+      479
+     ]
+    },
+    "board_b_4": {
+     "shape": "rect",
+     "bounds": [
+      759,
+      392,
+      821,
+      479
+     ]
+    },
+    "board_b_5": {
+     "shape": "rect",
+     "bounds": [
+      829,
+      392,
+      891,
+      479
+     ]
+    },
+    "pot": {
+     "shape": "rect",
+     "bounds": [
+      625,
+      535,
+      815,
+      590
+     ]
+    },
+    "local_hand_1": {
+     "shape": "rect",
+     "bounds": [
+      662,
+      632,
+      716,
+      708
+     ]
+    },
+    "local_hand_2": {
+     "shape": "rect",
+     "bounds": [
+      724,
+      632,
+      778,
+      708
+     ]
+    }
+   },
+   "floorImage": "floor/double-board-holdem.webp"
+  },
+  "dealers-choice": {
+   "title": "DEALER’S CHOICE",
+   "family": "live poker",
+   "image": "tables/dealers-choice.webp",
+   "width": 1440,
+   "height": 900,
+   "zones": {
+    "seat_1": {
+     "shape": "rect",
+     "bounds": [
+      349,
+      212,
+      459,
+      264
+     ]
+    },
+    "seat_2": {
+     "shape": "rect",
+     "bounds": [
+      981,
+      212,
+      1091,
+      264
+     ]
+    },
+    "seat_3": {
+     "shape": "rect",
+     "bounds": [
+      169,
+      347,
+      279,
+      399
+     ]
+    },
+    "seat_4": {
+     "shape": "rect",
+     "bounds": [
+      1161,
+      347,
+      1271,
+      399
+     ]
+    },
+    "seat_5": {
+     "shape": "rect",
+     "bounds": [
+      187,
+      507,
+      297,
+      559
+     ]
+    },
+    "seat_6": {
+     "shape": "rect",
+     "bounds": [
+      1143,
+      507,
+      1253,
+      559
+     ]
+    },
+    "seat_7": {
+     "shape": "rect",
+     "bounds": [
+      386,
+      624,
+      496,
+      676
+     ]
+    },
+    "seat_8": {
+     "shape": "rect",
+     "bounds": [
+      944,
+      624,
+      1054,
+      676
+     ]
+    },
+    "pot": {
+     "shape": "rect",
+     "bounds": [
+      625,
+      535,
+      815,
+      590
+     ]
+    }
+   },
+   "floorImage": "floor/dealers-choice.webp"
+  },
+  "roulette": {
+   "title": "ROULETTE",
+   "family": "wheel",
+   "image": "tables/roulette.webp",
+   "width": 1440,
+   "height": 900,
+   "zones": {
+    "number_0": {
+     "shape": "rect",
+     "bounds": [
+      126,
+      228,
+      210,
+      444
+     ]
+    },
+    "number_3": {
+     "shape": "rect",
+     "bounds": [
+      210,
+      228,
+      290,
+      300
+     ]
+    },
+    "number_2": {
+     "shape": "rect",
+     "bounds": [
+      210,
+      300,
+      290,
+      372
+     ]
+    },
+    "number_1": {
+     "shape": "rect",
+     "bounds": [
+      210,
+      372,
+      290,
+      444
+     ]
+    },
+    "number_6": {
+     "shape": "rect",
+     "bounds": [
+      290,
+      228,
+      370,
+      300
+     ]
+    },
+    "number_5": {
+     "shape": "rect",
+     "bounds": [
+      290,
+      300,
+      370,
+      372
+     ]
+    },
+    "number_4": {
+     "shape": "rect",
+     "bounds": [
+      290,
+      372,
+      370,
+      444
+     ]
+    },
+    "number_9": {
+     "shape": "rect",
+     "bounds": [
+      370,
+      228,
+      450,
+      300
+     ]
+    },
+    "number_8": {
+     "shape": "rect",
+     "bounds": [
+      370,
+      300,
+      450,
+      372
+     ]
+    },
+    "number_7": {
+     "shape": "rect",
+     "bounds": [
+      370,
+      372,
+      450,
+      444
+     ]
+    },
+    "number_12": {
+     "shape": "rect",
+     "bounds": [
+      450,
+      228,
+      530,
+      300
+     ]
+    },
+    "number_11": {
+     "shape": "rect",
+     "bounds": [
+      450,
+      300,
+      530,
+      372
+     ]
+    },
+    "number_10": {
+     "shape": "rect",
+     "bounds": [
+      450,
+      372,
+      530,
+      444
+     ]
+    },
+    "number_15": {
+     "shape": "rect",
+     "bounds": [
+      530,
+      228,
+      610,
+      300
+     ]
+    },
+    "number_14": {
+     "shape": "rect",
+     "bounds": [
+      530,
+      300,
+      610,
+      372
+     ]
+    },
+    "number_13": {
+     "shape": "rect",
+     "bounds": [
+      530,
+      372,
+      610,
+      444
+     ]
+    },
+    "number_18": {
+     "shape": "rect",
+     "bounds": [
+      610,
+      228,
+      690,
+      300
+     ]
+    },
+    "number_17": {
+     "shape": "rect",
+     "bounds": [
+      610,
+      300,
+      690,
+      372
+     ]
+    },
+    "number_16": {
+     "shape": "rect",
+     "bounds": [
+      610,
+      372,
+      690,
+      444
+     ]
+    },
+    "number_21": {
+     "shape": "rect",
+     "bounds": [
+      690,
+      228,
+      770,
+      300
+     ]
+    },
+    "number_20": {
+     "shape": "rect",
+     "bounds": [
+      690,
+      300,
+      770,
+      372
+     ]
+    },
+    "number_19": {
+     "shape": "rect",
+     "bounds": [
+      690,
+      372,
+      770,
+      444
+     ]
+    },
+    "number_24": {
+     "shape": "rect",
+     "bounds": [
+      770,
+      228,
+      850,
+      300
+     ]
+    },
+    "number_23": {
+     "shape": "rect",
+     "bounds": [
+      770,
+      300,
+      850,
+      372
+     ]
+    },
+    "number_22": {
+     "shape": "rect",
+     "bounds": [
+      770,
+      372,
+      850,
+      444
+     ]
+    },
+    "number_27": {
+     "shape": "rect",
+     "bounds": [
+      850,
+      228,
+      930,
+      300
+     ]
+    },
+    "number_26": {
+     "shape": "rect",
+     "bounds": [
+      850,
+      300,
+      930,
+      372
+     ]
+    },
+    "number_25": {
+     "shape": "rect",
+     "bounds": [
+      850,
+      372,
+      930,
+      444
+     ]
+    },
+    "number_30": {
+     "shape": "rect",
+     "bounds": [
+      930,
+      228,
+      1010,
+      300
+     ]
+    },
+    "number_29": {
+     "shape": "rect",
+     "bounds": [
+      930,
+      300,
+      1010,
+      372
+     ]
+    },
+    "number_28": {
+     "shape": "rect",
+     "bounds": [
+      930,
+      372,
+      1010,
+      444
+     ]
+    },
+    "number_33": {
+     "shape": "rect",
+     "bounds": [
+      1010,
+      228,
+      1090,
+      300
+     ]
+    },
+    "number_32": {
+     "shape": "rect",
+     "bounds": [
+      1010,
+      300,
+      1090,
+      372
+     ]
+    },
+    "number_31": {
+     "shape": "rect",
+     "bounds": [
+      1010,
+      372,
+      1090,
+      444
+     ]
+    },
+    "number_36": {
+     "shape": "rect",
+     "bounds": [
+      1090,
+      228,
+      1170,
+      300
+     ]
+    },
+    "number_35": {
+     "shape": "rect",
+     "bounds": [
+      1090,
+      300,
+      1170,
+      372
+     ]
+    },
+    "number_34": {
+     "shape": "rect",
+     "bounds": [
+      1090,
+      372,
+      1170,
+      444
+     ]
+    },
+    "column_3": {
+     "shape": "rect",
+     "bounds": [
+      1170,
+      228,
+      1308,
+      300
+     ]
+    },
+    "column_2": {
+     "shape": "rect",
+     "bounds": [
+      1170,
+      300,
+      1308,
+      372
+     ]
+    },
+    "column_1": {
+     "shape": "rect",
+     "bounds": [
+      1170,
+      372,
+      1308,
+      444
+     ]
+    },
+    "dozen_1": {
+     "shape": "rect",
+     "bounds": [
+      210,
+      444,
+      530,
+      518
+     ]
+    },
+    "dozen_2": {
+     "shape": "rect",
+     "bounds": [
+      530,
+      444,
+      850,
+      518
+     ]
+    },
+    "dozen_3": {
+     "shape": "rect",
+     "bounds": [
+      850,
+      444,
+      1170,
+      518
+     ]
+    },
+    "low": {
+     "shape": "rect",
+     "bounds": [
+      210,
+      518,
+      370,
+      592
+     ]
+    },
+    "even": {
+     "shape": "rect",
+     "bounds": [
+      370,
+      518,
+      530,
+      592
+     ]
+    },
+    "red": {
+     "shape": "rect",
+     "bounds": [
+      530,
+      518,
+      690,
+      592
+     ]
+    },
+    "black": {
+     "shape": "rect",
+     "bounds": [
+      690,
+      518,
+      850,
+      592
+     ]
+    },
+    "odd": {
+     "shape": "rect",
+     "bounds": [
+      850,
+      518,
+      1010,
+      592
+     ]
+    },
+    "high": {
+     "shape": "rect",
+     "bounds": [
+      1010,
+      518,
+      1170,
+      592
+     ]
+    }
+   },
+   "floorImage": "floor/roulette.webp"
+  },
+  "craps": {
+   "title": "CRAPS",
+   "family": "dice",
+   "image": "tables/craps.webp",
+   "width": 1440,
+   "height": 900,
+   "zones": {
+    "pass": {
+     "shape": "polygon",
+     "points": [
+      [
+       225,
+       225
+      ],
+      [
+       185,
+       255
+      ],
+      [
+       143,
+       321
+      ],
+      [
+       122,
+       394
+      ],
+      [
+       126,
+       491
+      ],
+      [
+       150,
+       563
+      ],
+      [
+       196,
+       628
+      ],
+      [
+       259,
+       677
+      ],
+      [
+       949,
+       677
+      ],
+      [
+       949,
+       615
+      ],
+      [
+       276,
+       615
+      ],
+      [
+       225,
+       585
+      ],
+      [
+       194,
+       540
+      ],
+      [
+       178,
+       483
+      ],
+      [
+       175,
+       399
+      ],
+      [
+       191,
+       337
+      ],
+      [
+       225,
+       280
+      ]
+     ],
+     "anchor": [
+      491,
+      647
+     ]
+    },
+    "dont_come": {
+     "shape": "rect",
+     "bounds": [
+      225,
+      225,
+      344,
+      310
+     ]
+    },
+    "point_4": {
+     "shape": "rect",
+     "bounds": [
+      344,
+      225,
+      445,
+      310
+     ]
+    },
+    "point_5": {
+     "shape": "rect",
+     "bounds": [
+      445,
+      225,
+      546,
+      310
+     ]
+    },
+    "point_6": {
+     "shape": "rect",
+     "bounds": [
+      546,
+      225,
+      647,
+      310
+     ]
+    },
+    "point_8": {
+     "shape": "rect",
+     "bounds": [
+      647,
+      225,
+      748,
+      310
+     ]
+    },
+    "point_9": {
+     "shape": "rect",
+     "bounds": [
+      748,
+      225,
+      849,
+      310
+     ]
+    },
+    "point_10": {
+     "shape": "rect",
+     "bounds": [
+      849,
+      225,
+      950,
+      310
+     ]
+    },
+    "dont_pass": {
+     "shape": "rect",
+     "bounds": [
+      225,
+      310,
+      950,
+      360
+     ]
+    },
+    "come": {
+     "shape": "rect",
+     "bounds": [
+      225,
+      360,
+      950,
+      473
+     ]
+    },
+    "field": {
+     "shape": "rect",
+     "bounds": [
+      352,
+      473,
+      950,
+      615
+     ]
+    },
+    "big_6": {
+     "shape": "polygon",
+     "points": [
+      [
+       225,
+       473
+      ],
+      [
+       352,
+       473
+      ],
+      [
+       352,
+       615
+      ]
+     ],
+     "anchor": [
+      314,
+      505
+     ]
+    },
+    "big_8": {
+     "shape": "polygon",
+     "points": [
+      [
+       225,
+       473
+      ],
+      [
+       352,
+       615
+      ],
+      [
+       276,
+       615
+      ],
+      [
+       225,
+       585
+      ]
+     ],
+     "anchor": [
+      271,
+      557
+     ]
+    },
+    "any_seven": {
+     "shape": "rect",
+     "bounds": [
+      983,
+      235,
+      1283,
+      286
+     ]
+    },
+    "hard_4": {
+     "shape": "rect",
+     "bounds": [
+      983,
+      328,
+      1130,
+      383
+     ]
+    },
+    "hard_6": {
+     "shape": "rect",
+     "bounds": [
+      1136,
+      328,
+      1283,
+      383
+     ]
+    },
+    "hard_8": {
+     "shape": "rect",
+     "bounds": [
+      983,
+      389,
+      1130,
+      444
+     ]
+    },
+    "hard_10": {
+     "shape": "rect",
+     "bounds": [
+      1136,
+      389,
+      1283,
+      444
+     ]
+    },
+    "horn": {
+     "shape": "rect",
+     "bounds": [
+      983,
+      454,
+      1283,
+      488
+     ]
+    },
+    "horn_2": {
+     "shape": "rect",
+     "bounds": [
+      983,
+      493,
+      1055,
+      553
+     ]
+    },
+    "horn_3": {
+     "shape": "rect",
+     "bounds": [
+      1058,
+      493,
+      1130,
+      553
+     ]
+    },
+    "horn_11": {
+     "shape": "rect",
+     "bounds": [
+      1133,
+      493,
+      1205,
+      553
+     ]
+    },
+    "horn_12": {
+     "shape": "rect",
+     "bounds": [
+      1208,
+      493,
+      1280,
+      553
+     ]
+    },
+    "any_craps": {
+     "shape": "rect",
+     "bounds": [
+      983,
+      559,
+      1283,
+      599
+     ]
+    },
+    "c_and_e": {
+     "shape": "rect",
+     "bounds": [
+      983,
+      605,
+      1283,
+      650
+     ]
+    }
+   },
+   "layout": "half-table",
+   "floorImage": "floor/craps.webp"
+  },
+  "money-wheel": {
+   "title": "BIG SIX MONEY WHEEL",
+   "family": "wheel",
+   "image": "tables/money-wheel.webp",
+   "width": 1440,
+   "height": 900,
+   "zones": {
+    "one": {
+     "shape": "rect",
+     "bounds": [
+      138,
+      286,
+      332,
+      548
+     ]
+    },
+    "two": {
+     "shape": "rect",
+     "bounds": [
+      332,
+      286,
+      526,
+      548
+     ]
+    },
+    "five": {
+     "shape": "rect",
+     "bounds": [
+      526,
+      286,
+      720,
+      548
+     ]
+    },
+    "ten": {
+     "shape": "rect",
+     "bounds": [
+      720,
+      286,
+      914,
+      548
+     ]
+    },
+    "twenty": {
+     "shape": "rect",
+     "bounds": [
+      914,
+      286,
+      1108,
+      548
+     ]
+    },
+    "special": {
+     "shape": "rect",
+     "bounds": [
+      1108,
+      286,
+      1302,
+      548
+     ]
+    }
+   },
+   "floorImage": "floor/money-wheel.webp"
+  },
+  "keno": {
+   "title": "KENO",
+   "family": "draw",
+   "image": "tables/keno.webp",
+   "width": 1440,
+   "height": 900,
+   "zones": {
+    "number_1": {
+     "shape": "rect",
+     "bounds": [
+      240,
+      179,
+      336,
+      242
+     ]
+    },
+    "number_2": {
+     "shape": "rect",
+     "bounds": [
+      336,
+      179,
+      432,
+      242
+     ]
+    },
+    "number_3": {
+     "shape": "rect",
+     "bounds": [
+      432,
+      179,
+      528,
+      242
+     ]
+    },
+    "number_4": {
+     "shape": "rect",
+     "bounds": [
+      528,
+      179,
+      624,
+      242
+     ]
+    },
+    "number_5": {
+     "shape": "rect",
+     "bounds": [
+      624,
+      179,
+      720,
+      242
+     ]
+    },
+    "number_6": {
+     "shape": "rect",
+     "bounds": [
+      720,
+      179,
+      816,
+      242
+     ]
+    },
+    "number_7": {
+     "shape": "rect",
+     "bounds": [
+      816,
+      179,
+      912,
+      242
+     ]
+    },
+    "number_8": {
+     "shape": "rect",
+     "bounds": [
+      912,
+      179,
+      1008,
+      242
+     ]
+    },
+    "number_9": {
+     "shape": "rect",
+     "bounds": [
+      1008,
+      179,
+      1104,
+      242
+     ]
+    },
+    "number_10": {
+     "shape": "rect",
+     "bounds": [
+      1104,
+      179,
+      1200,
+      242
+     ]
+    },
+    "number_11": {
+     "shape": "rect",
+     "bounds": [
+      240,
+      242,
+      336,
+      305
+     ]
+    },
+    "number_12": {
+     "shape": "rect",
+     "bounds": [
+      336,
+      242,
+      432,
+      305
+     ]
+    },
+    "number_13": {
+     "shape": "rect",
+     "bounds": [
+      432,
+      242,
+      528,
+      305
+     ]
+    },
+    "number_14": {
+     "shape": "rect",
+     "bounds": [
+      528,
+      242,
+      624,
+      305
+     ]
+    },
+    "number_15": {
+     "shape": "rect",
+     "bounds": [
+      624,
+      242,
+      720,
+      305
+     ]
+    },
+    "number_16": {
+     "shape": "rect",
+     "bounds": [
+      720,
+      242,
+      816,
+      305
+     ]
+    },
+    "number_17": {
+     "shape": "rect",
+     "bounds": [
+      816,
+      242,
+      912,
+      305
+     ]
+    },
+    "number_18": {
+     "shape": "rect",
+     "bounds": [
+      912,
+      242,
+      1008,
+      305
+     ]
+    },
+    "number_19": {
+     "shape": "rect",
+     "bounds": [
+      1008,
+      242,
+      1104,
+      305
+     ]
+    },
+    "number_20": {
+     "shape": "rect",
+     "bounds": [
+      1104,
+      242,
+      1200,
+      305
+     ]
+    },
+    "number_21": {
+     "shape": "rect",
+     "bounds": [
+      240,
+      305,
+      336,
+      368
+     ]
+    },
+    "number_22": {
+     "shape": "rect",
+     "bounds": [
+      336,
+      305,
+      432,
+      368
+     ]
+    },
+    "number_23": {
+     "shape": "rect",
+     "bounds": [
+      432,
+      305,
+      528,
+      368
+     ]
+    },
+    "number_24": {
+     "shape": "rect",
+     "bounds": [
+      528,
+      305,
+      624,
+      368
+     ]
+    },
+    "number_25": {
+     "shape": "rect",
+     "bounds": [
+      624,
+      305,
+      720,
+      368
+     ]
+    },
+    "number_26": {
+     "shape": "rect",
+     "bounds": [
+      720,
+      305,
+      816,
+      368
+     ]
+    },
+    "number_27": {
+     "shape": "rect",
+     "bounds": [
+      816,
+      305,
+      912,
+      368
+     ]
+    },
+    "number_28": {
+     "shape": "rect",
+     "bounds": [
+      912,
+      305,
+      1008,
+      368
+     ]
+    },
+    "number_29": {
+     "shape": "rect",
+     "bounds": [
+      1008,
+      305,
+      1104,
+      368
+     ]
+    },
+    "number_30": {
+     "shape": "rect",
+     "bounds": [
+      1104,
+      305,
+      1200,
+      368
+     ]
+    },
+    "number_31": {
+     "shape": "rect",
+     "bounds": [
+      240,
+      368,
+      336,
+      431
+     ]
+    },
+    "number_32": {
+     "shape": "rect",
+     "bounds": [
+      336,
+      368,
+      432,
+      431
+     ]
+    },
+    "number_33": {
+     "shape": "rect",
+     "bounds": [
+      432,
+      368,
+      528,
+      431
+     ]
+    },
+    "number_34": {
+     "shape": "rect",
+     "bounds": [
+      528,
+      368,
+      624,
+      431
+     ]
+    },
+    "number_35": {
+     "shape": "rect",
+     "bounds": [
+      624,
+      368,
+      720,
+      431
+     ]
+    },
+    "number_36": {
+     "shape": "rect",
+     "bounds": [
+      720,
+      368,
+      816,
+      431
+     ]
+    },
+    "number_37": {
+     "shape": "rect",
+     "bounds": [
+      816,
+      368,
+      912,
+      431
+     ]
+    },
+    "number_38": {
+     "shape": "rect",
+     "bounds": [
+      912,
+      368,
+      1008,
+      431
+     ]
+    },
+    "number_39": {
+     "shape": "rect",
+     "bounds": [
+      1008,
+      368,
+      1104,
+      431
+     ]
+    },
+    "number_40": {
+     "shape": "rect",
+     "bounds": [
+      1104,
+      368,
+      1200,
+      431
+     ]
+    },
+    "number_41": {
+     "shape": "rect",
+     "bounds": [
+      240,
+      431,
+      336,
+      494
+     ]
+    },
+    "number_42": {
+     "shape": "rect",
+     "bounds": [
+      336,
+      431,
+      432,
+      494
+     ]
+    },
+    "number_43": {
+     "shape": "rect",
+     "bounds": [
+      432,
+      431,
+      528,
+      494
+     ]
+    },
+    "number_44": {
+     "shape": "rect",
+     "bounds": [
+      528,
+      431,
+      624,
+      494
+     ]
+    },
+    "number_45": {
+     "shape": "rect",
+     "bounds": [
+      624,
+      431,
+      720,
+      494
+     ]
+    },
+    "number_46": {
+     "shape": "rect",
+     "bounds": [
+      720,
+      431,
+      816,
+      494
+     ]
+    },
+    "number_47": {
+     "shape": "rect",
+     "bounds": [
+      816,
+      431,
+      912,
+      494
+     ]
+    },
+    "number_48": {
+     "shape": "rect",
+     "bounds": [
+      912,
+      431,
+      1008,
+      494
+     ]
+    },
+    "number_49": {
+     "shape": "rect",
+     "bounds": [
+      1008,
+      431,
+      1104,
+      494
+     ]
+    },
+    "number_50": {
+     "shape": "rect",
+     "bounds": [
+      1104,
+      431,
+      1200,
+      494
+     ]
+    },
+    "number_51": {
+     "shape": "rect",
+     "bounds": [
+      240,
+      494,
+      336,
+      557
+     ]
+    },
+    "number_52": {
+     "shape": "rect",
+     "bounds": [
+      336,
+      494,
+      432,
+      557
+     ]
+    },
+    "number_53": {
+     "shape": "rect",
+     "bounds": [
+      432,
+      494,
+      528,
+      557
+     ]
+    },
+    "number_54": {
+     "shape": "rect",
+     "bounds": [
+      528,
+      494,
+      624,
+      557
+     ]
+    },
+    "number_55": {
+     "shape": "rect",
+     "bounds": [
+      624,
+      494,
+      720,
+      557
+     ]
+    },
+    "number_56": {
+     "shape": "rect",
+     "bounds": [
+      720,
+      494,
+      816,
+      557
+     ]
+    },
+    "number_57": {
+     "shape": "rect",
+     "bounds": [
+      816,
+      494,
+      912,
+      557
+     ]
+    },
+    "number_58": {
+     "shape": "rect",
+     "bounds": [
+      912,
+      494,
+      1008,
+      557
+     ]
+    },
+    "number_59": {
+     "shape": "rect",
+     "bounds": [
+      1008,
+      494,
+      1104,
+      557
+     ]
+    },
+    "number_60": {
+     "shape": "rect",
+     "bounds": [
+      1104,
+      494,
+      1200,
+      557
+     ]
+    },
+    "number_61": {
+     "shape": "rect",
+     "bounds": [
+      240,
+      557,
+      336,
+      620
+     ]
+    },
+    "number_62": {
+     "shape": "rect",
+     "bounds": [
+      336,
+      557,
+      432,
+      620
+     ]
+    },
+    "number_63": {
+     "shape": "rect",
+     "bounds": [
+      432,
+      557,
+      528,
+      620
+     ]
+    },
+    "number_64": {
+     "shape": "rect",
+     "bounds": [
+      528,
+      557,
+      624,
+      620
+     ]
+    },
+    "number_65": {
+     "shape": "rect",
+     "bounds": [
+      624,
+      557,
+      720,
+      620
+     ]
+    },
+    "number_66": {
+     "shape": "rect",
+     "bounds": [
+      720,
+      557,
+      816,
+      620
+     ]
+    },
+    "number_67": {
+     "shape": "rect",
+     "bounds": [
+      816,
+      557,
+      912,
+      620
+     ]
+    },
+    "number_68": {
+     "shape": "rect",
+     "bounds": [
+      912,
+      557,
+      1008,
+      620
+     ]
+    },
+    "number_69": {
+     "shape": "rect",
+     "bounds": [
+      1008,
+      557,
+      1104,
+      620
+     ]
+    },
+    "number_70": {
+     "shape": "rect",
+     "bounds": [
+      1104,
+      557,
+      1200,
+      620
+     ]
+    },
+    "number_71": {
+     "shape": "rect",
+     "bounds": [
+      240,
+      620,
+      336,
+      683
+     ]
+    },
+    "number_72": {
+     "shape": "rect",
+     "bounds": [
+      336,
+      620,
+      432,
+      683
+     ]
+    },
+    "number_73": {
+     "shape": "rect",
+     "bounds": [
+      432,
+      620,
+      528,
+      683
+     ]
+    },
+    "number_74": {
+     "shape": "rect",
+     "bounds": [
+      528,
+      620,
+      624,
+      683
+     ]
+    },
+    "number_75": {
+     "shape": "rect",
+     "bounds": [
+      624,
+      620,
+      720,
+      683
+     ]
+    },
+    "number_76": {
+     "shape": "rect",
+     "bounds": [
+      720,
+      620,
+      816,
+      683
+     ]
+    },
+    "number_77": {
+     "shape": "rect",
+     "bounds": [
+      816,
+      620,
+      912,
+      683
+     ]
+    },
+    "number_78": {
+     "shape": "rect",
+     "bounds": [
+      912,
+      620,
+      1008,
+      683
+     ]
+    },
+    "number_79": {
+     "shape": "rect",
+     "bounds": [
+      1008,
+      620,
+      1104,
+      683
+     ]
+    },
+    "number_80": {
+     "shape": "rect",
+     "bounds": [
+      1104,
+      620,
+      1200,
+      683
+     ]
+    }
+   },
+   "floorImage": "floor/keno.webp"
+  },
+  "jacks-or-better": {
+   "title": "JACKS OR BETTER",
+   "family": "draw",
+   "image": "tables/jacks-or-better.webp",
+   "width": 1440,
+   "height": 900,
+   "zones": {
+    "draw_card_1": {
+     "shape": "rect",
+     "bounds": [
+      358,
+      284,
+      482,
+      458
+     ]
+    },
+    "draw_card_2": {
+     "shape": "rect",
+     "bounds": [
+      508,
+      284,
+      632,
+      458
+     ]
+    },
+    "draw_card_3": {
+     "shape": "rect",
+     "bounds": [
+      658,
+      284,
+      782,
+      458
+     ]
+    },
+    "draw_card_4": {
+     "shape": "rect",
+     "bounds": [
+      808,
+      284,
+      932,
+      458
+     ]
+    },
+    "draw_card_5": {
+     "shape": "rect",
+     "bounds": [
+      958,
+      284,
+      1082,
+      458
+     ]
+    },
+    "hold_1": {
+     "shape": "rect",
+     "bounds": [
+      362,
+      491,
+      478,
+      548
+     ]
+    },
+    "hold_2": {
+     "shape": "rect",
+     "bounds": [
+      512,
+      491,
+      628,
+      548
+     ]
+    },
+    "hold_3": {
+     "shape": "rect",
+     "bounds": [
+      662,
+      491,
+      778,
+      548
+     ]
+    },
+    "hold_4": {
+     "shape": "rect",
+     "bounds": [
+      812,
+      491,
+      928,
+      548
+     ]
+    },
+    "hold_5": {
+     "shape": "rect",
+     "bounds": [
+      962,
+      491,
+      1078,
+      548
+     ]
+    },
+    "deal_draw": {
+     "shape": "rect",
+     "bounds": [
+      596,
+      589,
+      844,
+      662
+     ]
+    }
+   },
+   "floorImage": "floor/jacks-or-better.webp"
+  },
+  "sic-bo": {
+   "title": "SIC BO",
+   "family": "dice",
+   "image": "tables/sic-bo.webp",
+   "width": 1440,
+   "height": 900,
+   "zones": {
+    "small": {
+     "shape": "rect",
+     "bounds": [
+      261,
+      216,
+      617,
+      329
+     ]
+    },
+    "big": {
+     "shape": "rect",
+     "bounds": [
+      821,
+      216,
+      1177,
+      329
+     ]
+    },
+    "total_4": {
+     "shape": "rect",
+     "bounds": [
+      102,
+      390,
+      190,
+      493
+     ]
+    },
+    "total_5": {
+     "shape": "rect",
+     "bounds": [
+      190,
+      390,
+      278,
+      493
+     ]
+    },
+    "total_6": {
+     "shape": "rect",
+     "bounds": [
+      278,
+      390,
+      366,
+      493
+     ]
+    },
+    "total_7": {
+     "shape": "rect",
+     "bounds": [
+      366,
+      390,
+      454,
+      493
+     ]
+    },
+    "total_8": {
+     "shape": "rect",
+     "bounds": [
+      454,
+      390,
+      542,
+      493
+     ]
+    },
+    "total_9": {
+     "shape": "rect",
+     "bounds": [
+      542,
+      390,
+      630,
+      493
+     ]
+    },
+    "total_10": {
+     "shape": "rect",
+     "bounds": [
+      630,
+      390,
+      718,
+      493
+     ]
+    },
+    "total_11": {
+     "shape": "rect",
+     "bounds": [
+      718,
+      390,
+      806,
+      493
+     ]
+    },
+    "total_12": {
+     "shape": "rect",
+     "bounds": [
+      806,
+      390,
+      894,
+      493
+     ]
+    },
+    "total_13": {
+     "shape": "rect",
+     "bounds": [
+      894,
+      390,
+      982,
+      493
+     ]
+    },
+    "total_14": {
+     "shape": "rect",
+     "bounds": [
+      982,
+      390,
+      1070,
+      493
+     ]
+    },
+    "total_15": {
+     "shape": "rect",
+     "bounds": [
+      1070,
+      390,
+      1158,
+      493
+     ]
+    },
+    "total_16": {
+     "shape": "rect",
+     "bounds": [
+      1158,
+      390,
+      1246,
+      493
+     ]
+    },
+    "total_17": {
+     "shape": "rect",
+     "bounds": [
+      1246,
+      390,
+      1334,
+      493
+     ]
+    },
+    "single_1": {
+     "shape": "rect",
+     "bounds": [
+      270,
+      548,
+      420,
+      636
+     ]
+    },
+    "single_2": {
+     "shape": "rect",
+     "bounds": [
+      420,
+      548,
+      570,
+      636
+     ]
+    },
+    "single_3": {
+     "shape": "rect",
+     "bounds": [
+      570,
+      548,
+      720,
+      636
+     ]
+    },
+    "single_4": {
+     "shape": "rect",
+     "bounds": [
+      720,
+      548,
+      870,
+      636
+     ]
+    },
+    "single_5": {
+     "shape": "rect",
+     "bounds": [
+      870,
+      548,
+      1020,
+      636
+     ]
+    },
+    "single_6": {
+     "shape": "rect",
+     "bounds": [
+      1020,
+      548,
+      1170,
+      636
+     ]
+    }
+   },
+   "floorImage": "floor/sic-bo.webp"
+  },
+  "bingo": {
+   "title": "BINGO",
+   "family": "draw",
+   "image": "tables/bingo.webp",
+   "width": 1440,
+   "height": 900,
+   "zones": {
+    "card_1_1": {
+     "shape": "rect",
+     "bounds": [
+      400,
+      243,
+      528,
+      325
+     ]
+    },
+    "card_2_1": {
+     "shape": "rect",
+     "bounds": [
+      400,
+      325,
+      528,
+      407
+     ]
+    },
+    "card_3_1": {
+     "shape": "rect",
+     "bounds": [
+      400,
+      407,
+      528,
+      489
+     ]
+    },
+    "card_4_1": {
+     "shape": "rect",
+     "bounds": [
+      400,
+      489,
+      528,
+      571
+     ]
+    },
+    "card_5_1": {
+     "shape": "rect",
+     "bounds": [
+      400,
+      571,
+      528,
+      653
+     ]
+    },
+    "card_1_2": {
+     "shape": "rect",
+     "bounds": [
+      528,
+      243,
+      656,
+      325
+     ]
+    },
+    "card_2_2": {
+     "shape": "rect",
+     "bounds": [
+      528,
+      325,
+      656,
+      407
+     ]
+    },
+    "card_3_2": {
+     "shape": "rect",
+     "bounds": [
+      528,
+      407,
+      656,
+      489
+     ]
+    },
+    "card_4_2": {
+     "shape": "rect",
+     "bounds": [
+      528,
+      489,
+      656,
+      571
+     ]
+    },
+    "card_5_2": {
+     "shape": "rect",
+     "bounds": [
+      528,
+      571,
+      656,
+      653
+     ]
+    },
+    "card_1_3": {
+     "shape": "rect",
+     "bounds": [
+      656,
+      243,
+      784,
+      325
+     ]
+    },
+    "card_2_3": {
+     "shape": "rect",
+     "bounds": [
+      656,
+      325,
+      784,
+      407
+     ]
+    },
+    "card_3_3": {
+     "shape": "rect",
+     "bounds": [
+      656,
+      407,
+      784,
+      489
+     ]
+    },
+    "card_4_3": {
+     "shape": "rect",
+     "bounds": [
+      656,
+      489,
+      784,
+      571
+     ]
+    },
+    "card_5_3": {
+     "shape": "rect",
+     "bounds": [
+      656,
+      571,
+      784,
+      653
+     ]
+    },
+    "card_1_4": {
+     "shape": "rect",
+     "bounds": [
+      784,
+      243,
+      912,
+      325
+     ]
+    },
+    "card_2_4": {
+     "shape": "rect",
+     "bounds": [
+      784,
+      325,
+      912,
+      407
+     ]
+    },
+    "card_3_4": {
+     "shape": "rect",
+     "bounds": [
+      784,
+      407,
+      912,
+      489
+     ]
+    },
+    "card_4_4": {
+     "shape": "rect",
+     "bounds": [
+      784,
+      489,
+      912,
+      571
+     ]
+    },
+    "card_5_4": {
+     "shape": "rect",
+     "bounds": [
+      784,
+      571,
+      912,
+      653
+     ]
+    },
+    "card_1_5": {
+     "shape": "rect",
+     "bounds": [
+      912,
+      243,
+      1040,
+      325
+     ]
+    },
+    "card_2_5": {
+     "shape": "rect",
+     "bounds": [
+      912,
+      325,
+      1040,
+      407
+     ]
+    },
+    "card_3_5": {
+     "shape": "rect",
+     "bounds": [
+      912,
+      407,
+      1040,
+      489
+     ]
+    },
+    "card_4_5": {
+     "shape": "rect",
+     "bounds": [
+      912,
+      489,
+      1040,
+      571
+     ]
+    },
+    "card_5_5": {
+     "shape": "rect",
+     "bounds": [
+      912,
+      571,
+      1040,
+      653
+     ]
+    }
+   },
+   "floorImage": "floor/bingo.webp"
+  },
+  "blank-gl-felt": {
+   "title": "Blank GL Felt",
+   "family": "blank",
+   "image": "tables/blank-gl-felt.webp",
+   "width": 1440,
+   "height": 900,
+   "zones": {},
+   "floorImage": "floor/blank-gl-felt.webp"
+  },
+  "blank-gl-poker-felt": {
+   "title": "Blank GL Felt",
+   "family": "blank",
+   "image": "tables/blank-gl-poker-felt.webp",
+   "width": 1440,
+   "height": 900,
+   "zones": {},
+   "floorImage": "floor/blank-gl-poker-felt.webp"
+  },
+  "blank-gl-dealer-felt": {
+   "title": "Blank GL Felt",
+   "family": "blank",
+   "image": "tables/blank-gl-dealer-felt.webp",
+   "width": 1440,
+   "height": 900,
+   "zones": {},
+   "floorImage": "floor/blank-gl-dealer-felt.webp"
+  }
+ },
+ "appearance": {
+  "collection": "high-roller",
+  "finish": "marble",
+  "displayName": "Black Marble · Emerald"
+ },
+ "theme": "marble"
+}

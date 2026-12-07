@@ -28,7 +28,17 @@ export interface DealerDef {
   personality: string;
 }
 
-export type Felt = 'blue' | 'black' | 'red';
+/** Tabletop finishes: the Championship felts and the High Roller collection. All share anchors. */
+export type Felt = 'blue' | 'black' | 'red' | 'gold' | 'marble' | 'marble-charcoal';
+
+export const FINISHES: { id: Felt; name: string; collection: 'Championship' | 'High Roller' }[] = [
+  { id: 'blue', name: 'Championship Blue', collection: 'Championship' },
+  { id: 'black', name: 'Championship Black', collection: 'Championship' },
+  { id: 'red', name: 'Championship Red', collection: 'Championship' },
+  { id: 'gold', name: 'Champagne Gold', collection: 'High Roller' },
+  { id: 'marble', name: 'Black Marble · Emerald', collection: 'High Roller' },
+  { id: 'marble-charcoal', name: 'Black Marble · Charcoal', collection: 'High Roller' },
+];
 
 export interface TableDef {
   id: string;
@@ -119,7 +129,7 @@ export const TABLES: TableDef[] = [
     rules: BJ_RULES, payouts: BJ_PAYOUTS,
   },
   {
-    id: 'bj-2', game: 'blackjack', art: 'blackjack', felt: 'black', name: 'High Limit Blackjack', area: 'High Limit Rail', room: 'high-limit',
+    id: 'bj-2', game: 'blackjack', art: 'blackjack', felt: 'gold', name: 'High Limit Blackjack', area: 'High Limit Rail', room: 'high-limit',
     tile: { x: 6, y: 13 }, playable: true, seats: 5, minBet: 100, maxBet: 10_000,
     dealer: { name: 'Marisol “Silk” Reyes', level: 3, personality: 'Calm and precise. Never smiles at a bust.' },
     rules: BJ_RULES, payouts: BJ_PAYOUTS,

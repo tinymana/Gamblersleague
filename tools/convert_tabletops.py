@@ -24,7 +24,7 @@ def convert(theme: str, src: str, out_root: str) -> None:
     os.makedirs(os.path.join(out, 'floor'), exist_ok=True)
     for slug, t in manifest['tables'].items():
         img = Image.open(os.path.join(src, t['image'])).convert('RGBA')
-        img.save(os.path.join(out, 'tables', f'{slug}.webp'), 'WEBP', quality=86, method=6)
+        img.save(os.path.join(out, 'tables', f'{slug}.webp'), 'WEBP', quality=82, method=6)
         small = img.resize((480, round(480 * img.height / img.width)), Image.LANCZOS)
         small.save(os.path.join(out, 'floor', f'{slug}.webp'), 'WEBP', quality=84, method=6)
         t['image'] = f'tables/{slug}.webp'

@@ -135,6 +135,15 @@ const lb = await A.evaluate(() => window.__gl.store.leaderboard.map((r) => `${r.
 check(lb.length === 2, `leaderboard: ${lb.join(' ')}`);
 await A.keyboard.press('Escape');
 
+// ---- High Limit table (Champagne Gold) is visible but gated below 10,000 --------------------
+await A.evaluate(() => window.__gl.panels.openTable('bj-2'));
+await A.waitForSelector('.sheet .inspect-art'); await wait(500);
+check(await A.locator('.sheet button:has-text("Sit down")').isDisabled(), 'High Limit seat is locked below a 10,000 bankroll');
+await A.click('.sheet button:has-text("Watch")'); await A.waitForSelector('.bj-stage'); await wait(600);
+check((await A.evaluate(() => getComputedStyle(document.querySelector('.bj-stage')).backgroundImage)).includes('/gold/'), 'High Limit Blackjack renders on Champagne Gold');
+await shot(A, '09b-high-limit-gold');
+await A.keyboard.press('Escape');
+
 // ---- reconnect: Bob reloads and resumes as himself --------------------------------------------
 const bobId = (await you(B)).id;
 await B.reload();

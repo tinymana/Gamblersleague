@@ -129,3 +129,6 @@ footer { border-top: 1px solid var(--line); padding: 40px 0 56px; }
   .shot.phone { border-width: 3px; border-radius: 16px; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .live-dot { animation: none; } .hero-art, .btn { transition: none; } }
+.hr-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 14px; }
+.hr-grid .felt { border-color: rgba(201,167,90,.45); }
+@media (max-width: 640px) { .hr-grid { grid-template-columns: minmax(0, 1fr); } }

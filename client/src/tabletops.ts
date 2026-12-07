@@ -1,14 +1,17 @@
 /**
- * Tabletop art (overhead 1440×900 felts in blue, black and red). Each theme shares slugs and
+ * Tabletop art (overhead 1440×900): Championship blue/black/red and the High Roller finishes. Each finish shares slugs and
  * anchor coordinates, so a table can switch felt without moving any overlay.
  */
-import type { Felt, TableDef } from '../../shared/src/config.js';
+import { FINISHES, type Felt, type TableDef } from '../../shared/src/config.js';
 
 export const ART_W = 1440;
 export const ART_H = 900;
 const BASE = './assets/tabletops/';
 
-export type Zone = { shape: 'rect'; bounds: [number, number, number, number] } | { shape: 'circle'; center: [number, number]; radius: number };
+export type Zone =
+  | { shape: 'rect'; bounds: [number, number, number, number]; anchor?: [number, number] }
+  | { shape: 'circle'; center: [number, number]; radius: number; anchor?: [number, number] }
+  | { shape: 'polygon'; points: [number, number][]; anchor?: [number, number] };
 
 interface ThemeManifest {
   tables: Record<string, { title: string; family: string; image: string; floorImage: string; width: number; height: number; zones: Record<string, Zone> }>;
@@ -18,7 +21,7 @@ const manifests = new Map<Felt, ThemeManifest>();
 
 export async function loadTabletops(): Promise<void> {
   await Promise.all(
-    (['blue', 'black', 'red'] as Felt[]).map(async (felt) => {
+    FINISHES.map(({ id: felt }) => felt).map(async (felt) => {
       try {
         const res = await fetch(`${BASE}${felt}/manifest.json`);
         if (res.ok) manifests.set(felt, await res.json());
@@ -45,7 +48,7 @@ export const setFeltChoice = (f: FeltChoice) => {
 
 export const feltFor = (def: TableDef): Felt => {
   const c = feltChoice();
-  return c === 'auto' ? def.felt : c;
+  return c === 'auto' || !FINISHES.some((f) => f.id === c) ? def.felt : c;
 };
 
 export function tableArt(def: TableDef, felt: Felt = feltFor(def)) {
@@ -56,6 +59,11 @@ export function tableArt(def: TableDef, felt: Felt = feltFor(def)) {
 
 /** Centre of a zone as a percentage of the art, for absolutely positioned overlays. */
 export function zoneCenter(z: Zone): { x: number; y: number } {
+  if (z.anchor) return { x: (z.anchor[0] / ART_W) * 100, y: (z.anchor[1] / ART_H) * 100 };
+  if (z.shape === 'polygon') {
+    const n = z.points.length;
+    return { x: (z.points.reduce((a, p) => a + p[0], 0) / n / ART_W) * 100, y: (z.points.reduce((a, p) => a + p[1], 0) / n / ART_H) * 100 };
+  }
   if (z.shape === 'circle') return { x: (z.center[0] / ART_W) * 100, y: (z.center[1] / ART_H) * 100 };
   const [x0, y0, x1, y1] = z.bounds;
   return { x: ((x0 + x1) / 2 / ART_W) * 100, y: ((y0 + y1) / 2 / ART_H) * 100 };
@@ -63,6 +71,10 @@ export function zoneCenter(z: Zone): { x: number; y: number } {
 
 /** Rect zone as CSS percentages. */
 export function zoneBox(z: Zone): { left: string; top: string; width: string; height: string } {
+  if (z.shape === 'polygon') {
+    const xs = z.points.map((p) => p[0]), ys = z.points.map((p) => p[1]);
+    return pct(Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys));
+  }
   if (z.shape === 'circle') {
     const [cx, cy] = z.center;
     return pct(cx - z.radius, cy - z.radius, cx + z.radius, cy + z.radius);
