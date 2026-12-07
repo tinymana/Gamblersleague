@@ -3,6 +3,11 @@
 Newest first. The website's Dev Notes read the top entries of this file
 (`## version — Date · Title`, then top-level bullets).
 
+## 0.3.0 — December 6, 2026 · Red vs Blue and player cards
+
+- **Red vs Blue**: every player picks Team Red or Team Blue when they join (current players are asked on their next visit), and the choice is locked. Net table results count for your side on an all-time board: your club, this season, and league-wide totals. Team colours show on the floor rings and name tags.
+- **Player cards**: tap any name on the leaderboard (or My stats in the menu) for in-depth stats, this season or all-time. Overall rounds, wagered, net, return, win rate and biggest swings, then a section per game. Blackjack: blackjacks, busts, doubles and splits. Roulette: hit rate, straight-up hits and lucky number. Caribbean and Three Card: raise rate, folds, dealer no-qualifies, best hand and Pair Plus wins. Baccarat: spot mix, called-it-right rate and naturals. Pai Gow: win/push/lose split, house-way use and best high hand.
+
 ## 0.2.0 — December 6, 2026 · The house card pit, monthly seasons and the house loan
 
 - **Caribbean Stud**: ante, then raise (2×) or fold against the dealer's up-card. Ace-King qualifies, and the raise pays up to 100:1 for a royal flush.

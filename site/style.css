@@ -56,6 +56,9 @@ h1 .silver { display: block; padding-right: .08em; }
 h2 { font-size: clamp(30px, 3.8vw, 46px); margin: 0 0 40px; max-width: 22em; }
 h3 { margin: 0 0 8px; font-size: 21px; }
 .sub { margin-top: 56px; margin-bottom: 18px; font-size: 14px; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); }
+.intro-line { color: #c9cfd9; max-width: 46em; margin: -18px 0 32px; }
+.red-text { color: #ff6b7c; }
+.blue-text { color: #7fb6ff; }
 .steps { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
 .steps article { background: linear-gradient(180deg, #11141b, #0a0c10); border: 1px solid var(--line); border-radius: 16px; padding: 24px; position: relative; overflow: hidden; }
 .steps article::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: linear-gradient(90deg, var(--red), var(--blue)); }

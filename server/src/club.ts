@@ -6,6 +6,7 @@ import { fmt } from '../../shared/src/chips.js';
 import type { C2S, ClubInfo, FloorPlayer, PlayerSelf, S2C } from '../../shared/src/protocol.js';
 import type { Ledger, SeasonRow, SettleEvents } from './ledger.js';
 import { seasonEndsAt, seasonLabel } from '../../shared/src/season.js';
+import { buildProfile } from './stats.js';
 import { BlackjackTable } from './tables/blackjackTable.js';
 import { RouletteTable } from './tables/rouletteTable.js';
 import { BaccaratTable } from './tables/baccaratTable.js';
@@ -65,6 +66,7 @@ export class ClubRuntime {
       tables: this.summaries(),
       leaderboard: this.leaderboard(),
     });
+    this.sendTo(ws, { t: 'teams', board: this.ledger.teamBoard(this.code) });
     // Reconnecting mid-hand: show the table straight away.
     const seat = this.seats.get(pid);
     if (seat) this.watch(pid, seat.tableId);
@@ -150,6 +152,23 @@ export class ClubRuntime {
         if (g.sit && !seatedHere) return err('Take a seat first.');
         if (g.join && this.watching.get(pid) !== g.def.id) return err('Open the table first.');
         return err(g.handle(pid, msg));
+      }
+      case 'team': {
+        if (msg.team !== 'red' && msg.team !== 'blue') return err('Pick Red or Blue.');
+        if (!this.ledger.setTeam(pid, msg.team)) return err('Your side is already chosen for good.');
+        this.toastPlayer(pid, `Welcome to Team ${msg.team === 'red' ? 'Red' : 'Blue'}. Every chip you win counts for your side.`, 'win');
+        this.refreshPlayer(pid);
+        this.broadcast({ t: 'players', players: this.floorPlayers() });
+        this.broadcast({ t: 'leaderboard', rows: this.leaderboard() });
+        this.broadcast({ t: 'teams', board: this.ledger.teamBoard(this.code) });
+        return;
+      }
+      case 'profile': {
+        const target = this.ledger.player(String(msg.playerId));
+        if (!target || target.club_code !== this.code) return err('That player isn’t in your club.');
+        const profile = buildProfile(this.ledger, target.id, msg.scope === 'all' ? 'all' : 'season');
+        if (profile) this.send(pid, { t: 'profile', profile });
+        return;
       }
       case 'loan.repay': {
         const res = this.ledger.repayLoan(pid, Number(msg.amount));
@@ -266,6 +285,7 @@ export class ClubRuntime {
     if (!ev.settled) return;
     for (const pid of ev.players) this.refreshPlayer(pid);
     this.broadcast({ t: 'leaderboard', rows: this.leaderboard() });
+    this.broadcast({ t: 'teams', board: this.ledger.teamBoard(this.code) });
     for (const pid of ev.loaned) {
       this.broadcast({ t: 'toast', text: `${this.nameOf(pid)} went bust and took the house loan.`, tone: 'warn' }, pid);
       this.toastPlayer(pid, `You’re out of chips — the house fronts you a ${fmt(LEAGUE.loan.amount)}-chip loan. Repay it from the menu before the season ends. Bust again and your run is over.`, 'warn');
@@ -299,14 +319,14 @@ export class ClubRuntime {
     return {
       id: p.id, name: p.name, color: p.color, wallet: p.wallet, inPlay, bankroll: p.wallet + inPlay - p.loan,
       loan: p.loan, loansLeft: Math.max(0, LEAGUE.loan.maxPerSeason - p.loans_taken),
-      status: p.status, x: pos.x, y: pos.y, seatedAt: this.seatedAt(pid),
+      status: p.status, x: pos.x, y: pos.y, seatedAt: this.seatedAt(pid), team: p.team,
     };
   }
 
   floorPlayers(): FloorPlayer[] {
     return this.ledger.players(this.code).map((p) => {
       const pos = this.pos.get(p.id) ?? { x: p.x, y: p.y };
-      return { id: p.id, name: p.name, color: p.color, x: pos.x, y: pos.y, online: this.conns.has(p.id), status: p.status, seatedAt: this.seatedAt(p.id) };
+      return { id: p.id, name: p.name, color: p.color, x: pos.x, y: pos.y, online: this.conns.has(p.id), status: p.status, seatedAt: this.seatedAt(p.id), team: p.team };
     });
   }
 

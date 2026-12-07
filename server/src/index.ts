@@ -136,6 +136,7 @@ wss.on('connection', (ws: WebSocket, req) => {
           if (name.length < 2) return fail('Pick a name with at least 2 characters.');
           const c = ledger.createClub(clubName);
           const { player, token } = ledger.createPlayer(c.code, name, PALETTE[0], spawnFor(0));
+          if (msg.team === 'red' || msg.team === 'blue') ledger.setTeam(player.id, msg.team);
           club = runtime(c.code);
           pid = player.id;
           club.attach(pid, ws, token);
@@ -151,6 +152,7 @@ wss.on('connection', (ws: WebSocket, req) => {
           const count = ledger.playerCount(c.code);
           if (count >= LEAGUE.maxPlayersPerClub) return fail(`This club is full (${LEAGUE.maxPlayersPerClub} players).`, 'full');
           const { player, token } = ledger.createPlayer(c.code, name, PALETTE[count % PALETTE.length], spawnFor(count));
+          if (msg.team === 'red' || msg.team === 'blue') ledger.setTeam(player.id, msg.team);
           club = runtime(c.code);
           pid = player.id;
           club.attach(pid, ws, token);

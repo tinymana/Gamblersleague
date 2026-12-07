@@ -40,6 +40,7 @@ export function mountFloor(root: HTMLElement, net: Net) {
   // ---- HUD ---------------------------------------------------------------------------------
   const clubName = h('div.name');
   const clubCode = h('div.code');
+  const teamChip = h('button.team-chip', { type: 'button', onclick: () => (store.you?.team ? panels.openLeaderboard('teams') : panels.openTeamPick()) });
   const amount = h('div.amount', { 'aria-live': 'polite' });
   const detail = h('div.detail');
   const loanLine = h('div.loan-line', { role: 'status' });
@@ -49,7 +50,7 @@ export function mountFloor(root: HTMLElement, net: Net) {
   const menuBtn = h('button.icon-btn', { type: 'button', 'aria-label': 'Club and player menu', title: 'Menu', onclick: () => panels.openMenu() }, '☰');
   root.append(
     h('header.hud-top', null,
-      h('div.hud-club', null, h('div.mini-emblem', { 'aria-hidden': 'true' }, 'GL'), h('div', null, clubName, clubCode)),
+      h('div.hud-club', null, h('div.mini-emblem', { 'aria-hidden': 'true' }, 'GL'), h('div', null, clubName, clubCode, teamChip)),
       h('section.hud-bank', { 'aria-label': 'Your bankroll' }, amount, h('div.progress', { 'aria-hidden': 'true' }, bar), rankLine, loanLine, detail),
       h('div.hud-actions', null, lbBtn, menuBtn),
     ),
@@ -65,6 +66,9 @@ export function mountFloor(root: HTMLElement, net: Net) {
     const club = store.club;
     if (!you || !club) return;
     clubName.textContent = club.name;
+    teamChip.className = `team-chip ${you.team ?? 'none'}`;
+    teamChip.textContent = you.team ? `TEAM ${you.team.toUpperCase()}` : 'PICK A SIDE';
+    if (!you.team && !panels.isOpen()) panels.openTeamPick();
     clubCode.textContent = `CLUB ${club.code} · S${club.season} ends in ${timeLeft(club.endsAt)}`;
     amount.innerHTML = '';
     const held = you.wallet + you.inPlay;

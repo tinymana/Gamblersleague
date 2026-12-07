@@ -108,16 +108,18 @@ export class RouletteTable {
     this.history = [n, ...this.history].slice(0, 14);
     if (this.roundId) {
       const payouts = new Map<string, number>();
+      const details = new Map<string, unknown>();
       const perPlayer = new Map<string, { staked: number; back: number }>();
       for (const b of this.bets) {
         b.payout = betPayout(b.bet, b.amount, n);
         payouts.set(b.wagerId, b.payout);
+        details.set(b.wagerId, { g: 'roulette', kind: b.bet.kind, numbers: b.bet.numbers, result: n, hit: b.payout > 0 });
         const t = perPlayer.get(b.pid) ?? { staked: 0, back: 0 };
         t.staked += b.amount;
         t.back += b.payout;
         perPlayer.set(b.pid, t);
       }
-      const ev = this.club.ledger.settleRound(this.roundId, payouts, { table: this.def.id, result: n });
+      const ev = this.club.ledger.settleRound(this.roundId, payouts, { table: this.def.id, result: n }, details);
       for (const [pid, t] of perPlayer) {
         const net = t.back - t.staked;
         this.club.toastPlayer(pid, net > 0 ? `${n} — you won ${fmt(net)} chips.` : net < 0 ? `${n} — you lost ${fmt(-net)} chips.` : `${n} — you broke even.`, net > 0 ? 'win' : net < 0 ? 'loss' : 'info');

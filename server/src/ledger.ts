@@ -24,6 +24,15 @@ export interface PlayerRow {
   loan: number;
   loans_taken: number;
   loan_defaulted: number;
+  team: Team | null;
+}
+
+export type Team = 'red' | 'blue';
+export const TEAMS: Team[] = ['red', 'blue'];
+
+export interface TeamTotals {
+  red: number;
+  blue: number;
 }
 
 export interface ClubRow {
@@ -213,8 +222,37 @@ export class Ledger {
 
   openRound(code: string, tableId: string, game: string): string {
     const id = randomUUID();
-    this.db.prepare('INSERT INTO rounds (id, club_code, table_id, game, created_at) VALUES (?, ?, ?, ?, ?)').run(id, code, tableId, game, now());
+    const season = this.club(code)?.season ?? 1;
+    this.db.prepare('INSERT INTO rounds (id, club_code, table_id, game, created_at, season) VALUES (?, ?, ?, ?, ?, ?)').run(id, code, tableId, game, now(), season);
     return id;
+  }
+
+  /** Pick Red or Blue. Locked once chosen. */
+  setTeam(playerId: string, team: Team): boolean {
+    if (!TEAMS.includes(team)) return false;
+    return Number(this.db.prepare('UPDATE players SET team = ? WHERE id = ? AND team IS NULL').run(team, playerId).changes) === 1;
+  }
+
+  private teamSum(where: string, ...args: (string | number)[]): TeamTotals {
+    const rows = this.db.prepare(`SELECT w.team AS team, COALESCE(SUM(w.payout - w.amount), 0) AS net FROM wagers w
+      JOIN rounds r ON r.id = w.round_id WHERE w.status = 'settled' AND w.team IS NOT NULL ${where} GROUP BY w.team`).all(...args) as { team: Team; net: number }[];
+    const out: TeamTotals = { red: 0, blue: 0 };
+    for (const r of rows) out[r.team] = r.net;
+    return out;
+  }
+
+  /** Red vs Blue: net table results per team (club all-time, club this season, league-wide all-time). */
+  teamBoard(code: string) {
+    const club = this.club(code)!;
+    const members = this.db.prepare(`SELECT p.id, p.name, p.team, COALESCE((SELECT SUM(w.payout - w.amount) FROM wagers w
+        WHERE w.player_id = p.id AND w.status = 'settled' AND w.team = p.team), 0) AS net
+      FROM players p WHERE p.club_code = ? AND p.team IS NOT NULL ORDER BY net DESC`).all(code) as { id: string; name: string; team: Team; net: number }[];
+    return {
+      club: this.teamSum('AND r.club_code = ?', code),
+      season: this.teamSum('AND r.club_code = ? AND r.season = ?', code, club.season),
+      league: this.teamSum(''),
+      members,
+    };
   }
 
   roundStatus(id: string): string | undefined {
@@ -233,7 +271,8 @@ export class Ledger {
         if (minBankroll > 0 && this.bankroll(playerId) < minBankroll) return { ok: false as const, error: 'Your bankroll is below this room’s threshold' };
         if (!this.debit(playerId, amount, `round:${roundId}`)) return { ok: false as const, error: 'Not enough chips in your wallet' };
         const wagerId = randomUUID();
-        this.db.prepare('INSERT INTO wagers (id, round_id, player_id, amount, spec, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(wagerId, roundId, playerId, amount, JSON.stringify(spec), now());
+        const team = this.player(playerId)!.team;
+        this.db.prepare('INSERT INTO wagers (id, round_id, player_id, amount, spec, created_at, team) VALUES (?, ?, ?, ?, ?, ?, ?)').run(wagerId, roundId, playerId, amount, JSON.stringify(spec), now(), team);
         return { ok: true as const, wagerId };
       });
     } catch (e) {
@@ -268,7 +307,7 @@ export class Ledger {
    * Settle a round exactly once. `payouts` maps wager id → chips returned (0 for a loss).
    * A second call (retry, reconnect, duplicate timer) is a no-op.
    */
-  settleRound(roundId: string, payouts: Map<string, number>, summary?: unknown): SettleEvents {
+  settleRound(roundId: string, payouts: Map<string, number>, summary?: unknown, details?: Map<string, unknown>): SettleEvents {
     return tx(this.db, () => {
       const claim = this.db.prepare("UPDATE rounds SET status = 'settled', settled_at = ?, summary = ? WHERE id = ? AND status = 'open'").run(now(), JSON.stringify(summary ?? null), roundId);
       if (Number(claim.changes) !== 1) return { settled: false, players: [], eliminated: [], loaned: [], winner: null };
@@ -277,7 +316,7 @@ export class Ledger {
       for (const w of wagers) {
         const pay = payouts.get(w.id) ?? 0;
         if (!Number.isSafeInteger(pay) || pay < 0) throw new Error(`bad payout ${pay}`);
-        this.db.prepare("UPDATE wagers SET status = 'settled', payout = ? WHERE id = ? AND status = 'open'").run(pay, w.id);
+        this.db.prepare("UPDATE wagers SET status = 'settled', payout = ?, detail = ? WHERE id = ? AND status = 'open'").run(pay, details?.has(w.id) ? JSON.stringify(details.get(w.id)) : null, w.id);
         this.credit(w.player_id, pay, 'payout', w.id, `payout:${w.id}`);
         players.add(w.player_id);
       }
@@ -385,13 +424,13 @@ export class Ledger {
   }
 
   /** Top ten by net worth (chips held minus loan). */
-  leaderboard(code: string): { id: string; name: string; bankroll: number; loan: number; defaulted: boolean; status: PlayerStatus }[] {
+  leaderboard(code: string): { id: string; name: string; bankroll: number; loan: number; defaulted: boolean; status: PlayerStatus; team: Team | null }[] {
     const rows = this.db
-      .prepare(`SELECT p.id, p.name, p.status, p.loan, p.loan_defaulted,
+      .prepare(`SELECT p.id, p.name, p.status, p.loan, p.loan_defaulted, p.team,
                   p.wallet + COALESCE((SELECT SUM(amount) FROM wagers w WHERE w.player_id = p.id AND w.status = 'open'), 0) - p.loan AS bankroll
                 FROM players p WHERE p.club_code = ? ORDER BY bankroll DESC, p.created_at ASC LIMIT 10`)
-      .all(code) as { id: string; name: string; status: PlayerStatus; loan: number; loan_defaulted: number; bankroll: number }[];
-    return rows.map((r) => ({ id: r.id, name: r.name, status: r.status, bankroll: r.bankroll, loan: r.loan, defaulted: !!r.loan_defaulted }));
+      .all(code) as { id: string; name: string; status: PlayerStatus; loan: number; loan_defaulted: number; bankroll: number; team: Team | null }[];
+    return rows.map((r) => ({ id: r.id, name: r.name, status: r.status, bankroll: r.bankroll, loan: r.loan, defaulted: !!r.loan_defaulted, team: r.team }));
   }
 
   /** Sum of every ledger delta equals the wallet (audit helper used by tests). */

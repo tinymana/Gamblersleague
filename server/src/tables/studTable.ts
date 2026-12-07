@@ -179,15 +179,19 @@ export class StudTable extends SeatedBase implements GameTable {
 
   private settle(): void {
     const payouts = new Map<string, number>();
+    const details = new Map<string, unknown>();
     for (const [pid, hand] of this.hands) {
       const bet = this.bets.get(pid)!;
-      const r = settleStud(this.rules, { ante: bet.ante, side: bet.side }, this.played.get(pid) ?? false, hand, this.dealer);
+      const played = this.played.get(pid) ?? false;
+      const r = settleStud(this.rules, { ante: bet.ante, side: bet.side }, played, hand, this.dealer);
       this.results.set(pid, r);
       payouts.set(bet.wagerId, r.payout);
+      const hv = this.rules.evaluate(hand);
+      details.set(bet.wagerId, { g: this.rules.game, outcome: r.outcome, hand: hv.name, cat: hv.cat, played, side: bet.side, sideWin: bet.side > 0 && r.lines.some((l) => l.startsWith('Pair Plus') && !l.includes('loses')) });
       const net = r.payout - r.staked;
       this.club.toastPlayer(pid, net > 0 ? `You won ${fmt(net)} chips.` : net < 0 ? `You lost ${fmt(-net)} chips.` : 'Push. Your bets come back.', net > 0 ? 'win' : net < 0 ? 'loss' : 'info');
     }
-    const ev = this.club.ledger.settleRound(this.roundId!, payouts, { table: this.def.id, dealer: this.dealer });
+    const ev = this.club.ledger.settleRound(this.roundId!, payouts, { table: this.def.id, dealer: this.dealer }, details);
     const dv = this.rules.evaluate(this.dealer);
     this.phase = 'done';
     this.message = `Dealer has ${dv.name}${this.rules.dealerQualifies(dv) ? '' : ' — doesn’t qualify'}.`;

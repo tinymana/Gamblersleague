@@ -243,3 +243,40 @@ describe('monthly seasons', () => {
     expect(ledger.clubsDueForRollover('2027-01')).toEqual([club.code]);
   });
 });
+
+describe('Red vs Blue and player stats', () => {
+  it('locks a team and credits net table results to it, club and league-wide', async () => {
+    const { ledger, club, a, b } = setup();
+    expect(ledger.setTeam(a.id, 'red')).toBe(true);
+    expect(ledger.setTeam(a.id, 'blue')).toBe(false); // locked
+    ledger.setTeam(b.id, 'blue');
+    const r = ledger.openRound(club.code, 'rl-1', 'roulette');
+    const wa = ledger.placeWager(a.id, r, 100, {});
+    const wb = ledger.placeWager(b.id, r, 100, {});
+    if (!wa.ok || !wb.ok) throw new Error();
+    ledger.settleRound(r, new Map([[wa.wagerId, 3600], [wb.wagerId, 0]]), null, new Map([[wa.wagerId, { g: 'roulette', kind: 'straight', numbers: [17], result: 17, hit: true }]]));
+    const board = ledger.teamBoard(club.code);
+    expect(board.club).toEqual({ red: 3500, blue: -100 });
+    expect(board.season).toEqual({ red: 3500, blue: -100 });
+    expect(board.league.red).toBeGreaterThanOrEqual(3500);
+    expect(board.members.map((m) => [m.name, m.net])).toEqual([['Ace', 3500], ['Bee', -100]]);
+    // loans and season resets never count for a team
+    ledger.rolloverSeason(club.code, '2099-01');
+    expect(ledger.teamBoard(club.code).club).toEqual({ red: 3500, blue: -100 });
+    expect(ledger.teamBoard(club.code).season).toEqual({ red: 0, blue: 0 });
+  });
+
+  it('builds a per-game profile from settled wagers', async () => {
+    const { buildProfile } = await import('../src/stats.js');
+    const { ledger, club, a } = setup();
+    const r = ledger.openRound(club.code, 'bj-1', 'blackjack');
+    const w = ledger.placeWager(a.id, r, 20, {});
+    if (!w.ok) throw new Error();
+    ledger.settleRound(r, new Map([[w.wagerId, 50]]), null, new Map([[w.wagerId, { g: 'blackjack', split: false, dealer: 19, hands: [{ outcome: 'blackjack', total: 21, doubled: false, blackjack: true }] }]]));
+    const p = buildProfile(ledger, a.id, 'season')!;
+    expect(p.overall).toMatchObject({ rounds: 1, wagered: 20, net: 30, winRate: 100, biggestWin: 30, favorite: 'Blackjack' });
+    const bj = p.games.find((g) => g.game === 'blackjack')!;
+    expect(bj).toMatchObject({ rounds: 1, wins: 1, roi: 150 });
+    expect(bj.extra.find((x) => x.label === 'Blackjacks')!.value).toBe('1');
+  });
+});

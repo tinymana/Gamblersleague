@@ -156,14 +156,16 @@ export class BaccaratTable implements GameTable {
     this.road = [coup.winner, ...this.road].slice(0, 30);
     if (this.roundId) {
       const payouts = new Map<string, number>();
+      const details = new Map<string, unknown>();
       const per = new Map<string, number>();
       for (const [k, b] of this.bets) {
         const [pid, spot] = k.split(':') as [string, BacSpot];
         b.payout = bacPayout(spot, b.amount, coup);
         payouts.set(b.wagerId, b.payout);
+        details.set(b.wagerId, { g: 'baccarat', spot, winner: coup.winner, natural: coup.natural, p: coup.playerTotal, b: coup.bankerTotal });
         per.set(pid, (per.get(pid) ?? 0) + b.payout - b.amount);
       }
-      const ev = this.club.ledger.settleRound(this.roundId, payouts, { table: this.def.id, coup });
+      const ev = this.club.ledger.settleRound(this.roundId, payouts, { table: this.def.id, coup }, details);
       const label = coup.winner === 'tie' ? 'Tie' : `${coup.winner === 'player' ? 'Player' : 'Banker'} wins`;
       for (const [pid, net] of per) {
         this.club.toastPlayer(pid, `${label} ${coup.playerTotal}–${coup.bankerTotal}. ${net > 0 ? `You won ${fmt(net)}` : net < 0 ? `You lost ${fmt(-net)}` : 'You broke even'}.`, net > 0 ? 'win' : net < 0 ? 'loss' : 'info');

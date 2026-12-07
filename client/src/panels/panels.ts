@@ -12,7 +12,12 @@ import { RouletteWheel } from './wheel';
 import { timeLeft } from '../../../shared/src/season.js';
 import { baccaratScreen, houseUi, paiGowScreen, studScreen, type HouseCtx } from './house';
 
-type View = { kind: 'inspect' | 'bj' | 'rl' | 'game'; tableId: string } | { kind: 'leaderboard' } | { kind: 'menu' };
+type View =
+  | { kind: 'inspect' | 'bj' | 'rl' | 'game'; tableId: string }
+  | { kind: 'leaderboard'; tab: 'season' | 'teams' }
+  | { kind: 'profile'; playerId: string; scope: 'season' | 'all' }
+  | { kind: 'team' }
+  | { kind: 'menu' };
 
 const SEATED_GAMES = new Set(['blackjack', 'caribbean', 'three-card', 'pai-gow']);
 
@@ -38,7 +43,7 @@ export class Panels implements HouseCtx {
   private raf = 0;
 
   constructor(readonly net: Net) {
-    for (const k of ['bj', 'rl', 'game', 'you', 'tables', 'leaderboard', 'players', 'club'] as const) store.on(k, () => this.render());
+    for (const k of ['bj', 'rl', 'game', 'you', 'tables', 'leaderboard', 'players', 'club', 'teams', 'profile'] as const) store.on(k, () => this.render());
     window.addEventListener('keydown', (e) => this.onKey(e));
   }
 
@@ -55,8 +60,18 @@ export class Panels implements HouseCtx {
     this.show({ kind: 'inspect', tableId: id });
   }
 
-  openLeaderboard(): void {
-    this.show({ kind: 'leaderboard' });
+  openLeaderboard(tab: 'season' | 'teams' = 'season'): void {
+    this.show({ kind: 'leaderboard', tab });
+  }
+
+  openProfile(playerId: string, scope: 'season' | 'all' = 'season'): void {
+    store.profile = null;
+    this.net.send({ t: 'profile', playerId, scope });
+    this.show({ kind: 'profile', playerId, scope });
+  }
+
+  openTeamPick(): void {
+    this.show({ kind: 'team' });
   }
 
   openMenu(): void {
@@ -139,7 +154,9 @@ export class Panels implements HouseCtx {
         if (st.kind === 'baccarat') return baccaratScreen(this, def, st);
         return paiGowScreen(this, def, st);
       }
-      case 'leaderboard': return this.leaderboard();
+      case 'leaderboard': return v.tab === 'teams' ? this.teamsBoard() : this.leaderboard();
+      case 'profile': return this.profile(v.playerId, v.scope);
+      case 'team': return this.teamPick();
       case 'menu': return this.menu();
     }
   }
@@ -480,18 +497,104 @@ export class Panels implements HouseCtx {
     const club = store.club!;
     const rows = store.leaderboard.map((r, i) => h('tr', { class: r.id === me ? 'me' : '' },
       h('td.pos', null, i + 1),
-      h('td', null, r.name, r.online ? ' ●' : '', r.status === 'spectator' ? h('span.meta', null, ' · out') : null,
+      h('td', null, h('button.name-link', { type: 'button', onclick: () => this.openProfile(r.id), 'aria-label': `${r.name}: open player card` }, r.team ? h('i.team-dot', { class: r.team }) : null, r.name), r.online ? ' ●' : '', r.status === 'spectator' ? h('span.meta', null, ' · out') : null,
         r.defaulted && r.loan ? h('span.debt', null, ` · defaulted on ${fmt(r.loan)}`) : r.loan ? h('span.debt', null, ` · owes ${fmt(r.loan)}`) : null),
       h('td', null, rankFor(r.bankroll).rank.name),
       h('td.num', null, fmt(r.bankroll)),
     ));
     return this.sheet('Leaderboard', `${club.name} · Season ${club.season} · ${club.seasonLabel} · ends in ${timeLeft(club.endsAt)}`, [
+      this.lbTabs('season'),
       h('p.meta', { style: { margin: '0 0 10px' } }, `Each season is one calendar month. Whoever has the highest net worth when ${club.seasonLabel} ends is the champion, then everyone starts again at ${fmt(LEAGUE.startingBankroll)}.`),
       club.winner ? h('div.box', { style: { borderColor: 'var(--gold)', marginBottom: '12px' } }, `💰 ${club.winner.name} hit ${fmt(club.goal)} first this season (${new Date(club.winner.at).toLocaleString()}).`) : h('div'),
       h('table.lb', null, h('thead', null, h('tr', null, h('th', null, '#'), h('th', null, 'Player'), h('th', null, 'Rank'), h('th', { style: { textAlign: 'right' } }, 'Net worth'))), h('tbody', null, ...rows)),
-      h('p.meta', null, `Net worth = wallet + chips in play − any loan owed. Loans still owed at month end count as defaulted. ● = online now.`),
+      h('p.meta', null, `Net worth = wallet + chips in play − any loan owed. Loans still owed at month end count as defaulted. ● = online now. Tap a name for their player card.`),
       club.champions.length ? h('div.box', { style: { marginTop: '12px' } }, h('h3', null, 'Past champions'),
         h('ul', null, ...club.champions.map((c) => h('li', null, h('b', null, c.name), ` — Season ${c.season}, ${c.label} · ${fmt(c.net)}`)))) : h('div'),
+    ], { narrow: true });
+  }
+
+  private lbTabs(active: 'season' | 'teams'): HTMLElement {
+    return h('div.tabs', { role: 'tablist', 'aria-label': 'Leaderboards', style: { marginBottom: '12px' } },
+      h('button', { type: 'button', role: 'tab', 'aria-selected': String(active === 'season'), onclick: () => this.openLeaderboard('season') }, 'This season'),
+      h('button', { type: 'button', role: 'tab', 'aria-selected': String(active === 'teams'), onclick: () => this.openLeaderboard('teams') }, 'Red vs Blue'));
+  }
+
+  /** All-time Red vs Blue: net table results by team. */
+  private teamsBoard(): HTMLElement {
+    const b = store.teams;
+    const club = store.club!;
+    const split = (t: { red: number; blue: number }, title: string, sub: string) => {
+      const lead = t.red === t.blue ? null : t.red > t.blue ? 'red' : 'blue';
+      const mag = Math.abs(t.red) + Math.abs(t.blue) || 1;
+      const redW = Math.max(6, Math.min(94, 50 + ((t.red - t.blue) / mag) * 50));
+      return h('div.box.team-split', null,
+        h('h3', null, title, h('span.meta', null, ` · ${sub}`)),
+        h('div.tug', { role: 'img', 'aria-label': `Red ${fmt(t.red)}, Blue ${fmt(t.blue)}` }, h('div.red', { style: { width: `${redW}%` } }), h('div.blue', { style: { width: `${100 - redW}%` } })),
+        h('div.team-nums', null,
+          h('div.red', null, h('b', null, 'TEAM RED'), h('span', null, `${t.red >= 0 ? '+' : '−'}${fmt(Math.abs(t.red))}`)),
+          h('div.lead', null, lead ? `${lead === 'red' ? 'Red' : 'Blue'} leads by ${fmt(Math.abs(t.red - t.blue))}` : 'Dead even'),
+          h('div.blue', null, h('b', null, 'TEAM BLUE'), h('span', null, `${t.blue >= 0 ? '+' : '−'}${fmt(Math.abs(t.blue))}`))));
+    };
+    const member = (team: 'red' | 'blue') => {
+      const list = (b?.members ?? []).filter((m) => m.team === team);
+      return h('div.box', null, h('h3', null, h('i.team-dot', { class: team }), team === 'red' ? 'Team Red' : 'Team Blue', h('span.meta', null, ` · ${list.length} player${list.length === 1 ? '' : 's'}`)),
+        list.length ? h('ul.member-list', null, ...list.map((m) => h('li', null, h('button.name-link', { type: 'button', onclick: () => this.openProfile(m.id, 'all') }, m.name), h('b', { class: m.net > 0 ? 'win-text' : m.net < 0 ? 'loss-text' : '' }, `${m.net >= 0 ? '+' : '−'}${fmt(Math.abs(m.net))}`)))) : h('p.meta', null, 'No one yet.'));
+    };
+    return this.sheet('Red vs Blue', `All-time team earnings · ${club.name}`, [
+      this.lbTabs('teams'),
+      h('p.meta', { style: { margin: '0 0 10px' } }, 'Every chip won or lost at the tables counts for your side, across every season. Loans and monthly resets don’t count.'),
+      b ? split(b.club, 'All-time', club.name) : h('p', null, 'Loading…'),
+      b ? split(b.season, `Season ${club.season}`, club.seasonLabel) : h('div'),
+      b ? split(b.league, 'League-wide', 'every club, all-time') : h('div'),
+      h('div.cols', { style: { marginTop: '12px' } }, member('red'), member('blue')),
+    ], { narrow: true });
+  }
+
+  private teamPick(): HTMLElement {
+    const pick = (t: 'red' | 'blue') => { this.net.send({ t: 'team', team: t }); this.close(); };
+    return this.sheet('Pick your side', 'Red vs Blue · all-time', [
+      h('p', { style: { marginTop: 0 } }, 'Every player is on Team Red or Team Blue. Every chip you win (or lose) at the tables counts for your side on the all-time Red vs Blue board, season after season. You can’t switch later.'),
+      h('div.team-pick.big', null,
+        h('button.team-btn.red', { type: 'button', 'data-autofocus': true, onclick: () => pick('red') }, 'Join Team Red'),
+        h('button.team-btn.blue', { type: 'button', onclick: () => pick('blue') }, 'Join Team Blue')),
+    ], { narrow: true });
+  }
+
+  /** Player card with per-game analytics. */
+  private profile(playerId: string, scope: 'season' | 'all'): HTMLElement {
+    const p = store.profile && store.profile.id === playerId && store.profile.scope === scope ? store.profile : null;
+    const name = p?.name ?? store.players.find((x) => x.id === playerId)?.name ?? 'Player';
+    const tabs = h('div.tabs', { role: 'tablist', 'aria-label': 'Stats range', style: { marginBottom: '12px' } },
+      h('button', { type: 'button', role: 'tab', 'aria-selected': String(scope === 'season'), onclick: () => this.openProfile(playerId, 'season') }, 'This season'),
+      h('button', { type: 'button', role: 'tab', 'aria-selected': String(scope === 'all'), onclick: () => this.openProfile(playerId, 'all') }, 'All-time'));
+    if (!p) return this.sheet(name, 'Player card', [tabs, h('p.meta', null, 'Pulling the numbers…')], { narrow: true });
+    const signed = (n: number) => h('b', { class: n > 0 ? 'win-text' : n < 0 ? 'loss-text' : '' }, `${n > 0 ? '+' : n < 0 ? '−' : ''}${fmt(Math.abs(n))}`);
+    const tile = (label: string, value: string | HTMLElement) => h('div.stat-tile', null, h('span', null, label), typeof value === 'string' ? h('b', null, value) : value);
+    const o = p.overall;
+    const header = h('div.profile-head', null,
+      h('i.avatar-dot', { style: { background: hex(p.color) } }),
+      h('div', null,
+        h('div.profile-name', null, p.name, p.team ? h('span.team-chip', { class: p.team }, `TEAM ${p.team.toUpperCase()}`) : null),
+        h('div.meta', null, `${rankFor(p.netWorth).rank.name} · net worth ${fmt(p.netWorth)}${p.loan ? ` (owes ${fmt(p.loan)})` : ''} · ${p.championships ? `${p.championships}× champion · ` : ''}${p.seasonsPlayed} season${p.seasonsPlayed === 1 ? '' : 's'} played${p.status === 'spectator' ? ' · out this season' : ''}`)));
+    const tiles = h('div.stat-grid', null,
+      tile('Rounds', fmt(o.rounds)), tile('Wagered', fmt(o.wagered)), tile('Net', signed(o.net)), tile('Return', `${o.roi > 0 ? '+' : ''}${o.roi}%`),
+      tile('Win rate', `${o.winRate}%`), tile('Biggest win', fmt(o.biggestWin)), tile('Biggest loss', o.biggestLoss ? `−${fmt(-o.biggestLoss)}` : '0'), tile('Favourite', o.favorite ?? '—'));
+    const games = p.games.map((g) => {
+      const total = g.wins + g.pushes + g.losses || 1;
+      return h('section.box.game-stats', null,
+        h('div.game-stats-head', null, h('h3', null, g.label), h('span', null, signed(g.net), h('span.meta', null, ` · ${fmt(g.rounds)} round${g.rounds === 1 ? '' : 's'}`))),
+        h('div.wpl', { role: 'img', 'aria-label': `${g.wins} wins, ${g.pushes} pushes, ${g.losses} losses` },
+          h('div.w', { style: { width: `${(g.wins / total) * 100}%` } }), h('div.p', { style: { width: `${(g.pushes / total) * 100}%` } }), h('div.l', { style: { width: `${(g.losses / total) * 100}%` } })),
+        h('dl.facts.game-facts', null,
+          ...[['Won / push / lost', `${g.wins} / ${g.pushes} / ${g.losses}`], ['Wagered', fmt(g.wagered)], ['Average bet', fmt(g.avgBet)], ['Return', `${g.roi > 0 ? '+' : ''}${g.roi}%`],
+            ['Biggest win', fmt(g.biggestWin)], ['Biggest loss', g.biggestLoss ? `−${fmt(-g.biggestLoss)}` : '0'], ...g.extra.map((x) => [x.label, x.value])].flatMap(([k, v]) => [h('dt', null, k), h('dd', null, v)])));
+    });
+    const recent = p.recent.length ? h('div.box', null, h('h3', null, 'Recent rounds'), h('ul.member-list', null, ...p.recent.map((r) => h('li', null, h('span', null, r.game), signed(r.net))))) : h('div');
+    return this.sheet(p.name, scope === 'season' ? `Player card · Season ${p.season}` : 'Player card · all-time', [
+      tabs, header, tiles,
+      p.team ? h('p.meta', null, `All-time contribution to Team ${p.team === 'red' ? 'Red' : 'Blue'}: `, signed(p.teamContribution)) : h('div'),
+      ...(games.length ? games : [h('p.meta', null, scope === 'season' ? 'No hands this season yet.' : 'No hands yet.')]),
+      recent,
     ], { narrow: true });
   }
 
@@ -532,6 +635,9 @@ export class Panels implements HouseCtx {
           h('button.btn.small', { type: 'button', onclick: () => (keyBox.textContent = token) }, 'Show key'),
           h('button.btn.small', { type: 'button', onclick: () => copy(token, 'Player key') }, 'Copy key'),
           h('button.btn.small.ghost', { type: 'button', onclick: () => { if (confirm('Sign out on this device? You’ll need your player key to come back as yourself.')) { saveToken(this.net.url, null); location.href = location.pathname; } } }, 'Sign out'))),
+      h('div.actions-row', { style: { marginTop: '12px' } },
+        h('button.btn.blue', { type: 'button', onclick: () => this.openProfile(you.id) }, 'My stats'),
+        h('button.btn', { type: 'button', onclick: () => this.openLeaderboard('teams') }, 'Red vs Blue')),
       this.loanBox(),
       h('div.box', { style: { marginTop: '12px' } }, h('h3', null, 'Table finish'), felt, h('p.meta', null, `Table default uses each room’s own finish. High Roller finishes unlock at the room limits — Champagne Gold at ${fmt(finishUnlock('gold'))}, Black Marble at ${fmt(finishUnlock('marble'))} — and lock again if your bankroll drops below. Your choice applies to every table on this device.`)),
       h('div.box', { style: { marginTop: '12px' } }, h('h3', null, 'How the season works'), h('ul', null,

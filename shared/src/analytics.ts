@@ -1,0 +1,53 @@
+/** Player analytics: per-wager details recorded at settlement, and the profile the client shows. */
+
+export type WagerDetail =
+  | { g: 'blackjack'; hands: { outcome: string; total: number; doubled: boolean; blackjack: boolean }[]; split: boolean; dealer: number }
+  | { g: 'roulette'; kind: string; numbers: number[]; result: number; hit: boolean }
+  | { g: 'caribbean' | 'three-card'; outcome: string; hand: string; cat: number; played: boolean; side: number; sideWin: boolean }
+  | { g: 'baccarat'; spot: string; winner: string; natural: boolean; p: number; b: number }
+  | { g: 'pai-gow'; outcome: string; high: string; highCat: number; low: string; houseWay: boolean };
+
+export interface StatLine {
+  label: string;
+  value: string;
+}
+
+export interface GameStats {
+  game: string;
+  label: string;
+  rounds: number;
+  wagered: number;
+  net: number;
+  wins: number;
+  losses: number;
+  pushes: number;
+  biggestWin: number;
+  biggestLoss: number;
+  avgBet: number;
+  /** Net as a percentage of chips wagered. */
+  roi: number;
+  extra: StatLine[];
+}
+
+export interface PlayerProfile {
+  id: string;
+  name: string;
+  color: number;
+  team: 'red' | 'blue' | null;
+  status: string;
+  netWorth: number;
+  chips: number;
+  loan: number;
+  scope: 'season' | 'all';
+  season: number;
+  seasonsPlayed: number;
+  championships: number;
+  teamContribution: number;
+  overall: { rounds: number; wagered: number; net: number; roi: number; winRate: number; biggestWin: number; biggestLoss: number; favorite: string | null };
+  games: GameStats[];
+  recent: { game: string; net: number; at: number }[];
+}
+
+export const GAME_LABEL: Record<string, string> = {
+  blackjack: 'Blackjack', roulette: 'Roulette', caribbean: 'Caribbean Stud', 'three-card': 'Three Card Poker', baccarat: 'Punto Banco', 'pai-gow': 'Pai Gow Poker',
+};

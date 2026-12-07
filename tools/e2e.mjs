@@ -25,7 +25,7 @@ const shot = (page, name) => page.screenshot({ path: `${out}/${name}.png` });
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const check = (cond, msg) => { console.log(`${cond ? 'PASS' : 'FAIL'} ${msg}`); if (!cond) process.exitCode = 1; };
 
-async function join(page, name, { create, code }) {
+async function join(page, name, { create, code, team = 'red' }) {
   await page.goto(URL);
   await page.waitForSelector('.press-start');
   await page.keyboard.press('Enter');
@@ -37,6 +37,7 @@ async function join(page, name, { create, code }) {
   } else {
     await page.fill('#code', code);
   }
+  await page.click(`.team-btn.${team}`);
   await page.click('form button[type=submit]');
   await page.waitForSelector('#floor canvas', { timeout: 15000 });
   await wait(1200);
@@ -57,7 +58,7 @@ check(/S1 ends in \d+[dhm]/.test(hudSeason), `HUD shows the monthly season count
 // ---- session B: join --------------------------------------------------------------------------
 const ctxB = await browser.newContext({ viewport: { width: 1280, height: 800 } });
 const B = await ctxB.newPage(); watch(B, 'B');
-await join(B, 'Bob', { code });
+await join(B, 'Bob', { code, team: 'blue' });
 await wait(800);
 const seenByA = await A.evaluate(() => window.__gl.store.players.filter((p) => p.online).map((p) => p.name));
 check(seenByA.includes('Bob'), `Alice sees Bob on the floor (${seenByA})`);
@@ -220,12 +221,31 @@ await A.evaluate(() => window.__gl.panels.close());
 const audit = await you(A);
 check(audit.inPlay === 0 && audit.wallet + audit.inPlay - audit.loan === audit.bankroll, `Alice's books balance after the card pit: wallet ${audit.wallet}, net worth ${audit.bankroll}`);
 
+// ---- Red vs Blue and the player card ---------------------------------------------------------
+check((await you(A)).team === 'red' && (await you(B)).team === 'blue', 'Alice joined Team Red, Bob Team Blue');
+await A.click('button[aria-label="Leaderboard"]'); await A.waitForSelector('.lb');
+await A.click('.tabs button:has-text("Red vs Blue")'); await A.waitForSelector('.tug'); await wait(300);
+const board = await A.evaluate(() => window.__gl.store.teams);
+const aliceNet = board.members.find((m) => m.name === 'Alice')?.net;
+check(board.club.red === aliceNet && board.club.blue === board.members.filter((m) => m.team === 'blue').reduce((x, m) => x + m.net, 0), `Red vs Blue all-time: Red ${board.club.red}, Blue ${board.club.blue}`);
+await shot(A, '28-red-vs-blue');
+await A.click('.tabs button:has-text("This season")'); await A.waitForSelector('.lb');
+await A.click('.lb .name-link:has-text("Alice")');
+await A.waitForSelector('.stat-grid'); await wait(300);
+const prof = await A.evaluate(() => window.__gl.store.profile);
+const gamesPlayed = prof.games.map((g) => g.label);
+check(['Blackjack', 'Roulette', 'Three Card Poker', 'Caribbean Stud', 'Punto Banco', 'Pai Gow Poker'].every((g) => gamesPlayed.includes(g)), `player card covers every game played (${gamesPlayed.join(', ')})`);
+check(prof.overall.net === prof.games.reduce((x, g) => x + g.net, 0) && prof.overall.net === (await you(A)).bankroll - 1000, `player card net (${prof.overall.net}) matches the bankroll change`);
+await shot(A, '29-player-card');
+await A.evaluate(() => document.querySelectorAll('.game-stats')[0]?.scrollIntoView()); await wait(200); await shot(A, '30-player-card-games');
+await A.keyboard.press('Escape');
+
 // ---- mobile ----------------------------------------------------------------------------------
 const ctxM = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
 const M = await ctxM.newPage(); watch(M, 'M');
 await M.goto(URL); await M.waitForSelector('.press-start'); await wait(500); await shot(M, '10-mobile-title');
 await M.tap('.press-start'); await M.waitForSelector('.join-card form'); await shot(M, '11-mobile-join');
-await M.fill('#name', 'Cara'); await M.fill('#code', code); await M.tap('form button[type=submit]');
+await M.fill('#name', 'Cara'); await M.fill('#code', code); await M.tap('.team-btn.red'); await M.tap('form button[type=submit]');
 await M.waitForSelector('#floor canvas', { timeout: 15000 }); await wait(1500); await shot(M, '12-mobile-floor');
 await M.evaluate(() => window.__gl.panels.openTable('bj-1'));
 await M.tap('.sheet button:has-text("Sit down")'); await M.waitForSelector('.bj-stage');
@@ -266,7 +286,9 @@ await M.tap('.sheet .actions-top button:has-text("Sit down")'); await M.waitForS
 await M.tap('.chip-btn[aria-label="10 chip"]'); await M.tap('.controls button:has-text("Deal")'); await M.waitForSelector('.pg-card'); await wait(400);
 await shot(M, '26-mobile-paigow');
 await M.evaluate(() => document.querySelector('.pg-rows').scrollIntoView()); await wait(200); await shot(M, '27-mobile-paigow-hand');
-await M.evaluate(() => { window.__gl.panels.close(); });
+await M.evaluate(() => { window.__gl.panels.close(); window.__gl.panels.openProfile(window.__gl.store.you.id); });
+await M.waitForSelector('.stat-grid'); await wait(400); await shot(M, '31-mobile-player-card');
+await M.evaluate(() => window.__gl.panels.close());
 
 console.log(errors.length ? `ERRORS:\n${errors.join('\n')}` : 'no page errors');
 await browser.close();

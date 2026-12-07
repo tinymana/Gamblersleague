@@ -418,3 +418,54 @@ details summary { cursor: pointer; color: var(--muted); font-size: 13px; margin-
 .house-stage .hot:not(:disabled):hover { background: rgba(255,255,255,.14); }
 .house-stage .hot:disabled { cursor: default; }
 .house-stage .hot.hit { box-shadow: 0 0 0 3px var(--gold), 0 0 26px var(--gold); background: rgba(255,201,77,.2); }
+
+/* ---------- Red vs Blue ---------- */
+.team-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.team-pick.big .team-btn { min-height: 72px; font-size: 18px; }
+.team-btn { min-height: 48px; border-radius: 12px; border: 2px solid var(--line); background: #0b0c10; font-family: var(--display); font-style: italic; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.team-btn.red[aria-pressed='true'], .team-pick.big .team-btn.red { background: linear-gradient(180deg, #d42a40, #7e0f22); border-color: #ff6b7c; color: #fff; }
+.team-btn.blue[aria-pressed='true'], .team-pick.big .team-btn.blue { background: linear-gradient(180deg, #2f8cff, #0b3f91); border-color: #7fb6ff; color: #fff; }
+.meta-small { font-size: 12px; color: var(--muted); }
+.team-chip { display: inline-block; margin-top: 3px; padding: 1px 8px; border-radius: 999px; font-size: 10px; font-weight: 800; letter-spacing: .1em; border: 1px solid var(--line); background: #0b0c10; color: var(--muted); }
+.team-chip.red { background: #7e0f22; border-color: var(--red); color: #fff; }
+.team-chip.blue { background: #0b3f91; border-color: var(--blue); color: #fff; }
+.team-chip.none { border-color: var(--gold); color: var(--gold); }
+button.team-chip { cursor: pointer; }
+.profile-name .team-chip { margin: 0 0 0 8px; vertical-align: middle; }
+.team-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+.team-dot.red { background: var(--red); }
+.team-dot.blue { background: var(--blue); }
+.name-link { border: 0; background: none; padding: 0; font: inherit; color: inherit; text-decoration: underline; text-decoration-color: rgba(255,255,255,.25); text-underline-offset: 3px; cursor: pointer; }
+.tug { display: flex; height: 16px; border-radius: 8px; overflow: hidden; margin: 6px 0 8px; }
+.tug .red { background: linear-gradient(90deg, #7e0f22, var(--red)); }
+.tug .blue { background: linear-gradient(90deg, var(--blue), #0b3f91); }
+.team-nums { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; }
+.team-nums > div { display: flex; flex-direction: column; }
+.team-nums .blue { text-align: right; }
+.team-nums b { font-size: 11px; letter-spacing: .12em; }
+.team-nums .red b { color: #ff6b7c; }
+.team-nums .blue b { color: #7fb6ff; }
+.team-nums span { font-family: var(--display); font-size: 20px; }
+.team-nums .lead { font-size: 12px; color: var(--muted); text-align: center; }
+.team-split + .team-split { margin-top: 10px; }
+.member-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.member-list li { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; }
+
+/* ---------- player card ---------- */
+.profile-head { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
+.avatar-dot { width: 42px; height: 42px; border-radius: 50%; flex: none; box-shadow: 0 0 0 3px #0b0c10, 0 0 0 5px rgba(255,255,255,.25); }
+.profile-name { font-family: var(--display); font-size: 20px; }
+.stat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.stat-tile { background: rgba(255,255,255,.04); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.stat-tile span { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.stat-tile b { font-family: var(--display); font-size: 17px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.game-stats { margin-top: 10px; }
+.game-stats-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.game-stats-head h3 { margin: 0; font-size: 14px; color: var(--silver); letter-spacing: .06em; }
+.wpl { display: flex; height: 8px; border-radius: 4px; overflow: hidden; background: #20242d; margin: 8px 0 10px; }
+.wpl .w { background: var(--win); }
+.wpl .p { background: #8d96a3; }
+.wpl .l { background: var(--loss); }
+.game-facts { grid-template-columns: 1fr auto; font-size: 13.5px; }
+.game-facts dd { text-align: right; }
+@media (max-width: 760px) { .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

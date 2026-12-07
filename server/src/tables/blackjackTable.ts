@@ -225,16 +225,24 @@ export class BlackjackTable {
   private settle(): void {
     const round = this.round!;
     const payouts = new Map<string, number>();
+    const details = new Map<string, unknown>();
     const lines: string[] = [];
+    const dealerTotal = handValue(round.dealer).total;
     for (const r of round.results()) {
       const bet = this.bets.get(r.playerId);
-      if (bet) payouts.set(bet.wagerId, r.payout);
+      if (bet) {
+        payouts.set(bet.wagerId, r.payout);
+        details.set(bet.wagerId, {
+          g: 'blackjack', split: r.hands.length > 1, dealer: dealerTotal,
+          hands: r.hands.map((h) => ({ outcome: h.outcome, total: handValue(h.cards).total, doubled: h.doubled, blackjack: h.outcome === 'blackjack' })),
+        });
+      }
       const net = r.payout - r.staked;
       const name = this.club.nameOf(r.playerId);
       lines.push(net > 0 ? `${name} +${fmt(net)}` : net < 0 ? `${name} −${fmt(-net)}` : `${name} push`);
       this.club.toastPlayer(r.playerId, net > 0 ? `You won ${fmt(net)} chips.` : net < 0 ? `You lost ${fmt(-net)} chips.` : 'Push. Your bet comes back.', net > 0 ? 'win' : net < 0 ? 'loss' : 'info');
     }
-    const ev = this.club.ledger.settleRound(this.roundId!, payouts, { table: this.def.id, dealer: round.dealer, seats: round.seats });
+    const ev = this.club.ledger.settleRound(this.roundId!, payouts, { table: this.def.id, dealer: round.dealer, seats: round.seats }, details);
     this.phase = 'done';
     this.message = `Dealer ${handValue(round.dealer).total > 21 ? 'busts' : `has ${handValue(round.dealer).total}`}. ${lines.join(' · ')}`;
     this.club.afterSettlement(ev);

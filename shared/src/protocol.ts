@@ -4,6 +4,19 @@ import type { CardView } from './cards.js';
 import type { RouletteBetKind } from './roulette.js';
 import type { BacSpot } from './baccarat.js';
 import type { StudGame } from './stud.js';
+import type { PlayerProfile } from './analytics.js';
+
+export type Team = 'red' | 'blue';
+
+export interface TeamBoard {
+  /** Net table results per team, this club, all-time. */
+  club: Record<Team, number>;
+  /** This club, current season. */
+  season: Record<Team, number>;
+  /** Every club in the league, all-time (totals only). */
+  league: Record<Team, number>;
+  members: { id: string; name: string; team: Team; net: number }[];
+}
 
 export type PlayerStatus = 'active' | 'spectator';
 
@@ -24,6 +37,7 @@ export interface PlayerSelf {
   x: number;
   y: number;
   seatedAt: string | null;
+  team: Team | null;
 }
 
 export interface FloorPlayer {
@@ -35,6 +49,7 @@ export interface FloorPlayer {
   online: boolean;
   status: PlayerStatus;
   seatedAt: string | null;
+  team: Team | null;
 }
 
 export interface ClubInfo {
@@ -69,6 +84,7 @@ export interface LeaderRow {
   defaulted: boolean;
   status: PlayerStatus;
   online: boolean;
+  team: Team | null;
 }
 
 export interface BjHandView {
@@ -215,8 +231,10 @@ export type GameView = StudView | BacView | PgView;
 
 export type C2S =
   | { t: 'resume'; token: string }
-  | { t: 'create'; club: string; name: string }
-  | { t: 'join'; code: string; name: string }
+  | { t: 'create'; club: string; name: string; team?: Team }
+  | { t: 'join'; code: string; name: string; team?: Team }
+  | { t: 'team'; team: Team }
+  | { t: 'profile'; playerId: string; scope: 'season' | 'all' }
   | { t: 'move'; x: number; y: number }
   | { t: 'watch'; tableId: string | null }
   | { t: 'bj.sit'; tableId: string }
@@ -243,6 +261,8 @@ export type S2C =
   | { t: 'bj'; state: BjTableView }
   | { t: 'rl'; state: RlTableView }
   | { t: 'table'; state: GameView }
+  | { t: 'teams'; board: TeamBoard }
+  | { t: 'profile'; profile: PlayerProfile }
   | { t: 'toast'; text: string; tone: 'info' | 'win' | 'loss' | 'warn' }
   | { t: 'error'; text: string; fatal?: boolean; code?: string }
   | { t: 'pong' };

@@ -17,6 +17,8 @@ A Tiny Mana Studios game.
 | Roulette | Playable. Single zero, shared timed spins, every inside and outside bet, played on the felt art. Phones get a large touch board. |
 | House card pit | Playable: Caribbean Stud, Three Card Poker, Punto Banco (shared timed coups) and Pai Gow Poker (your own hand vs the house, joker, house way). |
 | Seasons | One calendar month each (America/Los_Angeles). The highest net worth at month end is champion; standings are recorded and everyone resets to 1,000. The first to a billion is a club-wide feat. |
+| Red vs Blue | Players pick a locked side at join. Settled wagers are tagged with the team, and net results feed an all-time board (club, season, league-wide). |
+| Player cards | Per-game analytics from per-wager details recorded at settlement (`server/src/stats.ts`), this season or all-time. |
 | House loan | First bust of a season fronts 1,000 chips; repay from the menu; still owed at month end = defaulted. A second bust = spectator until next month. Net worth (chips − loan) drives rank, rooms and the leaderboard. |
 | Other tables | Shown on the floor as **Coming soon** with their rules panels: Hold’em, Big Six, craps and keno. |
 

@@ -92,7 +92,11 @@ export class PaiGowTable extends SeatedBase implements GameTable {
     hand.lowRes = r.low;
     hand.net = r.payout - hand.ante;
     hand.phase = 'done';
-    const ev = this.club.ledger.settleRound(hand.roundId, new Map([[hand.wagerId, r.payout]]), { table: this.def.id, player: hand.cards, dealer: hand.dealer, low: split, dealerLow: hand.dealerLow });
+    const pset = settingFrom(hand.cards, split);
+    const hv = evaluateHigh(pset.high);
+    const hw = houseWay(hand.cards);
+    const detail = { g: 'pai-gow', outcome: r.outcome, high: hv.name, highCat: hv.cat, low: evaluateLow(pset.low).name, houseWay: hw[0] === split[0] && hw[1] === split[1] };
+    const ev = this.club.ledger.settleRound(hand.roundId, new Map([[hand.wagerId, r.payout]]), { table: this.def.id, player: hand.cards, dealer: hand.dealer, low: split, dealerLow: hand.dealerLow }, new Map([[hand.wagerId, detail]]));
     this.club.toastPlayer(pid, r.outcome === 'win' ? `You won both hands: +${fmt(hand.net)}.` : r.outcome === 'push' ? 'One hand each — push.' : `Dealer wins: −${fmt(hand.ante)}.`, r.outcome === 'win' ? 'win' : r.outcome === 'lose' ? 'loss' : 'info');
     this.club.afterSettlement(ev);
     this.push();

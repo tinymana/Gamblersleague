@@ -81,6 +81,13 @@ function migrate(db: DB): void {
   if (!cols.has('loan')) db.exec('ALTER TABLE players ADD COLUMN loan INTEGER NOT NULL DEFAULT 0 CHECK (loan >= 0)');
   if (!cols.has('loans_taken')) db.exec('ALTER TABLE players ADD COLUMN loans_taken INTEGER NOT NULL DEFAULT 0');
   if (!cols.has('loan_defaulted')) db.exec('ALTER TABLE players ADD COLUMN loan_defaulted INTEGER NOT NULL DEFAULT 0');
+  if (!cols.has('team')) db.exec('ALTER TABLE players ADD COLUMN team TEXT');
+  const wagerCols = new Set((db.prepare('PRAGMA table_info(wagers)').all() as { name: string }[]).map((c) => c.name));
+  if (!wagerCols.has('team')) db.exec('ALTER TABLE wagers ADD COLUMN team TEXT');
+  if (!wagerCols.has('detail')) db.exec('ALTER TABLE wagers ADD COLUMN detail TEXT');
+  const roundCols = new Set((db.prepare('PRAGMA table_info(rounds)').all() as { name: string }[]).map((c) => c.name));
+  if (!roundCols.has('season')) db.exec('ALTER TABLE rounds ADD COLUMN season INTEGER');
+  db.exec('CREATE INDEX IF NOT EXISTS wagers_settled_team ON wagers(status, team)');
   const clubCols = new Set((db.prepare('PRAGMA table_info(clubs)').all() as { name: string }[]).map((c) => c.name));
   if (!clubCols.has('season_key')) db.exec('ALTER TABLE clubs ADD COLUMN season_key TEXT');
   db.exec(`CREATE TABLE IF NOT EXISTS seasons (

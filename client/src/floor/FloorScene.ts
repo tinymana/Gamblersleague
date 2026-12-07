@@ -443,6 +443,11 @@ export class FloorScene extends Phaser.Scene {
     a.ring.clear();
     a.ring.fillStyle(0x000000, 0.5);
     a.ring.fillEllipse(0, 0, 34, 13);
+    if (p.team) {
+      // Team ring on the floor: red or blue.
+      a.ring.lineStyle(3, p.team === 'red' ? 0xff2d45 : 0x2f8cff, spectator ? 0.4 : 0.95);
+      a.ring.strokeEllipse(0, 0, 40, 17);
+    }
     if (isMe) {
       a.ring.lineStyle(3, 0xffffff, 0.9);
       a.ring.strokeEllipse(0, 0, 48, 22);
@@ -529,6 +534,7 @@ export class FloorScene extends Phaser.Scene {
     }
     a.c.setAlpha(spectator ? 0.65 : 1);
     a.label.setText(spectator ? `${p.name} · spectating` : p.name);
+    a.label.setBackgroundColor(p.team === 'red' ? 'rgba(126,15,34,0.9)' : p.team === 'blue' ? 'rgba(11,63,145,0.9)' : 'rgba(5,6,8,0.8)');
     a.label.setColor(isMe ? '#ffffff' : '#dfe4ea');
   }
 
