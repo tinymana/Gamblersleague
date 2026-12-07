@@ -3,6 +3,12 @@
 Newest first. The website's Dev Notes read the top entries of this file
 (`## version — Date · Title`, then top-level bullets).
 
+## 0.1.2 — December 6, 2026 · Floor and button polish
+
+- **Big Six Money Wheel**: rebuilt at about half the size. It stands behind its betting mat in league colours, with two gold jackpot segments.
+- **Buttons**: main buttons on the website and in the game are now electric blue with a red border.
+- **Join screen**: fixed the Club name box showing on the Join a club tab.
+
 ## 0.1.1 — December 6, 2026 · Championship felts and the High Roller collection
 
 - **Championship felts**: every table now uses the new Championship Blue, Black and Red tabletops, with neon red and blue rails and the GL mark in the felt.

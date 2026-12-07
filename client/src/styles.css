@@ -32,6 +32,7 @@ body { overflow: hidden; touch-action: manipulation; }
 button, input { font: inherit; color: inherit; }
 button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--silver); outline-offset: 2px; }
+[hidden] { display: none !important; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .silver {
@@ -51,7 +52,7 @@ button { cursor: pointer; }
 .btn:hover { border-color: #4a5160; }
 .btn:active { transform: translateY(1px); }
 .btn:disabled { opacity: .45; cursor: not-allowed; }
-.btn.primary { border-color: transparent; background: linear-gradient(90deg, var(--red-deep), var(--red) 48%, var(--blue) 52%, var(--blue-deep)); box-shadow: 0 0 22px rgba(255, 45, 69, .25), 0 0 22px rgba(47, 140, 255, .25); }
+.btn.primary { border: 2px solid var(--red); background: linear-gradient(180deg, #3d9bff, var(--blue) 45%, var(--blue-deep)); box-shadow: 0 0 18px rgba(47, 140, 255, .35), 0 0 8px rgba(255, 45, 69, .35); }
 .btn.red { background: linear-gradient(180deg, var(--red), var(--red-deep)); border-color: transparent; }
 .btn.blue { background: linear-gradient(180deg, var(--blue), var(--blue-deep)); border-color: transparent; }
 .btn.ghost { background: transparent; }

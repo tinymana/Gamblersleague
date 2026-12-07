@@ -223,22 +223,43 @@ export class FloorScene extends Phaser.Scene {
           g.lineStyle(3, SILVER, 0.6);
           g.strokeEllipse(p.sx, p.sy + 10, W * 0.9, H * 0.9);
         }
-        g.fillStyle(0x1a1d25, 1);
-        g.fillRect(p.sx - 10, p.sy - 80, 20, 90);
-        const cy = p.sy - 150, r = 90;
-        const cols = [0xff2d45, 0x2f8cff, 0xe9edf3, 0xffc94d, 0x1fd1a0, 0xb36bff];
-        for (let i = 0; i < 54; i++) {
-          g.fillStyle(cols[i % cols.length], 0.9 * dim);
-          g.slice(p.sx, cy, r, (i / 54) * Math.PI * 2, ((i + 1) / 54) * Math.PI * 2, false);
-          g.fillPath();
+        // Compact upright wheel standing behind the betting mat.
+        const back = iso(def.tile.x - 1.35, def.tile.y - 1.35);
+        const wg = this.add.graphics().setDepth(back.sy);
+        const r = 44, cy = back.sy - 96;
+        wg.fillStyle(0x000000, 0.45);
+        wg.fillEllipse(p.sx, back.sy + 2, 64, 18);
+        wg.fillStyle(0x1a1d25, 1);
+        wg.fillRoundedRect(p.sx - 7, cy, 14, back.sy - cy, 4);
+        wg.fillStyle(0x2a2f3a, 1);
+        wg.fillRoundedRect(p.sx - 22, back.sy - 10, 44, 12, 4);
+        // 24 segments in league colours: graphite with red/blue, two gold jackpots.
+        const SEG = 24;
+        for (let i = 0; i < SEG; i++) {
+          const col = i === 0 || i === 12 ? 0xc9a75a : i % 2 === 0 ? 0x14161c : i % 4 === 1 ? 0xb3132b : 0x1f5fbf;
+          wg.fillStyle(col, dim);
+          wg.slice(p.sx, cy, r, (i / SEG) * Math.PI * 2 - Math.PI / 2, ((i + 1) / SEG) * Math.PI * 2 - Math.PI / 2, false);
+          wg.fillPath();
         }
-        g.lineStyle(6, SILVER, 1);
-        g.strokeCircle(p.sx, cy, r);
-        g.fillStyle(0x07080b, 1);
-        g.fillCircle(p.sx, cy, 34);
-        this.add.text(p.sx, cy, 'GL', { fontFamily: 'Russo One', fontSize: '26px', color: '#ffffff', fontStyle: 'italic' }).setOrigin(0.5).setDepth(p.sy + 1);
-        g.fillStyle(SILVER, 1);
-        g.fillTriangle(p.sx - 10, cy - r - 18, p.sx + 10, cy - r - 18, p.sx, cy - r + 4);
+        wg.lineStyle(1, 0xc9a75a, 0.5);
+        for (let i = 0; i < SEG; i++) {
+          const a = (i / SEG) * Math.PI * 2 - Math.PI / 2;
+          wg.lineBetween(p.sx, cy, p.sx + Math.cos(a) * r, cy + Math.sin(a) * r);
+        }
+        wg.lineStyle(4, SILVER, 1);
+        wg.strokeCircle(p.sx, cy, r + 2);
+        for (let i = 0; i < 16; i++) {
+          const a = (i / 16) * Math.PI * 2;
+          wg.fillStyle(i % 2 ? 0xffc94d : 0xffffff, 0.9);
+          wg.fillCircle(p.sx + Math.cos(a) * (r + 2), cy + Math.sin(a) * (r + 2), 1.8);
+        }
+        wg.fillStyle(0x07080b, 1);
+        wg.fillCircle(p.sx, cy, 15);
+        wg.lineStyle(2, SILVER, 0.8);
+        wg.strokeCircle(p.sx, cy, 15);
+        this.add.text(p.sx, cy + 1, 'GL', { fontFamily: 'Russo One', fontSize: '13px', color: '#ffffff', fontStyle: 'italic' }).setOrigin(0.5).setDepth(back.sy + 1);
+        wg.fillStyle(SILVER, 1);
+        wg.fillTriangle(p.sx - 7, cy - r - 13, p.sx + 7, cy - r - 13, p.sx, cy - r + 3);
         break;
       }
       case 'roulette':
@@ -318,7 +339,7 @@ export class FloorScene extends Phaser.Scene {
     }
 
     // Signage banner.
-    const signY = def.game === 'big-six' ? p.sy - 300 : def.game === 'keno' ? p.sy - 170 : p.sy - 110;
+    const signY = def.game === 'big-six' ? p.sy - 250 : def.game === 'keno' ? p.sy - 170 : p.sy - 110;
     const label = def.name.toUpperCase();
     const sign = this.add.text(p.sx, signY, label, {
       fontFamily: 'Russo One', fontSize: '17px', color: '#f1f4f8', fontStyle: 'italic', backgroundColor: 'rgba(5,6,8,0.85)', padding: { x: 12, y: 6 },

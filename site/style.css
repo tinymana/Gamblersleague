@@ -17,8 +17,8 @@ a { color: inherit; }
 :focus-visible { outline: 3px solid var(--silver); outline-offset: 3px; }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 28px; border-radius: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; text-decoration: none; font-size: 15px;
-  background: linear-gradient(90deg, #9e0f22, var(--red) 48%, var(--blue) 52%, #0b3f91); box-shadow: 0 0 30px rgba(255,45,69,.25), 0 0 30px rgba(47,140,255,.25); transition: transform .15s, box-shadow .15s; }
-.btn:hover { transform: translateY(-2px); box-shadow: 0 0 40px rgba(255,45,69,.4), 0 0 40px rgba(47,140,255,.4); }
+  background: linear-gradient(180deg, #3d9bff, var(--blue) 45%, #0b4fb8); border: 2px solid var(--red); box-shadow: 0 0 22px rgba(47,140,255,.35), 0 0 10px rgba(255,45,69,.35); transition: transform .15s, box-shadow .15s; }
+.btn:hover { transform: translateY(-2px); box-shadow: 0 0 32px rgba(47,140,255,.5), 0 0 14px rgba(255,45,69,.5); }
 .btn.ghost { background: transparent; border: 1px solid var(--line); box-shadow: none; }
 .btn-sm { min-height: 40px; padding: 0 18px; font-size: 13px; }
 
