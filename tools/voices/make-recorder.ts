@@ -43,7 +43,9 @@ print ""
 print -n "Paste your ElevenLabs API key and press Enter (nothing shows while you paste): "
 read -rs KEY
 print ""
+KEY="${'$'}{KEY//[[:space:]]/}"
 [[ -z "$KEY" ]] && { print "No key entered. Run it again when you have it."; exit 1; }
+print "Key received (${'$'}{#KEY} characters)."
 
 # ---- casting: who plays which part ----------------------------------------------------------
 if [[ -f "$OUT/casting.txt" ]]; then
@@ -55,7 +57,17 @@ else
   typeset -a NAME G A USED
   for i in {1..15}; do
     code=$(curl -sS -o "$TMP/v$i.json" -w "%{http_code}" -H "xi-api-key: $KEY" "$API/voices/$IDS[$i]")
-    if [[ "$code" == "401" ]]; then print "ElevenLabs didn't accept that key. Check it and run the script again."; exit 1; fi
+    if [[ "$code" == "401" ]]; then
+      if grep -q "permission" "$TMP/v$i.json" 2>/dev/null; then
+        # The key works but isn't allowed to read voice details: cast without labels and carry on.
+        (( i == 1 )) && print "  This key isn't allowed to read voice details (ElevenLabs: $(head -c 200 "$TMP/v$i.json")). Casting by order instead."
+        NAME[$i]="$IDS[$i]"; G[$i]=""; A[$i]=1; USED[$i]=0
+        continue
+      fi
+      print "ElevenLabs didn't accept that key: $(head -c 300 "$TMP/v$i.json")"
+      print "Copy the whole key again from ElevenLabs (profile → API Keys) and run the script again."
+      exit 1
+    fi
     if [[ "$code" != "200" ]]; then
       # Not in this account's voices (e.g. it was added on another account). Still cast it, without its labels;
       # if ElevenLabs won't record with it, those lines are skipped and you'll be told which voice to add.
@@ -146,7 +158,10 @@ while IFS=$'\t' read -r slot id len enc; do
       continue
     fi
     print "ElevenLabs said $code for $slot/$id: $(head -c 300 "$TMP/clip.mp3")"
-    [[ "$code" == "401" ]] && { print "The key stopped working. Run the script again with a working key."; exit 1; }
+    if [[ "$code" == "401" ]]; then
+      print "This key can't record speech. In ElevenLabs, edit the key's permissions to allow Text to Speech (or make a new key with no restrictions), then run this again."
+      exit 1
+    fi
     if grep -q "quota" "$TMP/clip.mp3" 2>/dev/null; then print "Out of credits. What's recorded is kept; run this again once you have more."; break; fi
     fails=$(( fails + 1 )); (( fails >= 5 )) && { print "Five failures in a row, stopping. Run it again to retry."; break; }
   fi
