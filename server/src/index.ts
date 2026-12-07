@@ -71,7 +71,15 @@ const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 8 * 1024 });
 
 wss.on('connection', (ws: WebSocket, req) => {
   const origin = req.headers.origin ?? '';
-  if (ORIGINS.length && !ORIGINS.includes(origin)) {
+  // Pages served by this server (same host) are always allowed; other sites must be listed.
+  const sameHost = (() => {
+    try {
+      return new URL(origin).host === req.headers.host;
+    } catch {
+      return false;
+    }
+  })();
+  if (ORIGINS.length && !sameHost && !ORIGINS.includes(origin)) {
     ws.close(1008, 'origin not allowed');
     return;
   }

@@ -1,11 +1,12 @@
 # Render Blueprint for the multiplayer server (WebSockets + SQLite).
-# The SQLite file needs a persistent disk, which Render offers on paid instances only.
-# On the free plan the disk is wiped on every deploy, restart and spin-down, so bankrolls reset.
+# The SQLite file needs a persistent disk, which Render offers on paid compute plans only.
+# Plan 0.5c-512mb = 0.5 CPU / 512 MB (called "Starter" before Render renamed plans in Aug 2026).
+# On the free plan there is no disk: bankrolls would reset on every deploy, restart and spin-down.
 services:
   - type: web
     name: gamblers-league
     runtime: node
-    plan: starter
+    plan: 0.5c-512mb
     region: oregon
     buildCommand: npm ci && npm run build
     startCommand: npm start
