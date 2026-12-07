@@ -610,3 +610,6 @@ ul.plain { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
 .cut-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .cut-list .btn { min-height: 40px; }
 details > summary { cursor: pointer; margin-top: 10px; font-weight: 700; min-height: 32px; }
+.vol-row { display: grid; grid-template-columns: 150px 1fr; gap: 10px; align-items: center; margin-top: 10px; }
+.vol-row input[type=range] { width: 100%; min-height: 36px; accent-color: var(--gold); }
+@media (max-width: 480px) { .vol-row { grid-template-columns: 1fr; gap: 2px; } }

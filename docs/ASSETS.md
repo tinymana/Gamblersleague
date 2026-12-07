@@ -77,3 +77,48 @@ The creative director's Cutscene Art Pack has 19 scenes of layered PNGs, with a 
   - hot-streak, which needs server-side win streaks;
   - vera-intro, which waits for Vera's table.
   Both can be replayed from the menu.
+
+## Music
+
+The creative director's Suno tracks (future bass) are loudness-normalised with ffmpeg: −16 to −17 LUFS for loops, −14 to −15 for stingers and scene music. They're saved as 128 kbps MP3 in `client/public/assets/audio/music/`.
+
+| File | Track |
+|---|---|
+| title | Neon Jackpot |
+| floor | Detuned Dreams |
+| poker | Tense Filtered Chords |
+| slots | Bouncy Arcade Plucks |
+| high-limit | High Limit Room |
+| red-vs-blue | Red vs Blue |
+| champion | Championship Confetti |
+| sting-jackpot | Jackpot Fanfare |
+| sting-big-win | Massive Supersaw Drop |
+| sting-aww | Aww |
+
+`client/src/audio.ts` plays them through Web Audio gain nodes, because iOS ignores media element volume. Sound effects from ElevenLabs will go on the same stings bus.
+
+## Sound effects
+
+The creative director's ElevenLabs effects have leading silence trimmed. They're loudness-normalised (−18 to −26 LUFS by role), trimmed and faded where the take ran long, and saved as 96 kbps MP3 in `client/public/assets/audio/sfx/` as `<name>-<take>.mp3`. `audio.sfx(name)` picks a take at random.
+
+| Name | Takes | Source prompt | Plays on |
+|---|---|---|---|
+| card-deal | 4 | card deal | each card dealt |
+| card-flip | 2 | card flip | board cards, reveals, dealer's hole card |
+| card-fold | 1 | fold toss | folds |
+| card-shuffle | 1 | riffle shuffle | each new poker hand |
+| chip-single, chip-stack, chip-big-push, chip-collect | 1 each | chips | calls/bets, raises, all-ins, pots and pushes |
+| coins | 4 | coins (trimmed to 2.8 s) | wins |
+| coin-pour | 1 | hundreds of metal tokens | wins of 10× and up, jackpots |
+| slot-spin, reel-stop | 1 each | futuristic slot / reel stop | spin, each reel landing |
+| slot-win | 3 | casino jackpot win (5.5 s) | slot wins of 10× and up |
+| jackpot-alarm | 1 | casino jackpot alarm (7 s) | the League Jackpot |
+| win-chime | 3 | bright arcade chime | wins |
+| crowd | 4 | casino crowd erupting (6.5 s) | big hits on the floor, champion |
+| badge | 1 | metal badge forged (5 s) | rank-ups, unlocks, champion |
+| neon | 4 | neon tubes flickering (4 s) | Press Start, openers, unlocks |
+| rise | 3 | gentle rising synth | your turn |
+| buzz | 2 | muted low digital buzz | refused actions |
+| tap | 1 | soft glassy click (take 4 was near-silent, left out) | buttons |
+| roulette-spin, roulette-drop | 1 each | wheel spin, ball bouncing | roulette |
+| ambience-floor | — | distant busy casino, take 4, made into a seamless 28 s loop | under the music, on the effects volume |

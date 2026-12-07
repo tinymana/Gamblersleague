@@ -111,8 +111,9 @@ await B.keyboard.press('Escape');
 await B.evaluate(() => window.__gl.panels.openTable('rl-1'));
 await B.click('.sheet button:has-text("Join table")');
 await A.waitForSelector('.rl-stage'); await B.waitForSelector('.rl-stage');
-// Bets are only taken while the wheel isn't spinning: wait for an open window.
-await A.waitForFunction(() => { const r = window.__gl.store.rl.get('rl-1'); return r?.phase === 'idle' || (r?.phase === 'betting' && (r.msLeft ?? 0) > 10_000); }, null, { timeout: 60_000 });
+// Bets are only taken while the wheel isn't spinning, and seven taps take a while in the software-rendered
+// test browser: wait for a freshly opened betting window (the 20-second clock just started).
+await A.waitForFunction(() => { const r = window.__gl.store.rl.get('rl-1'); return r?.phase === 'betting' && (window.__gl.store.msLeft('rl-1', r.msLeft) ?? 0) > 16_000; }, null, { timeout: 90_000, polling: 100 });
 await A.click('.rl-stage .hot[aria-label^="Red"]'); await wait(200);
 await A.click('.rl-stage .hot[aria-label="17 black"]'); await wait(200);
 await B.click('.chip-btn[aria-label="10 chip"]');
@@ -433,6 +434,29 @@ await playVariant(M, 'midnight-1', 'Midnight Baseball on iPhone', '39-mobile-mid
   check(spinBox[1] >= 44, `mobile spin button ${spinBox.join('×')}px`);
   await A.evaluate(() => window.__gl.panels.close());
   await shot(A, '44-floor-slot-row');
+}
+
+// ---- music ------------------------------------------------------------------------------------
+{
+  const track = () => A.evaluate(() => window.__gl.audio.playing);
+  await A.evaluate(() => window.__gl.panels.close()); await wait(200);
+  const onFloor = await track();
+  await A.evaluate(() => window.__gl.panels.openTable('holdem-1')); await wait(200);
+  const atPoker = await A.evaluate(() => { window.__gl.panels.show({ kind: 'game', tableId: 'holdem-1' }); return window.__gl.audio.playing; });
+  await A.evaluate(() => window.__gl.panels.show({ kind: 'game', tableId: 'slots-blue' })); const atSlots = await track();
+  await A.evaluate(() => window.__gl.panels.show({ kind: 'bj', tableId: 'bj-2' })); const atHigh = await track();
+  await A.evaluate(() => window.__gl.panels.close()); const back = await track();
+  check(onFloor === 'floor' && atPoker === 'poker' && atSlots === 'slots' && atHigh === 'high-limit' && back === 'floor', `music follows the room: ${onFloor} → ${atPoker} → ${atSlots} → ${atHigh} → ${back}`);
+  await A.click('.hud-actions button[title="Sound"]');
+  const muted = await A.evaluate(() => window.__gl.audio.settings.muted);
+  await A.click('.hud-actions button[title="Sound"]');
+  check(muted === true && (await A.evaluate(() => window.__gl.audio.settings.muted)) === false, 'the HUD sound button mutes and unmutes');
+  const bad = await A.evaluate(async () => { const out = []; for (const f of ['title', 'floor', 'poker', 'slots', 'high-limit', 'red-vs-blue', 'champion', 'sting-jackpot', 'sting-big-win', 'sting-aww']) { const r = await fetch(`assets/audio/music/${f}.mp3`, { method: 'HEAD' }); if (!r.ok) out.push(f); } return out; });
+  check(bad.length === 0, `all ten music files are served${bad.length ? ` (missing ${bad.join(', ')})` : ''}`);
+  const sfxBad = await A.evaluate(async () => { const out = []; for (const f of ['card-deal-1', 'card-deal-2', 'card-deal-3', 'card-deal-4', 'card-flip-1', 'card-flip-2', 'card-fold-1', 'card-shuffle-1', 'chip-single-1', 'chip-stack-1', 'chip-big-push-1', 'chip-collect-1', 'roulette-spin-1', 'roulette-drop-1', 'coins-1', 'coins-2', 'coins-3', 'coins-4', 'coin-pour-1', 'slot-spin-1', 'reel-stop-1', 'slot-win-1', 'slot-win-2', 'slot-win-3', 'win-chime-1', 'win-chime-2', 'win-chime-3', 'jackpot-alarm-1', 'crowd-1', 'crowd-2', 'crowd-3', 'crowd-4', 'badge-1', 'neon-1', 'neon-2', 'neon-3', 'neon-4', 'rise-1', 'rise-2', 'rise-3', 'buzz-1', 'buzz-2', 'tap-1', 'ambience-floor']) { const r = await fetch(`assets/audio/sfx/${f}.mp3`, { method: 'HEAD' }); if (!r.ok) out.push(f); } return out; });
+  check(sfxBad.length === 0, `all 44 sound files are served${sfxBad.length ? ` (missing ${sfxBad.join(', ')})` : ''}`);
+  const played = await A.evaluate(async () => { const a = window.__gl.audio; const n = a.sfxPlayed; a.sfx('chip-stack'); a.sfx('card-flip'); for (let i = 0; i < 40 && a.sfxPlayed < n + 2; i++) await new Promise((r) => setTimeout(r, 100)); return a.sfxPlayed - n; });
+  check(played >= 2, `sound effects decode and play (${played} of 2)`);
 }
 
 // ---- cutscenes -------------------------------------------------------------------------------

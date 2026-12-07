@@ -1,6 +1,10 @@
 /** Mounts the Phaser floor, the HUD and the table panels. */
+import { tableById } from '../../../shared/src/config.js';
 import { startCutsceneTriggers } from '../cutsceneTriggers';
-import { playCutscene } from '../cutscenes';
+import { startSfxTriggers } from '../sfxTriggers';
+import { cutsceneHooks, playCutscene, type CutsceneId } from '../cutscenes';
+import { audio, type Sfx, type Sting, type Track } from '../audio';
+import type { View } from '../panels/panels';
 import Phaser from 'phaser';
 import { FloorScene } from './FloorScene';
 import { Panels } from '../panels/panels';
@@ -16,8 +20,30 @@ export function mountFloor(root: HTMLElement, net: Net) {
   root.append(floorEl);
   const panels = new Panels(net);
   startCutsceneTriggers();
+  startSfxTriggers();
+  // Music follows where you are: the floor, or the kind of table you have open.
+  const trackFor = (view: View | null): Track => {
+    if (!view || !('tableId' in view)) return 'floor';
+    const def = tableById(view.tableId);
+    if (!def) return 'floor';
+    if (def.game === 'slots') return 'slots';
+    if (def.poker) return 'poker';
+    return def.room !== 'floor' ? 'high-limit' : 'floor';
+  };
+  panels.onView = (view) => audio.setBase(trackFor(view));
+  audio.setBase('floor');
+  audio.setAmbience(true);
+  const CUT_MUSIC: Partial<Record<CutsceneId, Track>> = { champion: 'champion', 'red-vs-blue': 'red-vs-blue', 'club-opening': 'title', 'season-opener': 'title', 'pick-side-red': 'red-vs-blue', 'pick-side-blue': 'red-vs-blue' };
+  const CUT_STING: Partial<Record<CutsceneId, Sting>> = { jackpot: 'jackpot', 'house-loan': 'aww', 'debt-hit': 'aww', 'rank-up': 'big-win', 'big-hand': 'big-win', 'monster-pot': 'big-win', billionaire: 'jackpot', 'room-unlock-gold': 'big-win', 'room-unlock-marble': 'big-win' };
+  const CUT_SFX: Partial<Record<CutsceneId, Sfx[]>> = { 'rank-up': ['badge'], 'room-unlock-gold': ['badge', 'neon'], 'room-unlock-marble': ['badge', 'neon'], champion: ['badge', 'crowd'], billionaire: ['crowd', 'coin-pour'], jackpot: ['jackpot-alarm', 'crowd'], 'monster-pot': ['coin-pour'], 'big-hand': ['crowd'], 'house-loan': ['coins'], 'club-opening': ['neon'], 'season-opener': ['neon'] };
+  cutsceneHooks.start.push((id) => {
+    if (CUT_MUSIC[id]) audio.setOverride(CUT_MUSIC[id]!);
+    if (CUT_STING[id]) audio.sting(CUT_STING[id]!);
+    (CUT_SFX[id] ?? []).forEach((s, i) => audio.sfx(s, { delayMs: 150 + i * 350, volume: s === 'crowd' ? 0.7 : 1 }));
+  });
+  cutsceneHooks.end.push(() => audio.setOverride(null));
   // Test/debug handle used by tools/e2e.mjs (no game authority lives in the client).
-  const debug: Record<string, unknown> = { panels, store, net, playCutscene };
+  const debug: Record<string, unknown> = { panels, store, net, playCutscene, audio };
   (window as unknown as { __gl: unknown }).__gl = debug;
 
   const hooks = {
@@ -51,12 +77,16 @@ export function mountFloor(root: HTMLElement, net: Net) {
   const bar = h('div');
   const rankLine = h('div.rank-line');
   const lbBtn = h('button.icon-btn', { type: 'button', 'aria-label': 'Leaderboard', title: 'Leaderboard', onclick: () => panels.openLeaderboard() }, '🏆');
+  const soundBtn = h('button.icon-btn', { type: 'button', title: 'Sound', onclick: () => audio.set({ muted: !audio.settings.muted }) });
+  const paintSound = () => { soundBtn.textContent = audio.settings.muted ? '🔇' : '🔊'; soundBtn.setAttribute('aria-label', audio.settings.muted ? 'Turn sound on' : 'Mute sound'); soundBtn.setAttribute('aria-pressed', String(audio.settings.muted)); };
+  paintSound();
+  audio.on(paintSound);
   const menuBtn = h('button.icon-btn', { type: 'button', 'aria-label': 'Club and player menu', title: 'Menu', onclick: () => panels.openMenu() }, '☰');
   root.append(
     h('header.hud-top', null,
       h('div.hud-club', null, h('div.mini-emblem', { 'aria-hidden': 'true' }, 'GL'), h('div', null, clubName, clubCode, teamChip)),
       h('section.hud-bank', { 'aria-label': 'Your bankroll' }, amount, h('div.progress', { 'aria-hidden': 'true' }, bar), rankLine, loanLine, detail),
-      h('div.hud-actions', null, lbBtn, menuBtn),
+      h('div.hud-actions', null, soundBtn, lbBtn, menuBtn),
     ),
   );
   const hint = h('div.hint', null, 'Walk with WASD / arrows · click a spot to walk · click a table or press E to open it');

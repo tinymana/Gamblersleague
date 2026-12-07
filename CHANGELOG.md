@@ -3,6 +3,30 @@
 Newest first. The website's Dev Notes read the top entries of this file
 (`## version — Date · Title`, then top-level bullets).
 
+## 0.7.1 — December 7, 2026 · Music and sound
+
+- **Your future bass soundtrack is in**, loudness-matched and streamed one track at a time:
+  - Neon Jackpot on the title screen;
+  - Detuned Dreams on the casino floor;
+  - Tense Filtered Chords at the poker tables;
+  - Bouncy Arcade Plucks on Slot Row;
+  - High Limit Room at the High Limit and Rank 100 Pit tables.
+- Tracks crossfade as you move between areas.
+- **Cutscene music**: Championship Confetti for the champion; Red vs Blue for the rivalry scene and picking your side. Stings: Jackpot Fanfare, Massive Supersaw Drop (rank-ups, big hands, big slot wins) and Aww (house loan, debt hit), with the music dipping underneath.
+- **Sound effects** from your ElevenLabs set (44 files, about 2 MB, loaded the first time each is needed, with alternate takes picked at random and slight pitch variation so repeats don't sound canned):
+  - **Cards and chips**: shuffle and deal at each new hand; flips for the flop, turn, river, stud upcards and Midnight Baseball reveals; card toss on a fold; chips for calls, bets and raises, a big push for all-ins, and the pot sweep to the winner.
+  - **House games**: chips when you bet; on a win, the chime and coins, or the token pour for 10× and up; the chip sweep on a push; silence on a loss. Blackjack deals and the dealer's flip; the roulette wheel spin and the ball dropping in.
+  - **Slots**: the machine spins up, each reel thunks to a stop, then the chime and coins, the jackpot-win bells and the token pour for 10×+, or the alarm, crowd and token pour for the League Jackpot.
+  - **Around the floor**:
+    - a distant casino crowd loops under the music;
+    - the crowd erupts when anyone hits big;
+    - the badge is forged on rank-ups, room unlocks and the championship;
+    - neon flickers on at Press Start and at season openers;
+    - a soft rising tone tells you it's your turn at poker or blackjack;
+    - a low buzz plays when an action is refused;
+    - a soft click plays on every button.
+- **Sound controls**: a sound button in the top bar, plus music and effects sliders and Mute in the menu. Music pauses when you switch away from the app, and starts on your first tap, as browsers require.
+
 ## 0.7.0 — December 7, 2026 · Cutscenes
 
 - **Cutscenes** from the creative director's art pack, built from its layers with fades, slides, drops, scale-ins, parallax drift, falling chips and live text. Tap, press any key or hit Skip to close.

@@ -1,4 +1,5 @@
 /** App shell: title → join/resume → casino floor. */
+import { audio } from './audio';
 import { JUST_CREATED_KEY } from './cutsceneTriggers';
 import { avatarPicker } from './avatarPicker';
 import '@fontsource/russo-one/400.css';
@@ -32,6 +33,9 @@ function showTitle() {
     if (started) return;
     started = true;
     window.removeEventListener('keydown', onKey);
+    audio.unlock();
+    audio.setBase('title');
+    audio.sfx('neon', { volume: 0.8 });
     startSession();
   };
   const onKey = (e: KeyboardEvent) => {
@@ -66,6 +70,7 @@ function startSession() {
       if (!floorStarted) void enterFloor();
     } else if (msg.t === 'toast') {
       toast(msg.text, msg.tone);
+      if (msg.tone === 'win' && /jackpot/i.test(msg.text)) audio.sfx('crowd', { volume: 0.45 }); // someone hit the League Jackpot
     } else if (msg.t === 'error') {
       if (msg.code === 'bad-token') {
         saveToken(url, null);
@@ -76,6 +81,7 @@ function startSession() {
         toast(msg.text, 'warn');
       } else {
         document.dispatchEvent(new CustomEvent('gl-error', { detail: msg.text }));
+        audio.sfx('buzz');
         if (floorStarted) toast(msg.text, 'warn');
       }
     }

@@ -4,6 +4,7 @@
  * jackpot marquee. The reels show the real reel strips scrolling to the server's stops.
  */
 import { h, store } from '../store';
+import { audio } from '../audio';
 import { fmt } from '../../../shared/src/chips.js';
 import { PAYLINES, PAYTABLE, SCATTER_PAYS, SLOTS, STRIPS, SYMBOL_LABEL, type SlotSymbol } from '../../../shared/src/slots.js';
 import type { TableDef } from '../../../shared/src/config.js';
@@ -16,7 +17,7 @@ const sym = (s: string) => `assets/slots/symbols/${s}.webp`;
 const RUN = 15;
 const SPIN_MS = 700, STAGGER_MS = 170;
 
-const ui = { bet: 10 as number, paytable: false, animSpin: 0, animStart: 0, pending: false, pendingAt: 0 };
+const ui = { stung: 0, bet: 10 as number, paytable: false, animSpin: 0, animTable: '', animStart: 0, pending: false, pendingAt: 0 };
 
 type Box = [number, number, number, number];
 
@@ -29,13 +30,24 @@ export function slotScreen(ctx: HouseCtx, def: TableDef, st: SlotView): HTMLElem
   const last = st.last;
   const now = Date.now();
   if (last && last.spin !== ui.animSpin) {
+    // A spin that just happened here, not the one already on screen when you walked up.
+    const fresh = ui.pending || (ui.animTable === def.id && ui.animSpin !== 0);
     ui.animSpin = last.spin;
+    ui.animTable = def.id;
     ui.animStart = now;
     ui.pending = false;
+    if (fresh) {
+      for (let r = 0; r < SLOTS.reels; r++) audio.sfx('reel-stop', { delayMs: SPIN_MS + STAGGER_MS * r, volume: 0.75 });
+      const done = SPIN_MS + STAGGER_MS * 4 + 150;
+      if (last.jackpotWon) { audio.sfx('jackpot-alarm', { delayMs: done }); audio.sfx('crowd', { delayMs: done + 400 }); audio.sfx('coin-pour', { delayMs: done + 600 }); }
+      else if (last.payout >= last.bet * 10) { audio.sfx('slot-win', { delayMs: done }); audio.sfx('coin-pour', { delayMs: done + 300 }); }
+      else if (last.payout > 0) { audio.sfx('win-chime', { delayMs: done }); audio.sfx('coins', { delayMs: done + 150, volume: 0.7 }); }
+    }
   }
   if (ui.pending && now - ui.pendingAt > 4000) ui.pending = false;
   const elapsed = now - ui.animStart;
   const landed = !last || elapsed > SPIN_MS + STAGGER_MS * 4 + 120;
+  if (last && landed && !ui.pending && last.spin !== ui.stung && last.payout >= last.bet * 10 && !last.jackpotWon) { ui.stung = last.spin; audio.sting('big-win'); }
 
   const cabEl = h('div.slot-cab', { class: `cab-${st.cabinet}`, style: { backgroundImage: `url(assets/slots/cabinets/league-${st.cabinet}.webp)`, aspectRatio: `${W} / ${H}` } });
 
@@ -98,6 +110,7 @@ export function slotScreen(ctx: HouseCtx, def: TableDef, st: SlotView): HTMLElem
     if (spinning || you.wallet < ui.bet) return;
     ui.pending = true;
     ui.pendingAt = Date.now();
+    audio.sfx('slot-spin', { volume: 0.8 });
     ctx.net.send({ t: 'game', tableId: def.id, op: 'spin', amount: ui.bet });
     ctx.render();
     setTimeout(() => ctx.render(), SPIN_MS + STAGGER_MS * 4 + 200);

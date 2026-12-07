@@ -50,6 +50,9 @@ function scenes(): Promise<Map<string, Scene>> {
   return manifest;
 }
 
+/** Listeners for cutscene start and end (music uses these). */
+export const cutsceneHooks: { start: ((id: CutsceneId) => void)[]; end: ((id: CutsceneId) => void)[] } = { start: [], end: [] };
+
 const queue: { id: CutsceneId; state: CutsceneState; done: () => void }[] = [];
 let playing = false;
 
@@ -69,7 +72,14 @@ async function next(): Promise<void> {
   playing = true;
   try {
     const scene = (await scenes()).get(item.id);
-    if (scene) await show(scene, item.state);
+    if (scene) {
+      cutsceneHooks.start.forEach((f) => f(item.id));
+      try {
+        await show(scene, item.state);
+      } finally {
+        cutsceneHooks.end.forEach((f) => f(item.id));
+      }
+    }
   } catch (e) {
     console.warn('cutscene failed', item.id, e);
   }

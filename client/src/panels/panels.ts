@@ -13,12 +13,13 @@ import { timeLeft } from '../../../shared/src/season.js';
 import { avatarPicker } from '../avatarPicker';
 import { holdemScreen } from './poker';
 import { slotScreen } from './slots';
+import { audio } from '../audio';
 import { CUTSCENE_LIST, playCutscene, type CutsceneId } from '../cutscenes';
 import { CUTSCENES_OFF_KEY, cutscenesOff } from '../cutsceneTriggers';
 import { BOTS } from '../../../shared/src/pokerBot.js';
 import { baccaratScreen, houseUi, paiGowScreen, studScreen, type HouseCtx } from './house';
 
-type View =
+export type View =
   | { kind: 'inspect' | 'bj' | 'rl' | 'game'; tableId: string }
   | { kind: 'leaderboard'; tab: 'season' | 'teams' }
   | { kind: 'profile'; playerId: string; scope: 'season' | 'all' }
@@ -113,6 +114,7 @@ export class Panels implements HouseCtx {
       document.body.append(this.scrim);
     }
     if (nextTable) this.net.send({ t: 'watch', tableId: nextTable });
+    this.onView?.(this.view);
     this.render(true);
     this.tick();
   }
@@ -124,6 +126,7 @@ export class Panels implements HouseCtx {
     this.scrim.remove();
     this.scrim = null;
     this.view = null;
+    this.onView?.(null);
     this.wheel = null;
     cancelAnimationFrame(this.raf);
     (document.querySelector('#floor canvas') as HTMLElement | null)?.focus?.();
@@ -144,6 +147,8 @@ export class Panels implements HouseCtx {
   // ---- render ------------------------------------------------------------------------------
 
   private lastSig = '';
+  /** Called when the open panel changes (the music follows it). */
+  onView: ((view: View | null) => void) | null = null;
 
   /** `fromStore`: a server update. Local changes (picking a chip, a raise size) always redraw. */
   render(force = false, fromStore = false): void {
@@ -675,6 +680,7 @@ export class Panels implements HouseCtx {
       h('div.actions-row', { style: { marginTop: '12px' } },
         h('button.btn.blue', { type: 'button', onclick: () => this.openProfile(you.id) }, 'My stats'),
         h('button.btn', { type: 'button', onclick: () => this.openLeaderboard('teams') }, 'Red vs Blue')),
+      this.soundBox(),
       this.cutsceneBox(),
       h('div.box', { style: { marginTop: '12px' } }, h('h3', null, 'Your player'),
         avatarPicker({ selected: you.avatar, team: () => you.team, onPick: (a) => { this.net.send({ t: 'avatar', avatar: a }); toast('Looking sharp. Everyone on the floor sees your new look.', 'info'); } }).el),
@@ -688,6 +694,15 @@ export class Panels implements HouseCtx {
         h('li', null, 'Chips are fictional and earned only by playing. No purchases, no cash value, no cash-outs.'),
       )),
     ], { narrow: true });
+  }
+
+  private soundBox(): HTMLElement {
+    const st = audio.settings;
+    const slider = (label: string, key: 'music' | 'sfx') => h('label.vol-row', null, h('span', null, label),
+      h('input', { type: 'range', min: 0, max: 100, step: 5, value: Math.round(st[key] * 100), 'aria-label': `${label} volume`, oninput: (e: Event) => audio.set({ [key]: Number((e.target as HTMLInputElement).value) / 100 }) }));
+    return h('div.box', { style: { marginTop: '12px' } }, h('h3', null, 'Sound'),
+      h('label.check-row', null, h('input', { type: 'checkbox', checked: st.muted, onchange: (e: Event) => audio.set({ muted: (e.target as HTMLInputElement).checked }) }), h('span', null, 'Mute everything')),
+      slider('Music', 'music'), slider('Stings and effects', 'sfx'));
   }
 
   private cutsceneBox(): HTMLElement {
