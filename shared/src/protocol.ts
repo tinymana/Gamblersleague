@@ -286,6 +286,8 @@ export interface BacView {
   winner: BacSpot | null;
   /** Bead road: recent winners, newest first. */
   road: BacSpot[];
+  /** Deal button: press when you're done betting; the coup goes once everyone with a bet has. */
+  roll: { can: boolean; ready: boolean; waiting: number };
   myBets: { spot: BacSpot; amount: number; payout: number | null }[];
   myTotal: number;
   totals: Record<BacSpot, number>;

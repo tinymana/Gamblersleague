@@ -621,8 +621,9 @@ details > summary { cursor: pointer; margin-top: 10px; font-weight: 700; min-hei
 .craps-dice { left: 58%; top: 46%; }
 .dice-row { display: flex; gap: max(6px, 1.2cqw); }
 .die { width: clamp(18px, 5cqw, 72px); aspect-ratio: 1; border-radius: 18%; background: linear-gradient(160deg, #ffffff, #dfe3ea); box-shadow: 0 4px 10px rgba(0,0,0,.5), inset 0 -3px 0 rgba(0,0,0,.12);
-  display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 14%; gap: 4%; }
-.die i { border-radius: 50%; }
+  display: grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: 0; gap: 0; }
+/* Pip margins are a share of their own grid cell (a percentage padding on .die would follow the row's width). */
+.die i { border-radius: 50%; margin: 16%; }
 .die i.on { background: #c1121f; }
 .die.rolling { animation: die-tumble .32s linear infinite; }
 .die.landed { animation: die-land .35s ease-out; }
@@ -843,3 +844,26 @@ select.past-season { margin-left: auto; background: #0b0c10; color: inherit; bor
 /* Craps and sic bo: roll now */
 .roll-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .roll-btn { font-size: 18px; padding: 12px 28px; min-width: 150px; }
+
+/* ---- How to play (the ⓘ on every table) ---- */
+.howto-btn { font: 700 italic 20px/1 Georgia, 'Times New Roman', serif; color: #ffd45c; border-color: rgba(255, 212, 92, .45); }
+.howto-scrim { position: fixed; inset: 0; z-index: 60; background: rgba(4, 5, 8, .72); display: grid; place-items: center; padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom)); }
+.howto-card { width: min(640px, 100%); max-height: 100%; display: flex; flex-direction: column; background: #10131a; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+.howto-head { display: flex; align-items: center; gap: 12px; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--line); }
+.howto-head small { display: block; color: #ffd45c; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; }
+.howto-head h2 { margin: 2px 0 0; font-size: 22px; }
+.howto-body { overflow-y: auto; padding: 4px 18px 18px; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+.howto-body h3 { margin: 18px 0 6px; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; color: #9fb3d1; }
+.howto-sub { margin: 18px 0 0; font-size: 19px; color: #fff; }
+.howto-goal { font-size: 16px; line-height: 1.45; color: #f1f4f9; margin: 14px 0 0; }
+.howto-body li { line-height: 1.45; margin: 4px 0; }
+.howto-steps { padding-left: 22px; }
+.howto-fine { color: #b9c2d0; font-size: 14px; }
+.howto-games { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.howto-chart { width: 100%; border-collapse: collapse; font-size: 14px; }
+.howto-chart tr:nth-child(odd) { background: rgba(255,255,255,.04); }
+.howto-chart th, .howto-chart td { text-align: left; padding: 6px 8px; }
+.howto-chart th { color: #fff; white-space: nowrap; }
+.howto-chart td { color: #b9c2d0; }
+.howto-chart td.n { color: #ffd45c; width: 1.6em; font-weight: 700; }
+@media (max-width: 560px) { .howto-card { border-radius: 14px; } .howto-head h2 { font-size: 19px; } .howto-goal { font-size: 15px; } }

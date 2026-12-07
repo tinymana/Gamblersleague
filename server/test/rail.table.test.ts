@@ -14,6 +14,7 @@ const { CrapsTable, SicBoTable } = await import('../src/tables/diceTables.js');
 const { KenoTable, WheelTable } = await import('../src/tables/drawTables.js');
 const { BingoTable } = await import('../src/tables/bingoTable.js');
 const { RedDogTable } = await import('../src/tables/redDogTable.js');
+const { BaccaratTable } = await import('../src/tables/baccaratTable.js');
 const { rdPayout } = await import('../../shared/src/reddog.js');
 const { LEAGUE, tableById } = await import('../../shared/src/config.js');
 const { WHEEL_SEGMENTS } = await import('../../shared/src/draws.js');
@@ -35,6 +36,8 @@ const op = (tableId: string, o: Record<string, unknown>) => ({ t: 'game', tableI
 const wallet = (s: ReturnType<typeof setup>, id: string) => s.ledger.player(id)!.wallet;
 /** randomInt(6) values for a roll of d1 and d2. */
 const roll = (...d: number[]) => script.push(...d.map((x) => x - 1));
+/** Step the fake clock until a condition holds (timings vary with the cards). */
+const until = (ok: () => boolean, max = 120_000) => { for (let t = 0; t < max && !ok(); t += 50) vi.advanceTimersByTime(50); expect(ok()).toBe(true); };
 
 beforeEach(() => { vi.useFakeTimers(); script.length = 0; });
 afterEach(() => vi.useRealTimers());
@@ -122,6 +125,94 @@ describe('craps', () => {
     expect(t.view(null)).toMatchObject({ point: null, shooter: 'Bee', call: expect.stringMatching(/Seven out/) });
     expect(wallet(s, s.a.id)).toBe(990);
     expect(wallet(s, s.b.id)).toBe(1010);
+    expect(s.balanced()).toBe(true);
+  });
+});
+
+describe('craps: Don’t Come', () => {
+  const cycle = () => LEAGUE.timers.crapsBetMs + LEAGUE.timers.crapsRollMs + LEAGUE.timers.crapsResultMs + 10;
+  const dc = (t: InstanceType<typeof CrapsTable>, pid: string) => t.view(pid).myBets.filter((b) => b.spot === 'dont_come' && b.payout == null);
+
+  it('opens after the point, travels to its own number, and wins with lay odds on the seven out', () => {
+    const s = setup();
+    const t = new CrapsTable(tableById('craps-1')!, s.runtime);
+    t.join(s.a.id);
+    expect(t.handle(s.a.id, op('craps-1', { op: 'bet', spot: 'dont_come', amount: 10 }))).toMatch(/once a point is set/);
+    t.handle(s.a.id, op('craps-1', { op: 'bet', spot: 'pass', amount: 10 }));
+    roll(4, 4); vi.advanceTimersByTime(cycle()); // point 8
+    expect(t.handle(s.a.id, op('craps-1', { op: 'bet', spot: 'dont_come', amount: 10 }))).toBeNull();
+    roll(2, 2); vi.advanceTimersByTime(cycle()); // 4: Don't Come moves behind the 4
+    const [bet] = dc(t, s.a.id);
+    expect(bet).toMatchObject({ point: 4, amount: 10 });
+    expect(t.handle(s.a.id, op('craps-1', { op: 'bet', spot: `odds:${bet.id}`, amount: 40 }))).toMatch(/3×/);
+    expect(t.handle(s.a.id, op('craps-1', { op: 'bet', spot: `odds:${bet.id}`, amount: 30 }))).toBeNull(); // lay 30 to win 15
+    expect(wallet(s, s.a.id)).toBe(1000 - 10 - 10 - 30);
+    roll(3, 4); vi.advanceTimersByTime(cycle()); // seven out: pass loses, Don't Come wins 10 + lay 15
+    expect(dc(t, s.a.id)).toEqual([]);
+    expect(wallet(s, s.a.id)).toBe(1000 - 10 - 10 - 30 + 20 + 30 + 15);
+    expect(s.balanced()).toBe(true);
+  });
+
+  it('first roll: 2 or 3 wins, 12 pushes, 7 or 11 loses; its own number loses once it has travelled', () => {
+    const s = setup();
+    const t = new CrapsTable(tableById('craps-1')!, s.runtime);
+    t.join(s.a.id);
+    t.handle(s.a.id, op('craps-1', { op: 'bet', spot: 'pass', amount: 10 }));
+    roll(3, 3); vi.advanceTimersByTime(cycle()); // point 6
+    let w = wallet(s, s.a.id);
+    const step = (d1: number, d2: number, delta: number) => {
+      expect(t.handle(s.a.id, op('craps-1', { op: 'bet', spot: 'dont_come', amount: 10 }))).toBeNull();
+      roll(d1, d2); vi.advanceTimersByTime(cycle());
+      w += delta;
+      expect(wallet(s, s.a.id)).toBe(w);
+    };
+    step(1, 2, +10); // 3 wins
+    step(1, 1, +10); // 2 wins
+    step(6, 6, 0); // 12 pushes
+    step(5, 6, -10); // 11 loses
+    step(4, 5, -10); // 9: travels to the 9 (stake still out)
+    expect(dc(t, s.a.id)).toEqual([expect.objectContaining({ point: 9 })]);
+    roll(5, 4); vi.advanceTimersByTime(cycle()); // the 9 again: Don't Come on 9 loses
+    expect(dc(t, s.a.id)).toEqual([]);
+    expect(wallet(s, s.a.id)).toBe(w);
+    expect(s.balanced()).toBe(true);
+  });
+
+  it('works through the come-out with its lay odds off: a 7 wins the flat bet, its number loses it, odds come back', () => {
+    const s = setup();
+    const t = new CrapsTable(tableById('craps-1')!, s.runtime);
+    t.join(s.a.id);
+    t.handle(s.a.id, op('craps-1', { op: 'bet', spot: 'pass', amount: 10 }));
+    roll(4, 4); vi.advanceTimersByTime(cycle()); // point 8
+    t.handle(s.a.id, op('craps-1', { op: 'bet', spot: 'dont_come', amount: 10 }));
+    t.handle(s.a.id, op('craps-1', { op: 'bet', spot: 'dont_come', amount: 10 })); // adds to the same fresh bet
+    roll(4, 5); vi.advanceTimersByTime(cycle()); // to the 9 (20 chips)
+    const [b9] = dc(t, s.a.id);
+    expect(b9).toMatchObject({ point: 9, amount: 20 });
+    t.handle(s.a.id, op('craps-1', { op: 'bet', spot: `odds:${b9.id}`, amount: 30 }));
+    roll(5, 3); vi.advanceTimersByTime(cycle()); // 8: point made, table goes back to the come-out
+    expect(t.view(s.a.id).point).toBeNull();
+    const before = wallet(s, s.a.id);
+    roll(3, 4); vi.advanceTimersByTime(cycle()); // come-out 7: Don't Come wins 20, the lay odds come back untouched
+    expect(wallet(s, s.a.id)).toBe(before + 40 + 30);
+    expect(dc(t, s.a.id)).toEqual([]);
+    expect(s.balanced()).toBe(true);
+  });
+});
+
+describe('the Big Six Spin button', () => {
+  it('spins at once when the only bettor presses it', () => {
+    const s = setup();
+    const t = new WheelTable(tableById('big-six-1')!, s.runtime);
+    t.join(s.a.id);
+    expect(t.handle(s.a.id, op('big-six-1', { op: 'roll' }))).toMatch(/Place a bet/);
+    expect(t.handle(s.a.id, op('big-six-1', { op: 'bet', spot: WHEEL_SEGMENTS[0], amount: 10 }))).toBeNull();
+    expect(t.view(s.a.id).roll).toMatchObject({ can: true, ready: false });
+    expect(t.handle(s.a.id, op('big-six-1', { op: 'roll' }))).toBeNull();
+    expect(t.view(s.a.id).phase).toBe('live');
+    expect(t.handle(s.a.id, op('big-six-1', { op: 'roll' }))).toMatch(/already spinning/);
+    vi.advanceTimersByTime(LEAGUE.timers.wheelSpinMs + 10);
+    expect(t.view(s.a.id).phase).toBe('result');
     expect(s.balanced()).toBe(true);
   });
 });
@@ -244,7 +335,7 @@ describe('Red Dog', () => {
         expect(t.handle(s.a.id, op('rd-1', { op: 'raise' }))).toBeNull();
         expect(t.handle(s.a.id, op('rd-1', { op: 'raise' }))).toMatch(/already raised/);
         expect(t.view(s.a.id).myBets[0]).toMatchObject({ amount: 10, odds: 10 });
-        vi.advanceTimersByTime(T.redDogDecideMs + T.redDogCardMs * 2 + 10);
+        until(() => t.view(s.a.id).phase === 'result');
         const r = t.view(s.a.id);
         expect(r.phase).toBe('result');
         expect(r.cards).toHaveLength(3);
@@ -253,8 +344,42 @@ describe('Red Dog', () => {
         return;
       }
       expect(t.handle(s.a.id, op('rd-1', { op: 'raise' }))).toMatch(/only raise while the spread/);
-      vi.advanceTimersByTime(T.redDogCardMs * 4 + T.redDogResultMs + 10);
+      until(() => t.view(s.a.id).phase === 'betting');
     }
     throw new Error('no spread in 40 hands');
+  });
+
+  it('Deal: the hand goes as soon as everyone with an ante presses it', () => {
+    const s = setup();
+    const t = new RedDogTable(tableById('rd-1')!, s.runtime);
+    t.join(s.a.id); t.join(s.b.id);
+    t.handle(s.a.id, op('rd-1', { op: 'bet', spot: 'ante', amount: 10 }));
+    t.handle(s.b.id, op('rd-1', { op: 'bet', spot: 'ante', amount: 10 }));
+    expect(t.handle(s.a.id, op('rd-1', { op: 'roll' }))).toBeNull();
+    expect(t.view(s.a.id)).toMatchObject({ phase: 'betting', roll: { ready: true, waiting: 1 } });
+    expect(t.handle(s.b.id, op('rd-1', { op: 'roll' }))).toBeNull();
+    expect(t.view(s.a.id).phase).toBe('live');
+    expect(t.view(s.a.id).cards).toHaveLength(2);
+    expect(t.handle(s.a.id, op('rd-1', { op: 'roll' }))).toMatch(/already out/);
+  });
+});
+
+describe('Baccarat Deal button', () => {
+  it('deals once every bettor here has pressed it; the clock still deals for everyone else', () => {
+    const s = setup();
+    const t = new BaccaratTable(tableById('bac-1')!, s.runtime);
+    t.join(s.a.id); t.join(s.b.id);
+    expect(t.handle(s.a.id, op('bac-1', { op: 'roll' }))).toMatch(/Place a bet/);
+    t.handle(s.a.id, op('bac-1', { op: 'bet', spot: 'banker', amount: 10 }));
+    t.handle(s.b.id, op('bac-1', { op: 'bet', spot: 'player', amount: 10 }));
+    expect(t.handle(s.a.id, op('bac-1', { op: 'roll' }))).toBeNull();
+    expect(t.view(s.a.id)).toMatchObject({ phase: 'betting', roll: { ready: true, can: false, waiting: 1 } });
+    expect(t.handle(s.b.id, op('bac-1', { op: 'roll' }))).toBeNull();
+    expect(t.view(s.a.id).phase).toBe('dealing');
+    expect(t.handle(s.a.id, op('bac-1', { op: 'roll' }))).toMatch(/already out/);
+    until(() => t.view(s.a.id).phase === 'result');
+    expect(s.balanced()).toBe(true);
+    until(() => t.view(s.a.id).phase === 'betting');
+    expect(t.view(s.a.id).roll).toMatchObject({ ready: false, can: false });
   });
 });

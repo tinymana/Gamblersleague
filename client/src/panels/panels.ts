@@ -28,6 +28,7 @@ import { redDogScreen } from './reddog';
 /** Open-rail games: walk up and bet, no seat. */
 const RAIL_GAMES = new Set<string>(['craps', 'sic-bo', 'big-six', 'keno', 'bingo', 'red-dog']);
 import { audio } from '../audio';
+import { closeHowTo, openHowTo } from '../howto';
 import { CUTSCENE_LIST, playCutscene, type CutsceneId } from '../cutscenes';
 import { CUTSCENES_OFF_KEY, cutscenesOff } from '../cutsceneTriggers';
 import { BOTS } from '../../../shared/src/pokerBot.js';
@@ -153,6 +154,7 @@ export class Panels implements HouseCtx {
   }
 
   close(): void {
+    closeHowTo();
     closeSpinPopup();
     if (!this.scrim) return;
     const v = this.view;
@@ -252,11 +254,20 @@ export class Panels implements HouseCtx {
       h('div', null, typeof title === 'string' ? h('h2.silver', { id: 'sheet-title' }, title) : title, h('div.meta', null, meta)),
       h('div.spacer'),
       ...(opts.extra ?? []),
+      this.howToButton(),
       this.dealerBadge(),
       h('button.icon-btn', { type: 'button', 'aria-label': 'Close', onclick: () => this.close() }, '✕'),
     );
     this.body = h('div.sheet-body', null, ...content);
     return h('section.sheet', { class: opts.narrow ? 'narrow' : '', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sheet-title' }, head, this.body);
+  }
+
+  /** ⓘ How to play, on every table screen. */
+  private howToButton(): HTMLElement | null {
+    const v = this.view;
+    const def = v && 'tableId' in v ? tableById(v.tableId) : null;
+    if (!def) return null;
+    return h('button.icon-btn.howto-btn', { type: 'button', 'aria-label': `How to play ${def.name}`, title: 'How to play', onclick: () => openHowTo(def) }, 'i');
   }
 
   /** The dealer running the table on screen (game screens only). */

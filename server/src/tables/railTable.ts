@@ -179,7 +179,7 @@ export abstract class RailTable implements GameTable {
   /** Roll: you're ready. When everyone here with a bet is ready, the round starts without waiting for the clock. */
   private rollNow(pid: string): string | null {
     if (!this.rollButton) return 'Unknown move.';
-    if (this.phase !== 'betting') return this.phase === 'idle' ? 'Place a bet first.' : 'The dice are already rolling.';
+    if (this.phase !== 'betting') return this.phase === 'idle' ? 'Place a bet first.' : (this.game === 'big-six' ? 'The wheel is already spinning.' : this.game === 'red-dog' ? 'The cards are already out.' : 'The dice are already rolling.');
     if (!this.bets.some((b) => b.pid === pid)) return 'Place a bet first.';
     this.ready.add(pid);
     if (this.bettors().every((p) => this.ready.has(p))) {

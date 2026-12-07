@@ -2,7 +2,7 @@
 import { League, type Ask, type Repaid } from './league.js';
 import { teammateById } from '../../shared/src/teammates.js';
 import type { WebSocket } from 'ws';
-import { FLOOR, inBounds, isBlocked, seatTile } from '../../shared/src/floor.js';
+import { FLOOR, inBounds, isBlocked, nearestFree, seatTile, standTile } from '../../shared/src/floor.js';
 import { LEAGUE, TABLES, tableById } from '../../shared/src/config.js';
 import { fmt } from '../../shared/src/chips.js';
 import type { C2S, ClubInfo, FloorPlayer, PlayerSelf, S2C, TeamBoard } from '../../shared/src/protocol.js';
@@ -114,7 +114,8 @@ export class ClubRuntime {
     }
     this.conns.set(pid, ws);
     const p = this.ledger.player(pid)!;
-    if (!this.pos.has(pid)) this.pos.set(pid, { x: p.x, y: p.y });
+    // A spot saved on a table or off the floor (older builds stood you up there) moves to open floor.
+    if (!this.pos.has(pid)) this.pos.set(pid, this.seats.has(pid) || (inBounds(p.x, p.y) && !isBlocked(p.x, p.y)) ? { x: p.x, y: p.y } : nearestFree(p.x, p.y));
     this.sendTo(ws, {
       t: 'welcome',
       token,
@@ -341,7 +342,7 @@ export class ClubRuntime {
     this.seats.delete(pid);
     if (s) {
       const def = tableById(s.tableId)!;
-      const stand = { x: def.tile.x, y: def.tile.y + 3 };
+      const stand = standTile(def);
       this.pos.set(pid, stand);
       this.ledger.savePosition(pid, stand.x, stand.y);
     }

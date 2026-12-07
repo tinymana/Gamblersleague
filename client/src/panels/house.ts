@@ -14,6 +14,7 @@ import type { BacView, PgView, StudView } from '../../../shared/src/protocol.js'
 import { evaluateHigh, evaluateLow, isLegal, settingFrom } from '../../../shared/src/paigow.js';
 import type { PokerCard } from '../../../shared/src/poker.js';
 import type { Net } from '../net';
+import { rollButton } from './rail';
 
 /** What the house screens need from the panel host. */
 export interface HouseCtx {
@@ -223,6 +224,7 @@ export function baccaratScreen(ctx: HouseCtx, def: TableDef, st: BacView): HTMLE
   if (!chips.includes(houseUi.bacChip as never)) houseUi.bacChip = chips[1] ?? chips[0];
   const controls = h('div.controls',
     null,
+    rollButton(ctx, def, st, 'Deal', '🃏', 'deal'),
     canBet ? h('div.chip-row', { role: 'group', 'aria-label': 'Chip value' }, ...chips.map((d) => chipButton(d, d === houseUi.bacChip, () => { houseUi.bacChip = d; ctx.render(); })), h('span.meta', null, `Chip: ${fmt(houseUi.bacChip)}`)) : h('p.meta', null, 'Watching — your net worth or status doesn’t allow bets here.'),
     canBet ? h('div.bac-buttons', null, ...(['player', 'tie', 'banker'] as BacSpot[]).map((s) => h('button.btn', { type: 'button', class: s, disabled: !open, onclick: () => bet(s) }, SPOT_LABEL[s]))) : null,
     h('div.box', null, h('h3', null, `Your bets · ${fmt(st.myTotal)} of ${fmt(def.maxTotal ?? def.maxBet)}`),

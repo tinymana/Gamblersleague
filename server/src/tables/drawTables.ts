@@ -14,6 +14,7 @@ const SPOTS = Object.keys(WHEEL_PAYS) as WheelSpot[];
 
 export class WheelTable extends RailTable {
   protected readonly game = 'big-six' as const;
+  protected readonly rollButton = true;
   private segment: number | null = null;
   private history: WheelSpot[] = [];
 

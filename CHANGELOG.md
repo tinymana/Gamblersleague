@@ -3,6 +3,14 @@
 Newest first. The website's Dev Notes read the top entries of this file
 (`## version — Date · Title`, then top-level bullets).
 
+## 0.12.3 — December 7, 2026 · How to play, Deal and Spin, Don't Come
+
+- **How to play on every table:** tap the gold ⓘ in a table's header, even mid-hand. You get a plain-language guide (what you're trying to do, how a round goes, a couple of tips), a hand-ranking chart for the card games, then the table's full rules and payouts. At Dealer's Choice it opens on the game being played, and you can tap any of the 14 games to learn it.
+- **Go faster:** **Deal** at Baccarat and Red Dog, and **Spin** at the Big Six wheel, work like the craps Roll button. Bet, press it, and the round starts once everyone with a bet has pressed it. The clock still runs for anyone who doesn't.
+- **Fixed:** the Sic Bo dice had no dots.
+- **Fixed:** getting up from a table could drop you on top of another table or off the edge of the floor (Omaha Low, Hold'em, Follow the Queen and the Back Room tables). Now you stand on the open floor right in front of the table you left. Anyone saved on a bad spot gets moved onto open floor when they next load in.
+- **Craps:** Don't Come checked against the rules round by round (2 or 3 wins, 12 pushes, 7 or 11 loses, then it travels to its number; a 7 wins with lay odds, and on the come-out its odds are off). On the felt, Don't Come chips now sit in the top strip of their number's box and Come chips at the bottom, so they don't cover each other or the ON puck.
+
 ## 0.12.2 — December 7, 2026 · Roll the dice, bigger cards
 
 - **Roll button at craps** (and **Shake** at sic bo): bet, then press Roll and the dice go right away. With other players betting, they roll once everyone with a bet has pressed it. If nobody presses, the clock still rolls them as before. A player who walks away doesn't hold up the table.

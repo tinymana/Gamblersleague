@@ -96,7 +96,8 @@ function betsBox(ctx: HouseCtx, def: TableDef, st: RailView, unitWord: string, e
  * Roll (craps) / Shake (sic bo): go now instead of waiting out the clock. With other players
  * betting, the dice go once everyone with a bet has pressed it.
  */
-function rollButton(ctx: HouseCtx, def: TableDef, st: RailView, label: string): HTMLElement | null {
+/** The go-now button (Roll, Shake, Spin, Deal) on shared-round tables. */
+export function rollButton(ctx: HouseCtx, def: TableDef, st: { roll: RailView['roll']; phase: string; myBets: unknown[] }, label: string, icon = '🎲', verb = 'roll'): HTMLElement | null {
   const r = st.roll;
   if (!r || !canBetAt(def)) return null;
   const others = r.waiting - (r.can ? 1 : 0);
@@ -104,9 +105,9 @@ function rollButton(ctx: HouseCtx, def: TableDef, st: RailView, label: string): 
     h('button.btn.primary.roll-btn', {
       type: 'button', disabled: !r.can, 'data-autofocus': r.can || undefined,
       onclick: () => ctx.net.send({ t: 'game', tableId: def.id, op: 'roll' }),
-    }, r.ready ? `Ready ✓` : `🎲 ${label}`),
+    }, r.ready ? `Ready ✓` : `${icon} ${label}`),
     h('span.meta', null, r.ready ? (r.waiting ? `Waiting for ${r.waiting} more player${r.waiting > 1 ? 's' : ''} (or the clock)` : '')
-      : st.phase === 'betting' && !st.myBets.length ? 'Place a bet, then roll.' : st.phase === 'betting' ? (others > 0 ? `Rolls when all ${others + 1} players with bets press it, or when the clock runs out.` : 'Roll now, or wait for the clock.') : ''));
+      : st.phase === 'betting' && !st.myBets.length ? `Place a bet, then ${verb}.` : st.phase === 'betting' ? (others > 0 ? `Goes when all ${others + 1} players with bets press it, or when the clock runs out.` : `${verb[0].toUpperCase()}${verb.slice(1)} now, or wait for the clock.`) : ''));
 }
 
 const playersRow = (st: RailView) => h('div.players-list', null, ...st.players.map((p) => h('span.chip-person', null, h('i', { style: { background: hex(p.color) } }), p.name, p.total ? ` · ${fmt(p.total)}` : '')));
@@ -162,7 +163,7 @@ export function sicBoScreen(ctx: HouseCtx, def: TableDef, st: SicBoView): HTMLEl
   const text = st.phase === 'result' && total != null ? `${st.dice!.join(' · ')} — total ${total}${triple ? ', triple!' : total <= 10 ? ', Small' : ', Big'}` : phaseText(st, 'Shaking the dome…');
   const btn = (spot: string, label: string) => h('button.btn', { type: 'button', disabled: !canBet || !open, class: hits(spot) ? 'hit' : '', onclick: () => send(ctx, def, { spot }) }, label);
   const controls = h('div.controls', null,
-    rollButton(ctx, def, st, 'Shake'),
+    rollButton(ctx, def, st, 'Shake', '🎲', 'shake'),
     canBet ? chipRow(ctx, def) : h('p.meta', null, 'Watching — your status doesn’t allow bets here.'),
     canBet ? h('div.rail-buttons', null,
       h('div.rail-group', null, btn('small', 'Small 4–10 · 1:1'), btn('big', 'Big 11–17 · 1:1')),
@@ -280,6 +281,7 @@ export function wheelScreen(ctx: HouseCtx, def: TableDef, st: WheelView): HTMLEl
   myChips(stage, z, st);
   const text = st.phase === 'result' && st.landed ? `${WHEEL_TEXT[st.landed as WheelSpot]} — ${WHEEL_LABEL[st.landed as WheelSpot].split('· ')[1]}` : phaseText(st, 'Round she goes…');
   const controls = h('div.controls', null,
+    rollButton(ctx, def, st, 'Spin', '🎡', 'spin'),
     canBet ? chipRow(ctx, def) : h('p.meta', null, 'Watching — your status doesn’t allow bets here.'),
     canBet ? h('div.rail-buttons', null, h('div.rail-group.grid3', null, ...WHEEL_SPOTS.map((s) => h('button.btn', { type: 'button', disabled: !open, class: `wheel-${s}${st.landed === s ? ' hit' : ''}`, onclick: () => send(ctx, def, { spot: s }) }, WHEEL_LABEL[s])))) : null,
     betsBox(ctx, def, st, 'spin'),
@@ -323,8 +325,17 @@ export function crapsScreen(ctx: HouseCtx, def: TableDef, st: CrapsView): HTMLEl
     if (!z[bet]) continue;
     stage.append(hot(z[bet], { disabled: !canBet || !open || closed(bet), 'aria-label': `Bet ${amountFor(bet)} on ${CRAPS_LABEL[bet]}`, onclick: () => place(bet) }));
   }
-  // Come bets that moved to a point sit in that number's box.
-  myChips(stage, z, st, (b) => (b.point && (b.spot === 'come' || b.spot === 'dont_come') ? `point_${b.point}` : b.spot));
+  // Come bets that moved to a point sit low in that number's box; Don't Come bets sit in the strip
+  // across its top (behind the number, as on a real layout), so the two never stack on each other or the puck.
+  const boxes: Record<string, Zone> = { ...z };
+  for (const n of [4, 5, 6, 8, 9, 10]) {
+    const pz = z[`point_${n}`];
+    if (pz?.shape !== 'rect') continue;
+    const [x0, y0, x1, y1] = pz.bounds;
+    boxes[`dc_${n}`] = { ...pz, bounds: [x0, y0, x1, y0 + (y1 - y0) * 0.36] };
+    boxes[`come_${n}`] = { ...pz, bounds: [x0, y1 - (y1 - y0) * 0.36, x1, y1] };
+  }
+  myChips(stage, boxes, st, (b) => (b.point && b.spot === 'come' ? `come_${b.point}` : b.point && b.spot === 'dont_come' ? `dc_${b.point}` : b.spot));
   // The puck: ON over the point, OFF in the Don't Come box on the come-out.
   stage.append(at(st.point ? z[`point_${st.point}`] : z.dont_come, h('span.puck', { class: st.point ? 'on' : 'off' }, st.point ? 'ON' : 'OFF'), 'spot puck-spot'));
   stage.append(h('div.rail-center.craps-dice', null, diceRow(st, elapsed, LEAGUE.timers.crapsRollMs)));

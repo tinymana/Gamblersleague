@@ -13,6 +13,7 @@ const DECKS = 6;
 
 export class RedDogTable extends RailTable {
   protected readonly game = 'red-dog' as const;
+  protected readonly rollButton = true;
   private shoe: Card[] = shuffle(freshShoe(DECKS), randomInt);
   private cards: Card[] = [];
   private open: RdOpening | null = null;

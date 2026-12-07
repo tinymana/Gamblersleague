@@ -25,6 +25,8 @@ export class BaccaratTable implements GameTable {
   private order: { side: 'player' | 'banker'; card: Card }[] = [];
   private road: BacSpot[] = [];
   private timer: NodeJS.Timeout | null = null;
+  /** Players who pressed Deal this coup: once everyone with a bet has, the cards go without waiting for the clock. */
+  private ready = new Set<string>();
   private deadline: number | null = null;
 
   constructor(readonly def: TableDef, private club: ClubRuntime) {
@@ -68,6 +70,7 @@ export class BaccaratTable implements GameTable {
     this.order = [];
     this.shown = 0;
     this.bets.clear();
+    this.ready.clear();
     this.roundId = null;
     this.setTimer(LEAGUE.timers.baccaratBetMs, () => this.deal());
     this.push();
@@ -75,6 +78,7 @@ export class BaccaratTable implements GameTable {
 
   handle(pid: string, op: GameOp): string | null {
     if (op.op === 'clear') return this.clear(pid);
+    if (op.op === 'roll') return this.dealNow(pid);
     if (op.op !== 'bet') return 'Unknown move.';
     const spot = op.spot as BacSpot;
     if (!SPOTS.includes(spot)) return 'Bet on Player, Banker or Tie.';
@@ -104,6 +108,24 @@ export class BaccaratTable implements GameTable {
     this.present.add(pid);
     this.club.refreshPlayer(pid);
     this.push();
+    return null;
+  }
+
+  /** Bettors still here (someone who walked away doesn't hold up the coup). */
+  private bettors(): string[] {
+    return [...new Set([...this.bets.keys()].map((k) => k.split(':')[0]))].filter((pid) => this.present.has(pid));
+  }
+
+  private dealNow(pid: string): string | null {
+    if (this.phase !== 'betting') return this.phase === 'idle' ? 'Place a bet first.' : 'The cards are already out.';
+    if (!SPOTS.some((s) => this.bets.has(this.key(pid, s)))) return 'Place a bet first.';
+    this.ready.add(pid);
+    if (this.bettors().every((p) => this.ready.has(p))) {
+      if (this.timer) clearTimeout(this.timer);
+      this.timer = null;
+      this.deadline = null;
+      this.deal();
+    } else this.push();
     return null;
   }
 
@@ -214,6 +236,11 @@ export class BaccaratTable implements GameTable {
       playerTotal: player.length ? bacTotal(player as Card[]) : null,
       bankerTotal: banker.length ? bacTotal(banker as Card[]) : null,
       winner: done ? this.coup!.winner : null,
+      roll: {
+        can: !!forPid && this.phase === 'betting' && mine.length > 0 && !this.ready.has(forPid),
+        ready: !!forPid && this.ready.has(forPid),
+        waiting: this.phase === 'betting' ? this.bettors().filter((p) => !this.ready.has(p)).length : 0,
+      },
       road: this.road, myBets: mine, myTotal: mine.reduce((a, b) => a + b.amount, 0), totals,
       players: [...perPlayer].map(([id, total]) => ({ id, name: this.club.nameOf(id), color: this.club.colorOf(id), total })),
     };

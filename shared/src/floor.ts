@@ -41,6 +41,29 @@ export function seatTile(t: TableDef, seat: number): { x: number; y: number } {
 /** Tile next to a table where a walking player stops to inspect it. */
 export const approachTile = (t: TableDef): { x: number; y: number } => ({ x: t.tile.x, y: t.tile.y + 2 });
 
+/** The open floor tile nearest to (x, y): itself if it's free, else the closest one around it. */
+export function nearestFree(x: number, y: number): { x: number; y: number } {
+  const cx = Math.round(x), cy = Math.round(y);
+  for (let r = 0; r <= FLOOR.w + FLOOR.h; r++) {
+    let best: { x: number; y: number; d: number } | null = null;
+    for (let dx = -r; dx <= r; dx++) for (let dy = -r; dy <= r; dy++) {
+      if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+      const nx = cx + dx, ny = cy + dy;
+      if (!inBounds(nx, ny) || isBlocked(nx, ny)) continue;
+      const d = dx * dx + dy * dy + (dy < 0 ? 0.5 : 0); // prefer the front of a table over behind it
+      if (!best || d < best.d) best = { x: nx, y: ny, d };
+    }
+    if (best) return { x: best.x, y: best.y };
+  }
+  return { ...FLOOR.spawn };
+}
+
+/** Where you stand after getting up from a table: on the open floor right in front of it. */
+export const standTile = (t: TableDef): { x: number; y: number } => {
+  const a = approachTile(t);
+  return nearestFree(a.x, a.y);
+};
+
 /** Breadth-first path on the tile grid (4-way), avoiding table footprints. */
 export function findPath(from: { x: number; y: number }, to: { x: number; y: number }): { x: number; y: number }[] | null {
   const sx = Math.round(from.x), sy = Math.round(from.y);

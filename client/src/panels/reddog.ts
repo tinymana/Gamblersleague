@@ -7,6 +7,7 @@ import { DENOMINATIONS, fmt } from '../../../shared/src/chips.js';
 import type { CardView } from '../../../shared/src/cards.js';
 import type { RedDogView } from '../../../shared/src/protocol.js';
 import type { HouseCtx } from './house';
+import { rollButton } from './rail';
 
 const ui = { chip: 10 };
 
@@ -48,6 +49,7 @@ export function redDogScreen(ctx: HouseCtx, def: TableDef, st: RedDogView): HTML
     : null;
   const controls = h('div.controls', null,
     decide,
+    rollButton(ctx, def, st, 'Deal', '🃏', 'deal'),
     canBet ? h('div.chip-row', { role: 'group', 'aria-label': 'Chip value' }, ...chips.map((d) => chipButton(d, d === ui.chip, () => { ui.chip = d; ctx.render(); })), h('span.meta', null, `Chip: ${fmt(ui.chip)}`)) : h('p.meta', null, 'Watching — your status doesn’t allow bets here.'),
     canBet ? h('div.actions-row', null,
       h('button.btn.primary', { type: 'button', disabled: !open, onclick: () => ctx.net.send({ t: 'game', tableId: def.id, op: 'bet', spot: 'ante', amount: ui.chip } as never) }, `Ante ${fmt(ui.chip)}`),
