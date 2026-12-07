@@ -13,6 +13,9 @@ import { timeLeft } from '../../../shared/src/season.js';
 import { avatarPicker } from '../avatarPicker';
 import { holdemScreen } from './poker';
 import { slotScreen } from './slots';
+import { CUTSCENE_LIST, playCutscene, type CutsceneId } from '../cutscenes';
+import { CUTSCENES_OFF_KEY, cutscenesOff } from '../cutsceneTriggers';
+import { BOTS } from '../../../shared/src/pokerBot.js';
 import { baccaratScreen, houseUi, paiGowScreen, studScreen, type HouseCtx } from './house';
 
 type View =
@@ -672,6 +675,7 @@ export class Panels implements HouseCtx {
       h('div.actions-row', { style: { marginTop: '12px' } },
         h('button.btn.blue', { type: 'button', onclick: () => this.openProfile(you.id) }, 'My stats'),
         h('button.btn', { type: 'button', onclick: () => this.openLeaderboard('teams') }, 'Red vs Blue')),
+      this.cutsceneBox(),
       h('div.box', { style: { marginTop: '12px' } }, h('h3', null, 'Your player'),
         avatarPicker({ selected: you.avatar, team: () => you.team, onPick: (a) => { this.net.send({ t: 'avatar', avatar: a }); toast('Looking sharp. Everyone on the floor sees your new look.', 'info'); } }).el),
       this.loanBox(),
@@ -684,6 +688,29 @@ export class Panels implements HouseCtx {
         h('li', null, 'Chips are fictional and earned only by playing. No purchases, no cash value, no cash-outs.'),
       )),
     ], { narrow: true });
+  }
+
+  private cutsceneBox(): HTMLElement {
+    const you = store.you!;
+    const off = cutscenesOff();
+    const rank = rankFor(you.bankroll).rank.name;
+    const slug = ({ Regular: 'regular', 'High Roller': 'high-roller', Whale: 'whale', Shark: 'shark', Legend: 'legend', Billionaire: 'billionaire' } as Record<string, string>)[rank] ?? 'regular';
+    const sample = (id: CutsceneId) => {
+      const team = you.team ?? 'red';
+      const bot = BOTS[Math.floor(Math.random() * BOTS.length)];
+      const label = CUTSCENE_LIST.find((c) => c.id === id)!.label;
+      void playCutscene(id, {
+        team, rank: slug, bot: bot.card,
+        text: { seasonMonth: store.club?.seasonLabel.split(' ')[0] ?? 'January', rankName: rank === 'Rookie' ? 'Regular' : rank, botName: bot.name, remainingTime: '00:59:59' },
+        caption: id === 'bot-intros' ? `${bot.name} · Team ${bot.team === 'red' ? 'Red' : 'Blue'} · ${bot.blurb}` : `${label} (replay)`,
+      });
+    };
+    return h('div.box', { style: { marginTop: '12px' } }, h('h3', null, 'Cutscenes'),
+      h('label.check-row', null,
+        h('input', { type: 'checkbox', checked: !off, onchange: (e: Event) => { try { localStorage.setItem(CUTSCENES_OFF_KEY, (e.target as HTMLInputElement).checked ? '0' : '1'); } catch { /* ignore */ } } }),
+        h('span', null, 'Play cutscenes for big moments (season end, rank ups, jackpots, bot intros…)')),
+      h('details', null, h('summary', null, 'Replay a cutscene'),
+        h('div.cut-list', null, ...CUTSCENE_LIST.map((c) => h('button.btn.small', { type: 'button', onclick: () => sample(c.id) }, c.label)))));
   }
 
   private loanBox(): HTMLElement {

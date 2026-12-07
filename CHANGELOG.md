@@ -3,6 +3,19 @@
 Newest first. The website's Dev Notes read the top entries of this file
 (`## version — Date · Title`, then top-level bullets).
 
+## 0.7.0 — December 7, 2026 · Cutscenes
+
+- **Cutscenes** from the creative director's art pack, built from its layers with fades, slides, drops, scale-ins, parallax drift, falling chips and live text. Tap, press any key or hit Skip to close.
+  - **Season**:
+    - the club opening when you start a club, and your team's banner when you join;
+    - the Final Hour with a live countdown;
+    - at month end: the champion (confetti in their team's colour), Red vs Blue, a debt hit if you still owed the house, and the new month's opener.
+  - **Your moments**: rank-ups with your new badge, unlocking High Limit and the Rank 100 Pit, the house loan, a slot jackpot, a royal flush or five of a kind, a monster pot, and the first billion.
+  - **Bots**: each poker regular introduces themselves on their card the first time they sit with you (never during your turn).
+- Phone ready: in portrait the scene scales up over a blurred fill, with a readable caption and a big Skip button.
+- Menu → Cutscenes turns them off, and replays any of them.
+- Champions now carry their team, for the confetti colour.
+
 ## 0.6.0 — December 7, 2026 · Poker variants and League Slots
 
 - **Four new poker tables** in a bigger Live Poker Room, built to the League's approved house rules:

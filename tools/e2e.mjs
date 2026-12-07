@@ -47,6 +47,7 @@ const you = (page) => page.evaluate(() => window.__gl.store.you);
 
 // ---- session A: create club -----------------------------------------------------------------
 const ctxA = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+await ctxA.addInitScript(() => localStorage.setItem('gl:cutscenes:off', '1'));
 const A = await ctxA.newPage(); watch(A, 'A');
 await A.goto(URL); await A.waitForSelector('.press-start'); await wait(600); await shot(A, '01-title');
 await join(A, 'Alice', { create: 'Friday Night High Rollers' });
@@ -58,6 +59,7 @@ check(/S1 ends in \d+[dhm]/.test(hudSeason), `HUD shows the monthly season count
 
 // ---- session B: join --------------------------------------------------------------------------
 const ctxB = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+await ctxB.addInitScript(() => localStorage.setItem('gl:cutscenes:off', '1'));
 const B = await ctxB.newPage(); watch(B, 'B');
 await join(B, 'Bob', { code, team: 'blue', avatar: 4 });
 await wait(800);
@@ -268,6 +270,7 @@ await A.keyboard.press('Escape');
 
 // ---- mobile ----------------------------------------------------------------------------------
 const ctxM = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
+await ctxM.addInitScript(() => localStorage.setItem('gl:cutscenes:off', '1'));
 const M = await ctxM.newPage(); watch(M, 'M');
 await M.goto(URL); await M.waitForSelector('.press-start'); await wait(500); await shot(M, '10-mobile-title');
 await M.tap('.press-start'); await M.waitForSelector('.join-card form'); await shot(M, '11-mobile-join');
@@ -430,6 +433,45 @@ await playVariant(M, 'midnight-1', 'Midnight Baseball on iPhone', '39-mobile-mid
   check(spinBox[1] >= 44, `mobile spin button ${spinBox.join('×')}px`);
   await A.evaluate(() => window.__gl.panels.close());
   await shot(A, '44-floor-slot-row');
+}
+
+// ---- cutscenes -------------------------------------------------------------------------------
+{
+  const play = (P, id, state) => P.evaluate(([i, st]) => { window.__cutDone = false; window.__gl.playCutscene(i, st).then(() => { window.__cutDone = true; }); }, [id, state]);
+  await A.evaluate(() => window.__gl.panels.close());
+  await play(A, 'champion', { team: 'blue', caption: 'Alice wins Dec 2026 with 1,234,567 chips!' });
+  await A.waitForSelector('.cutscene .cut-stage'); await wait(1800); await shot(A, '45-cutscene-champion');
+  const fit = await A.evaluate(() => { const r = document.querySelector('.cut-stage').getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), imgs: document.querySelectorAll('.cutscene .cut-img').length, layers: [...document.querySelectorAll('.cutscene .cut-img')].map((i) => i.src.split('/').pop()) }; });
+  check(fit.w === 1440 && fit.h === 810 && !fit.layers.includes('confetti-red.webp') && fit.layers.includes('confetti-blue.webp'), `champion cutscene fills a 16:9 stage (${fit.w}×${fit.h}) with Team Blue confetti only (${fit.imgs} layers)`);
+  await A.mouse.click(700, 450);
+  await A.waitForFunction(() => window.__cutDone, null, { timeout: 5000 });
+  check(!(await A.$('.cutscene')), 'a tap skips the cutscene');
+  await play(A, 'bot-intros', { bot: 'red-careful', text: { botName: 'Rocco' }, caption: 'Rocco · Team Red · Only plays the good ones.' });
+  await wait(1600); await shot(A, '46-cutscene-bot-rocco');
+  const printed = await A.evaluate(() => document.querySelector('.cut-print')?.textContent);
+  check(printed === 'Rocco', `bot intro prints the bot’s name on the card (${printed})`);
+  await A.keyboard.press('Escape'); await A.waitForFunction(() => window.__cutDone, null, { timeout: 5000 });
+  await play(A, 'rank-up', { rank: 'high-roller', text: { rankName: 'High Roller' }, caption: 'Rank up: you’re a High Roller now.' });
+  await wait(2200); await shot(A, '47-cutscene-rank-up');
+  await A.keyboard.press('Escape'); await A.waitForFunction(() => window.__cutDone, null, { timeout: 5000 });
+  // A real trigger: with cutscenes on, borrowing from the house plays the loan scene.
+  await A.evaluate(() => localStorage.setItem('gl:cutscenes:off', '0'));
+  await A.evaluate(() => window.__gl.net.send({ t: 'loan.take' }));
+  await A.waitForSelector('.cutscene', { timeout: 8000 }).catch(() => {});
+  await wait(1500); await shot(A, '48-cutscene-house-loan');
+  const loanScene = await A.evaluate(() => [...document.querySelectorAll('.cutscene .cut-img')].map((i) => i.src.split('/').slice(-2).join('/')));
+  check(loanScene.some((x) => x.startsWith('house-loan/')), `taking a loan plays the house-loan cutscene (${loanScene.join(', ')})`);
+  await A.keyboard.press('Escape');
+  await A.evaluate(() => localStorage.setItem('gl:cutscenes:off', '1'));
+  // iPhone, portrait: letterboxed stage with a readable caption and a big Skip button.
+  await M.evaluate(() => window.__gl.panels.close());
+  await play(M, 'jackpot', { caption: 'JACKPOT! You win 54,321 chips.' });
+  await M.waitForSelector('.cutscene .cut-stage'); await wait(1800); await shot(M, '49-mobile-cutscene-jackpot');
+  const mob = await M.evaluate(() => { const st = document.querySelector('.cut-stage').getBoundingClientRect(); const sk = document.querySelector('.cut-skip').getBoundingClientRect(); const cap = getComputedStyle(document.querySelector('.cut-caption')).fontSize; return { st: [Math.round(st.width), Math.round(st.height)], skip: [Math.round(sk.width), Math.round(sk.height)], cap }; });
+  check(mob.st[0] >= 390 && mob.skip[1] >= 44 && parseFloat(mob.cap) >= 15, `mobile cutscene: stage ${mob.st.join('×')}, skip ${mob.skip.join('×')}, caption ${mob.cap}`);
+  await M.tap('.cut-skip', { timeout: 3000 }).catch(() => {}); // (a slow test machine may finish the scene first)
+  await M.waitForFunction(() => window.__cutDone, null, { timeout: 10_000 });
+  check(!(await M.$('.cutscene')), 'Skip closes the cutscene on iPhone');
 }
 
 console.log(errors.length ? `ERRORS:\n${errors.join('\n')}` : 'no page errors');

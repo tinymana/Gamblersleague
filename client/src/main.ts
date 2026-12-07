@@ -1,4 +1,5 @@
 /** App shell: title → join/resume → casino floor. */
+import { JUST_CREATED_KEY } from './cutsceneTriggers';
 import { avatarPicker } from './avatarPicker';
 import '@fontsource/russo-one/400.css';
 import '@fontsource/saira/400.css';
@@ -156,6 +157,7 @@ function showJoin(initialError = '') {
         if (!code.value.trim()) return void (errorEl.textContent = 'Enter the club code your friend shared.');
         net.hello = { t: 'join', code: code.value.trim(), name: name.value, team, avatar: picker.value };
       } else {
+        try { sessionStorage.setItem(JUST_CREATED_KEY, clubName.value.trim()); } catch { /* private mode */ }
         net.hello = { t: 'create', club: clubName.value, name: name.value, team, avatar: picker.value };
       }
       if (!key.value.trim() && name.value.trim().length < 2) return void (errorEl.textContent = 'Pick a name with at least 2 characters.');

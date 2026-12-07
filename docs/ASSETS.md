@@ -53,3 +53,27 @@ The creative director's Red/Blue Slot UI Pack is kept whole in `art/slots/` (CLA
 - The cabinet geometry (reel cell edges, readouts and buttons, in source pixels) is copied into `client/src/slotCabinets.json`. The slot screen scales everything together from it.
 - Reel strips, paylines, the paytable and jackpot rules live in `shared/src/slots.ts`.
 - `shared/test/slots.test.ts` measures the return over a million spins. Currently about 93% before the 2% jackpot slice, with the jackpot hitting about 1 in 27,000 spins.
+
+## Cutscenes
+
+The creative director's Cutscene Art Pack has 19 scenes of layered PNGs, with a manifest and CLAUDE_INTEGRATION.md. It's kept outside git because the source is 72 MB; the web copies are in `client/public/assets/cutscenes/`.
+
+- Every layer is resized by two thirds (a 1280×720 stage) and saved as WebP, 4.1 MB in total.
+- `manifest.json` there is the pack's manifest with `.webp` paths. Rects stay in 1920×1080 stage units.
+- `client/src/cutscenes.ts` plays a scene from its id and state: team, rank, bot card, live text, caption.
+- `client/src/cutsceneTriggers.ts` decides when scenes play.
+- Bot cards map to the regulars in `shared/src/pokerBot.ts` (`card`):
+
+  | Card | Bot |
+  |---|---|
+  | red-careful | Rocco |
+  | red-knowing | Mira |
+  | red-wild | Jojo |
+  | blue-relaxed | Lou |
+  | blue-sharp | Dee |
+  | blue-patient | Sal |
+
+- Not wired yet:
+  - hot-streak, which needs server-side win streaks;
+  - vera-intro, which waits for Vera's table.
+  Both can be replayed from the menu.

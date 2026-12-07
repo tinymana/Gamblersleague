@@ -1,4 +1,6 @@
 /** Mounts the Phaser floor, the HUD and the table panels. */
+import { startCutsceneTriggers } from '../cutsceneTriggers';
+import { playCutscene } from '../cutscenes';
 import Phaser from 'phaser';
 import { FloorScene } from './FloorScene';
 import { Panels } from '../panels/panels';
@@ -13,8 +15,9 @@ export function mountFloor(root: HTMLElement, net: Net) {
   const floorEl = h('div#floor', { 'aria-label': 'Casino floor. Use arrow keys or WASD to walk, tap a spot to walk there, tap a table or press E to open it.', role: 'application' });
   root.append(floorEl);
   const panels = new Panels(net);
+  startCutsceneTriggers();
   // Test/debug handle used by tools/e2e.mjs (no game authority lives in the client).
-  const debug: Record<string, unknown> = { panels, store, net };
+  const debug: Record<string, unknown> = { panels, store, net, playCutscene };
   (window as unknown as { __gl: unknown }).__gl = debug;
 
   const hooks = {

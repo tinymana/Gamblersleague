@@ -1,0 +1,2711 @@
+{
+ "project": "The Gambler's League",
+ "look": "Neon Championship",
+ "canvas": {
+  "size": [
+   1920,
+   1080
+  ],
+  "coordinateOrigin": "top-left",
+  "positionFormat": "[x, y, width, height]",
+  "pivotFormat": "normalized [x, y]"
+ },
+ "palette": {
+  "red": "#ff2d45",
+  "blue": "#2f8cff",
+  "gold": "#ffc83c"
+ },
+ "cutscenes": [
+  {
+   "id": "club-opening",
+   "layers": [
+    {
+     "file": "club-opening/background.webp",
+     "size": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0,
+     "entrance": "fade",
+     "durationMs": 450,
+     "sourceSize": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "file": "club-opening/light-trim.webp",
+     "size": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.22,
+     "entrance": "fade",
+     "durationMs": 1150,
+     "sourceSize": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "file": "club-opening/title.webp",
+     "size": [
+      1600,
+      258
+     ],
+     "rect": [
+      220,
+      265,
+      1480,
+      235
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.92,
+     "entrance": "scale",
+     "durationMs": 570,
+     "bakedText": "THE GAMBLER'S LEAGUE",
+     "sourceSize": [
+      1600,
+      258
+     ]
+    },
+    {
+     "file": "club-opening/race-stamp.webp",
+     "size": [
+      759,
+      187
+     ],
+     "rect": [
+      615,
+      504,
+      690,
+      170
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.92,
+     "entrance": "scale",
+     "durationMs": 570,
+     "bakedText": "RACE TO A BILLION",
+     "sourceSize": [
+      759,
+      187
+     ]
+    }
+   ],
+   "print": [],
+   "summary": "Fade up the dark casino. Bring individual red and blue trim banks on in sequence. Scale the chrome title in, then stamp Race to a Billion below it."
+  },
+  {
+   "id": "pick-side-red",
+   "layers": [
+    {
+     "file": "pick-side-red/background.webp",
+     "size": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0,
+     "entrance": "fade",
+     "durationMs": 450,
+     "sourceSize": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "file": "pick-side-red/colour-flood.webp",
+     "size": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.14,
+     "entrance": "fade",
+     "durationMs": 715,
+     "sourceSize": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "file": "pick-side-red/team-banner.webp",
+     "size": [
+      815,
+      850
+     ],
+     "rect": [
+      625,
+      92,
+      670,
+      774
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.57,
+     "entrance": "slide",
+     "durationMs": 670,
+     "sourceSize": [
+      815,
+      850
+     ]
+    },
+    {
+     "file": "pick-side-red/crowd.webp",
+     "size": [
+      1540,
+      420
+     ],
+     "rect": [
+      95,
+      705,
+      1730,
+      350
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.8,
+     "entrance": "slide",
+     "durationMs": 630,
+     "sourceSize": [
+      1540,
+      420
+     ]
+    }
+   ],
+   "print": [],
+   "summary": "Flood the floor with Team Red light. Raise the crowd strip from the bottom and slide the crest banner into the center."
+  },
+  {
+   "id": "pick-side-blue",
+   "layers": [
+    {
+     "file": "pick-side-blue/background.webp",
+     "size": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0,
+     "entrance": "fade",
+     "durationMs": 450,
+     "sourceSize": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "file": "pick-side-blue/colour-flood.webp",
+     "size": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.14,
+     "entrance": "fade",
+     "durationMs": 715,
+     "sourceSize": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "file": "pick-side-blue/team-banner.webp",
+     "size": [
+      815,
+      850
+     ],
+     "rect": [
+      625,
+      92,
+      670,
+      774
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.57,
+     "entrance": "slide",
+     "durationMs": 670,
+     "sourceSize": [
+      815,
+      850
+     ]
+    },
+    {
+     "file": "pick-side-blue/crowd.webp",
+     "size": [
+      1540,
+      420
+     ],
+     "rect": [
+      95,
+      705,
+      1730,
+      350
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.8,
+     "entrance": "slide",
+     "durationMs": 630,
+     "sourceSize": [
+      1540,
+      420
+     ]
+    }
+   ],
+   "print": [],
+   "summary": "Flood the floor with Team Blue light. Raise the crowd strip from the bottom and slide the crest banner into the center."
+  },
+  {
+   "id": "season-opener",
+   "layers": [
+    {
+     "file": "season-opener/background.webp",
+     "size": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0,
+     "entrance": "fade",
+     "durationMs": 450,
+     "sourceSize": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "file": "season-opener/calendar.webp",
+     "size": [
+      900,
+      700
+     ],
+     "rect": [
+      540,
+      173,
+      840,
+      660
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.47,
+     "entrance": "scale",
+     "durationMs": 850,
+     "sourceSize": [
+      900,
+      700
+     ]
+    },
+    {
+     "file": "season-opener/chip-rain-sheet.webp",
+     "size": [
+      1024,
+      512
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.7,
+     "entrance": "drop",
+     "durationMs": 1300,
+     "kind": "particle-sheet",
+     "frames": [
+      {
+       "x": 0,
+       "y": 0,
+       "width": 256,
+       "height": 256
+      },
+      {
+       "x": 256,
+       "y": 0,
+       "width": 256,
+       "height": 256
+      },
+      {
+       "x": 512,
+       "y": 0,
+       "width": 256,
+       "height": 256
+      },
+      {
+       "x": 768,
+       "y": 0,
+       "width": 256,
+       "height": 256
+      },
+      {
+       "x": 0,
+       "y": 256,
+       "width": 256,
+       "height": 256
+      },
+      {
+       "x": 256,
+       "y": 256,
+       "width": 256,
+       "height": 256
+      },
+      {
+       "x": 512,
+       "y": 256,
+       "width": 256,
+       "height": 256
+      },
+      {
+       "x": 768,
+       "y": 256,
+       "width": 256,
+       "height": 256
+      }
+     ],
+     "sourceSize": [
+      1024,
+      512
+     ]
+    },
+    {
+     "file": "season-opener/title.webp",
+     "size": [
+      1600,
+      209
+     ],
+     "rect": [
+      220,
+      811,
+      1480,
+      190
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.92,
+     "entrance": "scale",
+     "durationMs": 570,
+     "bakedText": "EVERYONE STARTS AT 1,000",
+     "sourceSize": [
+      1600,
+      209
+     ]
+    }
+   ],
+   "print": [
+    {
+     "value": "seasonMonth",
+     "rect": [
+      702,
+      390,
+      515,
+      232
+     ],
+     "alignment": "center",
+     "over": "calendar",
+     "example": "JANUARY"
+    }
+   ],
+   "summary": "Bring up the flip calendar and print the month on its blank face. Drop the eight chip frames at staggered speeds, then scale in the start card."
+  },
+  {
+   "id": "final-hour",
+   "layers": [
+    {
+     "file": "final-hour/background.webp",
+     "size": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0,
+     "entrance": "fade",
+     "durationMs": 450,
+     "sourceSize": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "file": "final-hour/red-vignette.webp",
+     "size": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.19,
+     "entrance": "fade",
+     "durationMs": 800,
+     "sourceSize": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "file": "final-hour/screen-frame.webp",
+     "size": [
+      1130,
+      620
+     ],
+     "rect": [
+      431,
+      222,
+      1058,
+      580
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.47,
+     "entrance": "scale",
+     "durationMs": 610,
+     "sourceSize": [
+      1130,
+      620
+     ]
+    },
+    {
+     "file": "final-hour/title.webp",
+     "size": [
+      1060,
+      212
+     ],
+     "rect": [
+      478,
+      48,
+      964,
+      193
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.92,
+     "entrance": "scale",
+     "durationMs": 570,
+     "bakedText": "FINAL HOUR",
+     "sourceSize": [
+      1060,
+      212
+     ]
+    }
+   ],
+   "print": [
+    {
+     "value": "remainingTime",
+     "rect": [
+      620,
+      380,
+      680,
+      266
+     ],
+     "alignment": "center",
+     "over": "screen-frame",
+     "example": "00:59:59"
+    }
+   ],
+   "summary": "Dim the floor, fade in the red vignette, then reveal the blank screen. Put the live countdown on the screen and scale in the Final Hour card."
+  },
+  {
+   "id": "champion",
+   "layers": [
+    {
+     "file": "champion/background.webp",
+     "size": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0,
+     "entrance": "fade",
+     "durationMs": 450,
+     "sourceSize": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "file": "champion/spotlight.webp",
+     "size": [
+      900,
+      980
+     ],
+     "rect": [
+      500,
+      16,
+      920,
+      995
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.21,
+     "entrance": "fade",
+     "durationMs": 1050,
+     "sourceSize": [
+      900,
+      980
+     ]
+    },
+    {
+     "file": "champion/podium.webp",
+     "size": [
+      900,
+      470
+     ],
+     "rect": [
+      498,
+      510,
+      924,
+      482
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.48,
+     "entrance": "fade",
+     "durationMs": 450,
+     "sourceSize": [
+      900,
+      470
+     ]
+    },
+    {
+     "file": "champion/trophy.webp",
+     "size": [
+      635,
+      725
+     ],
+     "rect": [
+      704,
+      208,
+      512,
+      586
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.65,
+     "entrance": "drop",
+     "durationMs": 800,
+     "sourceSize": [
+      635,
+      725
+     ]
+    },
+    {
+     "file": "champion/confetti-red.webp",
+     "size": [
+      1000,
+      730
+     ],
+     "rect": [
+      178,
+      80,
+      1564,
+      915
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.8,
+     "entrance": "drop",
+     "durationMs": 1450,
+     "variant": {
+      "team": "red"
+     },
+     "sourceSize": [
+      1000,
+      730
+     ]
+    },
+    {
+     "file": "champion/confetti-blue.webp",
+     "size": [
+      1000,
+      730
+     ],
+     "rect": [
+      178,
+      80,
+      1564,
+      915
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.8,
+     "entrance": "drop",
+     "durationMs": 1450,
+     "variant": {
+      "team": "blue"
+     },
+     "sourceSize": [
+      1000,
+      730
+     ]
+    },
+    {
+     "file": "champion/title.webp",
+     "size": [
+      1600,
+      231
+     ],
+     "rect": [
+      210,
+      54,
+      1500,
+      210
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.92,
+     "entrance": "scale",
+     "durationMs": 570,
+     "bakedText": "SEASON CHAMPION",
+     "sourceSize": [
+      1600,
+      231
+     ]
+    }
+   ],
+   "print": [],
+   "summary": "Fade in the spotlight and podium. Drop the trophy onto the podium with a short ease-out. Select the winner\u2019s confetti color and lift in the title."
+  },
+  {
+   "id": "red-vs-blue",
+   "layers": [
+    {
+     "file": "red-vs-blue/background.webp",
+     "size": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0,
+     "entrance": "fade",
+     "durationMs": 450,
+     "sourceSize": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "file": "red-vs-blue/red-banner.webp",
+     "size": [
+      815,
+      850
+     ],
+     "rect": [
+      166,
+      95,
+      810,
+      830
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.5,
+     "entrance": "slide",
+     "durationMs": 675,
+     "sourceSize": [
+      815,
+      850
+     ]
+    },
+    {
+     "file": "red-vs-blue/blue-banner.webp",
+     "size": [
+      815,
+      850
+     ],
+     "rect": [
+      944,
+      95,
+      810,
+      830
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.53,
+     "entrance": "slide",
+     "durationMs": 675,
+     "sourceSize": [
+      815,
+      850
+     ]
+    },
+    {
+     "file": "red-vs-blue/impact-sparks.webp",
+     "size": [
+      1024,
+      860
+     ],
+     "rect": [
+      448,
+      102,
+      1024,
+      860
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.72,
+     "entrance": "scale",
+     "durationMs": 400,
+     "sourceSize": [
+      1024,
+      860
+     ]
+    },
+    {
+     "file": "red-vs-blue/title.webp",
+     "size": [
+      1188,
+      249
+     ],
+     "rect": [
+      420,
+      786,
+      1080,
+      226
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.92,
+     "entrance": "scale",
+     "durationMs": 570,
+     "bakedText": "RED VS BLUE",
+     "sourceSize": [
+      1188,
+      249
+     ]
+    }
+   ],
+   "print": [],
+   "summary": "Slide the red banner in from the left and the blue banner from the right. Flash the spark burst on contact, then reveal the title."
+  },
+  {
+   "id": "jackpot",
+   "layers": [
+    {
+     "file": "jackpot/background.webp",
+     "size": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0,
+     "entrance": "fade",
+     "durationMs": 450,
+     "sourceSize": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "file": "jackpot/light-burst.webp",
+     "size": [
+      1200,
+      980
+     ],
+     "rect": [
+      360,
+      54,
+      1200,
+      930
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.3,
+     "entrance": "scale",
+     "durationMs": 480,
+     "sourceSize": [
+      1200,
+      980
+     ]
+    },
+    {
+     "file": "jackpot/chip-shower-sheet.webp",
+     "size": [
+      1024,
+      512
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.55,
+     "entrance": "drop",
+     "durationMs": 1200,
+     "kind": "particle-sheet",
+     "frames": [
+      {
+       "x": 0,
+       "y": 0,
+       "width": 256,
+       "height": 256
+      },
+      {
+       "x": 256,
+       "y": 0,
+       "width": 256,
+       "height": 256
+      },
+      {
+       "x": 512,
+       "y": 0,
+       "width": 256,
+       "height": 256
+      },
+      {
+       "x": 768,
+       "y": 0,
+       "width": 256,
+       "height": 256
+      },
+      {
+       "x": 0,
+       "y": 256,
+       "width": 256,
+       "height": 256
+      },
+      {
+       "x": 256,
+       "y": 256,
+       "width": 256,
+       "height": 256
+      },
+      {
+       "x": 512,
+       "y": 256,
+       "width": 256,
+       "height": 256
+      },
+      {
+       "x": 768,
+       "y": 256,
+       "width": 256,
+       "height": 256
+      }
+     ],
+     "sourceSize": [
+      1024,
+      512
+     ]
+    },
+    {
+     "file": "jackpot/crown-01.webp",
+     "size": [
+      448,
+      448
+     ],
+     "rect": [
+      266,
+      444,
+      236,
+      236
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.59,
+     "entrance": "scale",
+     "durationMs": 660,
+     "sourceSize": [
+      448,
+      448
+     ]
+    },
+    {
+     "file": "jackpot/crown-02.webp",
+     "size": [
+      448,
+      448
+     ],
+     "rect": [
+      553,
+      179,
+      190,
+      190
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.619,
+     "entrance": "scale",
+     "durationMs": 728,
+     "sourceSize": [
+      448,
+      448
+     ]
+    },
+    {
+     "file": "jackpot/crown-03.webp",
+     "size": [
+      448,
+      448
+     ],
+     "rect": [
+      778,
+      289,
+      280,
+      280
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.648,
+     "entrance": "scale",
+     "durationMs": 796,
+     "sourceSize": [
+      448,
+      448
+     ]
+    },
+    {
+     "file": "jackpot/crown-04.webp",
+     "size": [
+      448,
+      448
+     ],
+     "rect": [
+      1158,
+      185,
+      186,
+      186
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.6769999999999999,
+     "entrance": "scale",
+     "durationMs": 864,
+     "sourceSize": [
+      448,
+      448
+     ]
+    },
+    {
+     "file": "jackpot/crown-05.webp",
+     "size": [
+      448,
+      448
+     ],
+     "rect": [
+      1429,
+      422,
+      226,
+      226
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.706,
+     "entrance": "scale",
+     "durationMs": 932,
+     "sourceSize": [
+      448,
+      448
+     ]
+    },
+    {
+     "file": "jackpot/crown-06.webp",
+     "size": [
+      448,
+      448
+     ],
+     "rect": [
+      1167,
+      575,
+      154,
+      154
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.735,
+     "entrance": "scale",
+     "durationMs": 1000,
+     "sourceSize": [
+      448,
+      448
+     ]
+    },
+    {
+     "file": "jackpot/title.webp",
+     "size": [
+      1034,
+      249
+     ],
+     "rect": [
+      490,
+      775,
+      940,
+      226
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.92,
+     "entrance": "scale",
+     "durationMs": 570,
+     "bakedText": "JACKPOT!",
+     "sourceSize": [
+      1034,
+      249
+     ]
+    }
+   ],
+   "print": [],
+   "summary": "Burst light from the cabinet, then let the six crown sprites arc out at different scales. Emit the chip shower and punch in the Jackpot title."
+  },
+  {
+   "id": "billionaire",
+   "layers": [
+    {
+     "file": "billionaire/background.webp",
+     "size": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0,
+     "entrance": "fade",
+     "durationMs": 450,
+     "sourceSize": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "file": "billionaire/avalanche.webp",
+     "size": [
+      1260,
+      820
+     ],
+     "rect": [
+      42,
+      95,
+      1836,
+      965
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.58,
+     "entrance": "slide",
+     "durationMs": 1650,
+     "sourceSize": [
+      1260,
+      820
+     ]
+    },
+    {
+     "file": "billionaire/billionaire-stamp.webp",
+     "size": [
+      1074,
+      315
+     ],
+     "rect": [
+      472,
+      339,
+      976,
+      286
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.92,
+     "entrance": "scale",
+     "durationMs": 570,
+     "bakedText": "BILLIONAIRE",
+     "sourceSize": [
+      1074,
+      315
+     ]
+    }
+   ],
+   "print": [],
+   "summary": "Move the chip avalanche diagonally across the stage at a slow pace. Give the gold Billionaire seal a heavy scale-in near the end."
+  },
+  {
+   "id": "rank-up",
+   "layers": [
+    {
+     "file": "rank-up/background.webp",
+     "size": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0,
+     "entrance": "fade",
+     "durationMs": 450,
+     "sourceSize": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "file": "rank-up/anvil-sparks.webp",
+     "size": [
+      930,
+      630
+     ],
+     "rect": [
+      444,
+      380,
+      1032,
+      660
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.45,
+     "entrance": "fade",
+     "durationMs": 700,
+     "sourceSize": [
+      930,
+      630
+     ]
+    },
+    {
+     "file": "rank-up/badge-regular.webp",
+     "size": [
+      595,
+      595
+     ],
+     "rect": [
+      685,
+      63,
+      550,
+      550
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.68,
+     "entrance": "scale",
+     "durationMs": 700,
+     "variant": {
+      "rank": "regular"
+     },
+     "sourceSize": [
+      595,
+      595
+     ]
+    },
+    {
+     "file": "rank-up/badge-high-roller.webp",
+     "size": [
+      595,
+      595
+     ],
+     "rect": [
+      685,
+      63,
+      550,
+      550
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.68,
+     "entrance": "scale",
+     "durationMs": 700,
+     "variant": {
+      "rank": "high-roller"
+     },
+     "sourceSize": [
+      595,
+      595
+     ]
+    },
+    {
+     "file": "rank-up/badge-whale.webp",
+     "size": [
+      595,
+      595
+     ],
+     "rect": [
+      685,
+      63,
+      550,
+      550
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.68,
+     "entrance": "scale",
+     "durationMs": 700,
+     "variant": {
+      "rank": "whale"
+     },
+     "sourceSize": [
+      595,
+      595
+     ]
+    },
+    {
+     "file": "rank-up/badge-shark.webp",
+     "size": [
+      595,
+      595
+     ],
+     "rect": [
+      685,
+      63,
+      550,
+      550
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.68,
+     "entrance": "scale",
+     "durationMs": 700,
+     "variant": {
+      "rank": "shark"
+     },
+     "sourceSize": [
+      595,
+      595
+     ]
+    },
+    {
+     "file": "rank-up/badge-legend.webp",
+     "size": [
+      595,
+      595
+     ],
+     "rect": [
+      685,
+      63,
+      550,
+      550
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.68,
+     "entrance": "scale",
+     "durationMs": 700,
+     "variant": {
+      "rank": "legend"
+     },
+     "sourceSize": [
+      595,
+      595
+     ]
+    },
+    {
+     "file": "rank-up/badge-billionaire.webp",
+     "size": [
+      595,
+      595
+     ],
+     "rect": [
+      685,
+      63,
+      550,
+      550
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.68,
+     "entrance": "scale",
+     "durationMs": 700,
+     "variant": {
+      "rank": "billionaire"
+     },
+     "sourceSize": [
+      595,
+      595
+     ]
+    }
+   ],
+   "print": [
+    {
+     "value": "rankName",
+     "rect": [
+      826,
+      290,
+      267,
+      92
+     ],
+     "alignment": "center",
+     "over": "badge-regular",
+     "variant": {
+      "rank": "regular"
+     },
+     "example": "Regular"
+    },
+    {
+     "value": "rankName",
+     "rect": [
+      826,
+      290,
+      267,
+      92
+     ],
+     "alignment": "center",
+     "over": "badge-high-roller",
+     "variant": {
+      "rank": "high-roller"
+     },
+     "example": "High Roller"
+    },
+    {
+     "value": "rankName",
+     "rect": [
+      826,
+      290,
+      267,
+      92
+     ],
+     "alignment": "center",
+     "over": "badge-whale",
+     "variant": {
+      "rank": "whale"
+     },
+     "example": "Whale"
+    },
+    {
+     "value": "rankName",
+     "rect": [
+      826,
+      290,
+      267,
+      92
+     ],
+     "alignment": "center",
+     "over": "badge-shark",
+     "variant": {
+      "rank": "shark"
+     },
+     "example": "Shark"
+    },
+    {
+     "value": "rankName",
+     "rect": [
+      826,
+      290,
+      267,
+      92
+     ],
+     "alignment": "center",
+     "over": "badge-legend",
+     "variant": {
+      "rank": "legend"
+     },
+     "example": "Legend"
+    },
+    {
+     "value": "rankName",
+     "rect": [
+      826,
+      290,
+      267,
+      92
+     ],
+     "alignment": "center",
+     "over": "badge-billionaire",
+     "variant": {
+      "rank": "billionaire"
+     },
+     "example": "Billionaire"
+    }
+   ],
+   "summary": "Reveal the anvil and sparks. Select exactly one metal badge for the new rank and print that rank name in the blank center. Scale the finished badge forward."
+  },
+  {
+   "id": "room-unlock-gold",
+   "layers": [
+    {
+     "file": "room-unlock-gold/background.webp",
+     "size": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0,
+     "entrance": "fade",
+     "durationMs": 450,
+     "sourceSize": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "file": "room-unlock-gold/table-reveal-glow.webp",
+     "size": [
+      1470,
+      850
+     ],
+     "rect": [
+      225,
+      156,
+      1470,
+      850
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.29,
+     "entrance": "fade",
+     "durationMs": 880,
+     "sourceSize": [
+      1470,
+      850
+     ]
+    },
+    {
+     "file": "room-unlock-gold/rope-and-posts.webp",
+     "size": [
+      1240,
+      610
+     ],
+     "rect": [
+      340,
+      416,
+      1240,
+      610
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.67,
+     "entrance": "drop",
+     "durationMs": 800,
+     "sourceSize": [
+      1240,
+      610
+     ]
+    }
+   ],
+   "print": [],
+   "summary": "The table is built into the room plate. Lower the velvet rope and both posts together. Fade up the table reveal glow as the approach opens."
+  },
+  {
+   "id": "room-unlock-marble",
+   "layers": [
+    {
+     "file": "room-unlock-marble/background.webp",
+     "size": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0,
+     "entrance": "fade",
+     "durationMs": 450,
+     "sourceSize": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "file": "room-unlock-marble/table-reveal-glow.webp",
+     "size": [
+      1470,
+      850
+     ],
+     "rect": [
+      225,
+      156,
+      1470,
+      850
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.29,
+     "entrance": "fade",
+     "durationMs": 880,
+     "sourceSize": [
+      1470,
+      850
+     ]
+    },
+    {
+     "file": "room-unlock-marble/rope-and-posts.webp",
+     "size": [
+      1240,
+      610
+     ],
+     "rect": [
+      340,
+      416,
+      1240,
+      610
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.67,
+     "entrance": "drop",
+     "durationMs": 800,
+     "sourceSize": [
+      1240,
+      610
+     ]
+    }
+   ],
+   "print": [],
+   "summary": "The table is built into the room plate. Lower the velvet rope and both posts together. Fade up the table reveal glow as the approach opens."
+  },
+  {
+   "id": "big-hand",
+   "layers": [
+    {
+     "file": "big-hand/background.webp",
+     "size": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0,
+     "entrance": "fade",
+     "durationMs": 450,
+     "sourceSize": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "file": "big-hand/shockwave-ring.webp",
+     "size": [
+      1320,
+      430
+     ],
+     "rect": [
+      272,
+      555,
+      1376,
+      420
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.32,
+     "entrance": "scale",
+     "durationMs": 800,
+     "sourceSize": [
+      1320,
+      430
+     ]
+    },
+    {
+     "file": "big-hand/card-01.webp",
+     "size": [
+      440,
+      550
+     ],
+     "rect": [
+      372,
+      293,
+      295,
+      455
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.54,
+     "entrance": "slide",
+     "durationMs": 590,
+     "sourceSize": [
+      440,
+      550
+     ]
+    },
+    {
+     "file": "big-hand/card-02.webp",
+     "size": [
+      440,
+      550
+     ],
+     "rect": [
+      619,
+      181,
+      295,
+      455
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.5850000000000001,
+     "entrance": "slide",
+     "durationMs": 664,
+     "sourceSize": [
+      440,
+      550
+     ]
+    },
+    {
+     "file": "big-hand/card-03.webp",
+     "size": [
+      440,
+      550
+     ],
+     "rect": [
+      866,
+      101,
+      295,
+      455
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.63,
+     "entrance": "slide",
+     "durationMs": 738,
+     "sourceSize": [
+      440,
+      550
+     ]
+    },
+    {
+     "file": "big-hand/card-04.webp",
+     "size": [
+      440,
+      550
+     ],
+     "rect": [
+      1113,
+      181,
+      295,
+      455
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.675,
+     "entrance": "slide",
+     "durationMs": 812,
+     "sourceSize": [
+      440,
+      550
+     ]
+    },
+    {
+     "file": "big-hand/card-05.webp",
+     "size": [
+      440,
+      550
+     ],
+     "rect": [
+      1360,
+      293,
+      295,
+      455
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.72,
+     "entrance": "slide",
+     "durationMs": 886,
+     "sourceSize": [
+      440,
+      550
+     ]
+    }
+   ],
+   "print": [],
+   "summary": "Scale the shockwave ring outward along the felt. Launch the five blank card backs at staggered times. Each has its own motion trail."
+  },
+  {
+   "id": "monster-pot",
+   "layers": [
+    {
+     "file": "monster-pot/background.webp",
+     "size": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0,
+     "entrance": "fade",
+     "durationMs": 450,
+     "sourceSize": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "file": "monster-pot/motion-streaks.webp",
+     "size": [
+      1400,
+      530
+     ],
+     "rect": [
+      140,
+      466,
+      1640,
+      430
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.36,
+     "entrance": "slide",
+     "durationMs": 760,
+     "sourceSize": [
+      1400,
+      530
+     ]
+    },
+    {
+     "file": "monster-pot/chip-tower.webp",
+     "size": [
+      590,
+      955
+     ],
+     "rect": [
+      594,
+      69,
+      710,
+      965
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.68,
+     "entrance": "slide",
+     "durationMs": 905,
+     "sourceSize": [
+      590,
+      955
+     ]
+    }
+   ],
+   "print": [],
+   "summary": "Slide the chip tower from the far edge of the felt and ease it to a stop. Fade the motion streaks as the stack settles."
+  },
+  {
+   "id": "house-loan",
+   "layers": [
+    {
+     "file": "house-loan/background.webp",
+     "size": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0,
+     "entrance": "fade",
+     "durationMs": 450,
+     "sourceSize": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "file": "house-loan/hand-and-marker.webp",
+     "size": [
+      1060,
+      490
+     ],
+     "rect": [
+      352,
+      432,
+      1216,
+      536
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.61,
+     "entrance": "slide",
+     "durationMs": 900,
+     "bakedText": "1,000",
+     "sourceSize": [
+      1060,
+      490
+     ]
+    },
+    {
+     "file": "house-loan/sting-star.webp",
+     "size": [
+      550,
+      550
+     ],
+     "rect": [
+      325,
+      444,
+      243,
+      243
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.87,
+     "entrance": "scale",
+     "durationMs": 260,
+     "sourceSize": [
+      550,
+      550
+     ]
+    }
+   ],
+   "print": [],
+   "summary": "Slide the gloved hand and its chrome 1,000 marker across the felt as one sprite. Pop the gold sting star briefly at the stopping point."
+  },
+  {
+   "id": "debt-hit",
+   "layers": [
+    {
+     "file": "debt-hit/background.webp",
+     "size": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0,
+     "entrance": "fade",
+     "durationMs": 450,
+     "sourceSize": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "file": "debt-hit/torn-banner-red.webp",
+     "size": [
+      815,
+      850
+     ],
+     "rect": [
+      610,
+      99,
+      700,
+      790
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.47,
+     "entrance": "slide",
+     "durationMs": 680,
+     "variant": {
+      "team": "red"
+     },
+     "sourceSize": [
+      815,
+      850
+     ]
+    },
+    {
+     "file": "debt-hit/falling-chips-red.webp",
+     "size": [
+      1260,
+      820
+     ],
+     "rect": [
+      327,
+      193,
+      1266,
+      818
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.72,
+     "entrance": "drop",
+     "durationMs": 1150,
+     "variant": {
+      "team": "red"
+     },
+     "sourceSize": [
+      1260,
+      820
+     ]
+    },
+    {
+     "file": "debt-hit/torn-banner-blue.webp",
+     "size": [
+      815,
+      850
+     ],
+     "rect": [
+      610,
+      99,
+      700,
+      790
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.47,
+     "entrance": "slide",
+     "durationMs": 680,
+     "variant": {
+      "team": "blue"
+     },
+     "sourceSize": [
+      815,
+      850
+     ]
+    },
+    {
+     "file": "debt-hit/falling-chips-blue.webp",
+     "size": [
+      1260,
+      820
+     ],
+     "rect": [
+      327,
+      193,
+      1266,
+      818
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.72,
+     "entrance": "drop",
+     "durationMs": 1150,
+     "variant": {
+      "team": "blue"
+     },
+     "sourceSize": [
+      1260,
+      820
+     ]
+    }
+   ],
+   "print": [],
+   "summary": "Show one team\u2019s subtly torn banner. Give it a short downward jolt and drop the corresponding chips out of frame."
+  },
+  {
+   "id": "hot-streak",
+   "layers": [
+    {
+     "file": "hot-streak/background.webp",
+     "size": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0,
+     "entrance": "fade",
+     "durationMs": 450,
+     "sourceSize": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "file": "hot-streak/flame-ribbon-red.webp",
+     "size": [
+      1024,
+      256
+     ],
+     "rect": [
+      448,
+      522,
+      1024,
+      256
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.65,
+     "entrance": "fade",
+     "durationMs": 550,
+     "variant": {
+      "team": "red"
+     },
+     "sourceSize": [
+      1024,
+      256
+     ]
+    },
+    {
+     "file": "hot-streak/flame-ribbon-blue.webp",
+     "size": [
+      1024,
+      256
+     ],
+     "rect": [
+      448,
+      522,
+      1024,
+      256
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.65,
+     "entrance": "fade",
+     "durationMs": 550,
+     "variant": {
+      "team": "blue"
+     },
+     "sourceSize": [
+      1024,
+      256
+     ]
+    }
+   ],
+   "print": [],
+   "summary": "Use one 1024 \u00d7 256 flame ribbon below the character\u2019s name tag. Fade it up, add a slow horizontal drift, and fade it out. The plate is optional for a standalone overlay."
+  },
+  {
+   "id": "vera-intro",
+   "layers": [
+    {
+     "file": "vera-intro/background.webp",
+     "size": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0,
+     "entrance": "fade",
+     "durationMs": 450,
+     "sourceSize": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "file": "vera-intro/vera-character.webp",
+     "size": [
+      790,
+      1020
+     ],
+     "rect": [
+      224,
+      42,
+      773,
+      998
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.56,
+     "entrance": "slide",
+     "durationMs": 850,
+     "sourceSize": [
+      790,
+      1020
+     ]
+    },
+    {
+     "file": "vera-intro/ledger-close-up.webp",
+     "size": [
+      800,
+      570
+     ],
+     "rect": [
+      980,
+      345,
+      741,
+      527
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.68,
+     "entrance": "scale",
+     "durationMs": 490,
+     "sourceSize": [
+      800,
+      570
+     ]
+    },
+    {
+     "file": "vera-intro/title.webp",
+     "size": [
+      1600,
+      224
+     ],
+     "rect": [
+      172,
+      848,
+      1576,
+      204
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.92,
+     "entrance": "scale",
+     "durationMs": 570,
+     "bakedText": "VERA 'THE LEDGER' VALE",
+     "sourceSize": [
+      1600,
+      224
+     ]
+    }
+   ],
+   "print": [],
+   "summary": "Slide Vera in from the left, then scale the closed ledger cutaway into the right. Use a timed snapping sound or short camera impulse at the cutaway. Reveal the name at the end."
+  },
+  {
+   "id": "bot-intros",
+   "layers": [
+    {
+     "file": "bot-intros/background.webp",
+     "size": [
+      1920,
+      1080
+     ],
+     "rect": [
+      0,
+      0,
+      1920,
+      1080
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0,
+     "entrance": "fade",
+     "durationMs": 450,
+     "sourceSize": [
+      1920,
+      1080
+     ]
+    },
+    {
+     "file": "bot-intros/red-careful.webp",
+     "size": [
+      1024,
+      1024
+     ],
+     "rect": [
+      585,
+      125,
+      750,
+      750
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.7,
+     "entrance": "scale",
+     "durationMs": 680,
+     "variant": {
+      "bot": "red-careful"
+     },
+     "sourceSize": [
+      1024,
+      1024
+     ]
+    },
+    {
+     "file": "bot-intros/red-knowing.webp",
+     "size": [
+      1024,
+      1024
+     ],
+     "rect": [
+      585,
+      125,
+      750,
+      750
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.7,
+     "entrance": "scale",
+     "durationMs": 680,
+     "variant": {
+      "bot": "red-knowing"
+     },
+     "sourceSize": [
+      1024,
+      1024
+     ]
+    },
+    {
+     "file": "bot-intros/red-wild.webp",
+     "size": [
+      1024,
+      1024
+     ],
+     "rect": [
+      585,
+      125,
+      750,
+      750
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.7,
+     "entrance": "scale",
+     "durationMs": 680,
+     "variant": {
+      "bot": "red-wild"
+     },
+     "sourceSize": [
+      1024,
+      1024
+     ]
+    },
+    {
+     "file": "bot-intros/blue-relaxed.webp",
+     "size": [
+      1024,
+      1024
+     ],
+     "rect": [
+      585,
+      125,
+      750,
+      750
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.7,
+     "entrance": "scale",
+     "durationMs": 680,
+     "variant": {
+      "bot": "blue-relaxed"
+     },
+     "sourceSize": [
+      1024,
+      1024
+     ]
+    },
+    {
+     "file": "bot-intros/blue-sharp.webp",
+     "size": [
+      1024,
+      1024
+     ],
+     "rect": [
+      585,
+      125,
+      750,
+      750
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.7,
+     "entrance": "scale",
+     "durationMs": 680,
+     "variant": {
+      "bot": "blue-sharp"
+     },
+     "sourceSize": [
+      1024,
+      1024
+     ]
+    },
+    {
+     "file": "bot-intros/blue-patient.webp",
+     "size": [
+      1024,
+      1024
+     ],
+     "rect": [
+      585,
+      125,
+      750,
+      750
+     ],
+     "pivot": [
+      0.5,
+      0.5
+     ],
+     "parallaxDepth": 0.7,
+     "entrance": "scale",
+     "durationMs": 680,
+     "variant": {
+      "bot": "blue-patient"
+     },
+     "sourceSize": [
+      1024,
+      1024
+     ]
+    }
+   ],
+   "print": [
+    {
+     "value": "botName",
+     "rect": [
+      711,
+      756,
+      498,
+      48
+     ],
+     "alignment": "center",
+     "over": "red-careful",
+     "variant": {
+      "bot": "red-careful"
+     }
+    },
+    {
+     "value": "botName",
+     "rect": [
+      711,
+      756,
+      498,
+      48
+     ],
+     "alignment": "center",
+     "over": "red-knowing",
+     "variant": {
+      "bot": "red-knowing"
+     }
+    },
+    {
+     "value": "botName",
+     "rect": [
+      711,
+      756,
+      498,
+      48
+     ],
+     "alignment": "center",
+     "over": "red-wild",
+     "variant": {
+      "bot": "red-wild"
+     }
+    },
+    {
+     "value": "botName",
+     "rect": [
+      711,
+      756,
+      498,
+      48
+     ],
+     "alignment": "center",
+     "over": "blue-relaxed",
+     "variant": {
+      "bot": "blue-relaxed"
+     }
+    },
+    {
+     "value": "botName",
+     "rect": [
+      711,
+      756,
+      498,
+      48
+     ],
+     "alignment": "center",
+     "over": "blue-sharp",
+     "variant": {
+      "bot": "blue-sharp"
+     }
+    },
+    {
+     "value": "botName",
+     "rect": [
+      711,
+      756,
+      498,
+      48
+     ],
+     "alignment": "center",
+     "over": "blue-patient",
+     "variant": {
+      "bot": "blue-patient"
+     }
+    }
+   ],
+   "summary": "Select one character card and scale it into view. Print the game-provided character name on that card\u2019s blank nameplate."
+  }
+ ]
+}

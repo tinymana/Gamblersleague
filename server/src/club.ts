@@ -390,7 +390,7 @@ export class ClubRuntime {
       code: c.code, name: c.name, season: c.season, seasonName: LEAGUE.season.name, goal: LEAGUE.goal,
       seasonLabel: seasonLabel(c.season_key ?? '2026-12'), endsAt: seasonEndsAt(Date.now(), LEAGUE.season.timeZone),
       winner: c.winner_id ? { id: c.winner_id, name: this.nameOf(c.winner_id), at: c.winner_at! } : null,
-      champions: this.ledger.seasons(this.code, 6).filter((s) => s.champion_name).map((s) => ({ season: s.season, label: seasonLabel(s.season_key), name: s.champion_name!, net: s.champion_net ?? 0 })),
+      champions: this.ledger.seasons(this.code, 6).filter((s) => s.champion_name).map((s) => ({ season: s.season, label: seasonLabel(s.season_key), name: s.champion_name!, net: s.champion_net ?? 0, id: s.champion_id ?? null, team: s.champion_id ? this.ledger.player(s.champion_id)?.team ?? null : null })),
     };
   }
 

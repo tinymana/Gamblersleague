@@ -75,7 +75,7 @@ export interface ClubInfo {
   /** First player to a billion this season — a feat; the season still runs to month end. */
   winner: { id: string; name: string; at: number } | null;
   /** Past champions, newest first. */
-  champions: { season: number; label: string; name: string; net: number }[];
+  champions: { season: number; label: string; name: string; net: number; id: string | null; team: Team | null }[];
 }
 
 export interface TableSummary {

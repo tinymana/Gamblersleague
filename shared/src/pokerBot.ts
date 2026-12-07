@@ -22,15 +22,17 @@ export interface BotProfile {
   avatar: AvatarId;
   style: BotStyle;
   blurb: string;
+  /** Their intro card in the cutscene pack. */
+  card: 'red-careful' | 'red-knowing' | 'red-wild' | 'blue-relaxed' | 'blue-sharp' | 'blue-patient';
 }
 
 export const BOTS: BotProfile[] = [
-  { id: 'bot:rocco', name: 'Rocco', team: 'red', avatar: 'man-2', style: 'rock', blurb: 'Only plays the good ones.' },
-  { id: 'bot:dee', name: 'Dee', team: 'blue', avatar: 'woman-2', style: 'shark', blurb: 'Patient, then ruthless.' },
-  { id: 'bot:jojo', name: 'Jojo', team: 'red', avatar: 'man-4', style: 'maniac', blurb: 'Raises first, thinks later.' },
-  { id: 'bot:lou', name: 'Lou', team: 'blue', avatar: 'man-3', style: 'station', blurb: 'Hates to fold.' },
-  { id: 'bot:mira', name: 'Mira', team: 'red', avatar: 'woman-1', style: 'shark', blurb: 'Reads the table.' },
-  { id: 'bot:sal', name: 'Sal', team: 'blue', avatar: 'man-1', style: 'rock', blurb: 'Waits for aces.' },
+  { id: 'bot:rocco', name: 'Rocco', team: 'red', avatar: 'man-2', style: 'rock', blurb: 'Only plays the good ones.', card: 'red-careful' },
+  { id: 'bot:dee', name: 'Dee', team: 'blue', avatar: 'woman-2', style: 'shark', blurb: 'Patient, then ruthless.', card: 'blue-sharp' },
+  { id: 'bot:jojo', name: 'Jojo', team: 'red', avatar: 'man-4', style: 'maniac', blurb: 'Raises first, thinks later.', card: 'red-wild' },
+  { id: 'bot:lou', name: 'Lou', team: 'blue', avatar: 'man-3', style: 'station', blurb: 'Hates to fold.', card: 'blue-relaxed' },
+  { id: 'bot:mira', name: 'Mira', team: 'red', avatar: 'woman-1', style: 'shark', blurb: 'Reads the table.', card: 'red-knowing' },
+  { id: 'bot:sal', name: 'Sal', team: 'blue', avatar: 'man-1', style: 'rock', blurb: 'Waits for aces.', card: 'blue-patient' },
 ];
 export const botById = (id: string) => BOTS.find((b) => b.id === id);
 export const isBotId = (id: string) => id.startsWith('bot:');
