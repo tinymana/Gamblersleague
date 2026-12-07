@@ -61,6 +61,8 @@ export function startSfxTriggers(): () => void {
             if (s.lastAction === 'fold') audio.sfx('card-fold');
             else if (CHIP_FOR[s.lastAction] && s.bet > o.bet) audio.sfx(CHIP_FOR[s.lastAction]);
           }
+          // Your all-in went in and someone else took the pot: the rail groans.
+          if (s.playerId === store.you?.id && s.lastAction === 'all-in' && b.phase === 'showdown' && a.phase !== 'showdown' && s.won === 0 && b.seats.some((x) => x.won > 0)) audio.sfx('groan', { delayMs: 500, volume: 0.8 });
           if (s.won > 0 && o.won === 0) {
             audio.sfx('chip-collect', { delayMs: 250 });
             if (b.you?.seat === i || s.playerId === store.you?.id) audio.sfx('win-chime', { delayMs: 400 });
@@ -103,7 +105,23 @@ export function startSfxTriggers(): () => void {
   };
   document.addEventListener('pointerdown', tap, { capture: true });
 
-  const offs = [() => document.removeEventListener('pointerdown', tap, { capture: true }),
+  // The poker clock: soft ticks for your last five seconds to act.
+  const clock = setInterval(() => {
+    for (const [id, st] of store.games) {
+      const v = st as unknown as HoldemView;
+      if (v.kind !== 'holdem' || !v.you || v.msLeft == null) continue;
+      const left = store.msLeft(id, v.msLeft) ?? 0;
+      if (left > 0 && left <= 5500) audio.sfx('tick', { volume: left < 2500 ? 0.9 : 0.6 });
+    }
+  }, 1000);
+  let wasActive = store.you?.status === 'active';
+  const onStatus = () => {
+    const active = store.you?.status === 'active';
+    if (wasActive && store.you && !active) { audio.sfx('womp'); audio.sfx('groan', { delayMs: 600 }); } // busted for the season
+    wasActive = active;
+  };
+
+  const offs = [() => clearInterval(clock), store.on('you', onStatus), () => document.removeEventListener('pointerdown', tap, { capture: true }),
     store.on('game', (id) => onGame('game', id as string | undefined)), store.on('bj', (id) => onGame('bj', id as string | undefined)), store.on('rl', (id) => onGame('rl', id as string | undefined)),
     store.on('you', onYou),
   ];

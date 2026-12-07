@@ -3,6 +3,20 @@
 Newest first. The website's Dev Notes read the top entries of this file
 (`## version — Date · Title`, then top-level bullets).
 
+## 0.8.0 — December 7, 2026 · The Dice Pit, Keno Lounge and Big Six
+
+- **Craps** in the Dice Pit. One shared game: the dice roll every 12 seconds while anyone's at the table.
+  - Pass, Don't Pass, Come and Don't Come, with up to 3× odds at true odds.
+  - Place bets on 4–10, the Field, Big 6/8, hardways, and the centre bets (Any Seven, Any Craps, Yo, Aces, Midnight, Horn, C & E).
+  - The point and its puck, a shooter who passes the dice on a seven-out, and a stickman's call for every roll.
+  - Line and come bets ride from roll to roll until they win or lose; each one settles exactly once, on the roll that decides it.
+- **Sic Bo** next door: three dice under the dome every 18 seconds. Small, Big, totals 4–17 (up to 60:1) and singles.
+- **Keno Lounge**: 20 balls out of 80 every 25 seconds. Mark 1–10 numbers on the board or Quick pick; play up to five tickets a draw. The balls come out one at a time, and your hits light up as they land.
+- **Big Six Money Wheel** at centre stage: a 54-segment wheel with a leather flapper, $1 to $20 and the GL special at 24:1, spinning every 18 seconds.
+- **The wheels pop up for the spin.** Roulette and the Big Six no longer keep a wheel on the betting screen: it pops up over the table when betting closes, lands on the result with your win or loss, then closes itself after a few seconds (or tap to close). The felt and your chips get the whole screen while you bet.
+- All four use the CD's felts from the tabletop pack. On phones each gets full-size bet buttons under the felt, and keno gets a big number grid.
+- Player cards cover the new games: bets placed and won, favourite bet, most common roll or stop, best keno catch.
+
 ## 0.7.1 — December 7, 2026 · Music and sound
 
 - **Your future bass soundtrack is in**, loudness-matched and streamed one track at a time:
@@ -25,6 +39,11 @@ Newest first. The website's Dev Notes read the top entries of this file
     - a soft rising tone tells you it's your turn at poker or blackjack;
     - a low buzz plays when an action is refused;
     - a soft click plays on every button.
+    - footsteps on the carpet while you walk;
+    - the floor murmur gives way to a quiet card room at the poker tables;
+    - a clock ticks for your last five seconds to act at poker;
+    - the rail groans when your all-in loses, and a sad womp plays when you bust out or a debt hits your team;
+    - the velvet rope unhooks when High Limit or the Rank 100 Pit opens to you.
 - **Sound controls**: a sound button in the top bar, plus music and effects sliders and Mute in the menu. Music pauses when you switch away from the app, and starts on your first tap, as browsers require.
 
 ## 0.7.0 — December 7, 2026 · Cutscenes

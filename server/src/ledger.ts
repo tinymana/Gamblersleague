@@ -363,6 +363,22 @@ export class Ledger {
     });
   }
 
+  /**
+   * Craps: settle what this roll decided and carry the bets that are still riding (a line bet
+   * waiting on its point, a place bet) into the next roll's round, all in one step. Each wager is
+   * settled exactly once, on the roll that decides it; a restart voids and refunds whatever is open.
+   */
+  settleAndCarry(roundId: string, payouts: Map<string, number>, carry: string[], nextRoundId: string | null, summary?: unknown, details?: Map<string, unknown>): SettleEvents {
+    return tx(this.db, () => {
+      if (carry.length) {
+        if (!nextRoundId || this.roundStatus(nextRoundId) !== 'open') throw new Error('carry needs an open round');
+        const move = this.db.prepare("UPDATE wagers SET round_id = ? WHERE id = ? AND round_id = ? AND status = 'open'");
+        for (const id of carry) if (Number(move.run(nextRoundId, id, roundId).changes) !== 1) throw new Error(`can't carry wager ${id}`);
+      }
+      return this.settleRound(roundId, payouts, summary, details);
+    });
+  }
+
   /** The club's running slot jackpot (seeded the first time it's asked for). */
   jackpot(code: string): { amount: number; cents: number; hits: number; lastWinner: string | null; lastAmount: number | null; lastAt: number | null } {
     this.db.prepare('INSERT OR IGNORE INTO jackpots (club_code, cents) VALUES (?, ?)').run(code, SLOTS.jackpotSeed * 100);

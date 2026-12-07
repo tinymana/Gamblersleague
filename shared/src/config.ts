@@ -22,7 +22,7 @@ export type GameKind =
   | 'holdem' | 'baccarat' | 'three-card' | 'caribbean' | 'pai-gow'
   | 'omaha-low' | 'follow-the-queen' | 'baseball' | 'midnight-baseball'
   | 'slots'
-  | 'craps' | 'keno' | 'big-six';
+  | 'craps' | 'keno' | 'big-six' | 'sic-bo';
 
 export interface DealerDef {
   name: string;
@@ -141,6 +141,18 @@ export const LEAGUE = {
     pokerBotMaxMs: 1_500,
     pokerNextHandMs: 2_500,
     pokerShowdownMs: 5_000,
+    crapsBetMs: 12_000,
+    crapsRollMs: 2_200,
+    crapsResultMs: 3_000,
+    sicBoBetMs: 18_000,
+    sicBoShakeMs: 3_000,
+    sicBoResultMs: 5_000,
+    wheelBetMs: 18_000,
+    wheelSpinMs: 7_000,
+    wheelResultMs: 5_000,
+    kenoBetMs: 25_000,
+    kenoBallMs: 350,
+    kenoResultMs: 7_000,
   },
   /** Live poker: bots fill seats until a table has this many players, and only while a person is seated. */
   poker: { fillTo: 4 },
@@ -167,10 +179,6 @@ const RL_PAYOUTS = [
   'Dozen and Column 2:1 · Red/Black, Odd/Even, 1–18/19–36 1:1',
 ];
 
-const soon = (game: GameKind, art: string, felt: Felt, name: string, area: string, tile: { x: number; y: number }, note: string): TableDef => ({
-  id: `${game}-1`, game, art, felt, name, area, room: 'floor', tile, playable: false, seats: 0, minBet: 0, maxBet: 0,
-  rules: [note], payouts: [],
-});
 
 export const TABLES: TableDef[] = [
   {
@@ -240,7 +248,18 @@ export const TABLES: TableDef[] = [
     ],
     payouts: ['Win both: 1:1 less 5% commission, rounded down.', 'Win one: push.', 'Lose both: lose.'],
   },
-  soon('big-six', 'money-wheel', 'blue', 'Big Six Money Wheel', 'Center Stage', { x: 12, y: 11 }, 'Scheduled communal lobby event. Opens with the full opening floor.'),
+  {
+    id: 'big-six-1', game: 'big-six', art: 'money-wheel', felt: 'blue', name: 'Big Six Money Wheel', area: 'Center Stage', room: 'floor',
+    tile: { x: 12, y: 11 }, playable: true, seats: 8, minBet: 1, maxBet: 500, maxTotal: 2_000,
+    dealer: { name: 'Vinnie “Big Wheel” Russo', level: 1, personality: 'Gives the wheel a heave and counts the clicks out loud.' },
+    rules: [
+      'A 54-segment money wheel. One shared spin for everyone at the table every 18 seconds.',
+      'Bet on the symbol you think the leather flapper stops on: $1, $2, $5, $10, $20 or the GL special.',
+      'Segments: 24 × $1, 15 × $2, 7 × $5, 4 × $10, 2 × $20, 2 × GL.',
+      'Like every real Big Six wheel, the house edge is steep: from about 7% on GL to 22% on $5 and $20.',
+    ],
+    payouts: ['$1 pays 1:1 · $2 2:1 · $5 5:1 · $10 10:1 · $20 20:1 · GL 24:1.'],
+  },
   {
     id: 'holdem-1', game: 'holdem', art: 'holdem', felt: 'black', name: 'No-Limit Hold’em', area: 'Live Poker Room', room: 'floor',
     tile: { x: 6, y: 17 }, playable: true, seats: 6, minBet: 10, maxBet: 1_000,
@@ -324,8 +343,57 @@ export const TABLES: TableDef[] = [
     ],
     payouts: ['The last hand standing, or the best five at the end, wins the pot.'],
   },
-  soon('craps', 'craps', 'blue', 'Craps', 'Dice Pit', { x: 18, y: 16 }, 'Pass, Don’t Pass, Come, Don’t Come and odds. Arrives with the full opening floor.'),
-  soon('keno', 'keno', 'blue', 'Keno Lounge', 'Keno Lounge', { x: 18, y: 3 }, 'Shared timed draws with individual tickets. Arrives with the full opening floor.'),
+  {
+    id: 'craps-1', game: 'craps', art: 'craps', felt: 'blue', name: 'Craps', area: 'Dice Pit', room: 'floor',
+    tile: { x: 17, y: 16 }, playable: true, seats: 8, minBet: 5, maxBet: 500, maxTotal: 2_000,
+    dealer: { name: 'Augie “Stickman” Bell', level: 2, personality: 'Calls every roll in rhyme. Never says “seven” at a hot table.' },
+    rules: [
+      'One shared game: the dice roll every 12 seconds while anyone is at the table. Everyone bets on the same rolls.',
+      'Come-out roll: 7 or 11 wins the Pass Line, 2, 3 or 12 loses it. Any other number becomes the point.',
+      'Then the point has to roll again before a 7. Point made: Pass wins. Seven out: Pass loses and the dice pass to the next shooter.',
+      'Don’t Pass is the opposite (12 on the come-out pushes). Come and Don’t Come work the same way, starting on any roll after the point is set.',
+      'Odds: once your line or come bet has a point, back it with up to 3× odds, paid at true odds with no house edge.',
+      'Place bets and hardways stay up until they win or lose, and are off on the come-out roll. Field and the centre bets are one roll.',
+      'Line and come bets can’t be taken down once they have a point. “Clear” takes back the bets you put down this roll.',
+      'Horn bets go down in multiples of 4 (one unit on each of 2, 3, 11 and 12).',
+    ],
+    payouts: [
+      'Pass, Don’t Pass, Come, Don’t Come, Field (3–11), Big 6/8: 1:1 · Field 2 or 12: 2:1.',
+      'Odds: 4/10 2:1 · 5/9 3:2 · 6/8 6:5 (laid the other way on Don’t). Place: 4/10 9:5 · 5/9 7:5 · 6/8 7:6.',
+      'Hard 4/10 7:1 · Hard 6/8 9:1 · Any Seven 4:1 · Any Craps 7:1 · 2 or 12 30:1 · 3 or 11 15:1 · C & E 3:1 craps, 7:1 eleven.',
+    ],
+  },
+  {
+    id: 'sic-bo-1', game: 'sic-bo', art: 'sic-bo', felt: 'blue', name: 'Sic Bo', area: 'Dice Pit', room: 'floor',
+    tile: { x: 21, y: 16 }, playable: true, seats: 8, minBet: 1, maxBet: 500, maxTotal: 2_000,
+    dealer: { name: 'Mei “Three Dice” Tan', level: 1, personality: 'Lifts the dome slowly. Enjoys it a little too much.' },
+    rules: [
+      'Three dice shaken under a dome. One shared shake for everyone at the table every 18 seconds.',
+      'Small: total 4–10. Big: total 11–17. Both lose on any triple.',
+      'Totals pay by how hard they are to roll. Singles pay for each die that shows your number.',
+    ],
+    payouts: [
+      'Small / Big 1:1.',
+      'Total 4 or 17 60:1 · 5 or 16 30:1 · 6 or 15 17:1 · 7 or 14 12:1 · 8 or 13 8:1 · 9–12 6:1.',
+      'Single: one die 1:1 · two dice 2:1 · three dice 3:1.',
+    ],
+  },
+  {
+    id: 'keno-1', game: 'keno', art: 'keno', felt: 'blue', name: 'Keno Lounge', area: 'Keno Lounge', room: 'floor',
+    tile: { x: 18, y: 3 }, playable: true, seats: 8, minBet: 1, maxBet: 100, maxTotal: 500,
+    dealer: { name: 'Dot “Lucky Balls” Harper', level: 1, personality: 'Reads every number like it’s the last one.' },
+    rules: [
+      'A shared draw every 25 seconds: 20 balls out of 80.',
+      'Mark 1 to 10 numbers on a ticket and bet. You can play up to five tickets a draw.',
+      'You win by how many of your numbers come up. Pick 10 also pays if none of yours come up.',
+    ],
+    payouts: [
+      'Pick 1: 1 hit 3.4× · Pick 2: 2 hits 14× · Pick 3: 2 = 2×, 3 = 45× · Pick 4: 2 = 1×, 3 = 6×, 4 = 140× · Pick 5: 3 = 3×, 4 = 25×, 5 = 600×.',
+      'Pick 6: 3 = 1×, 4 = 7×, 5 = 100×, 6 = 1,600× · Pick 7: 3 = 1×, 4 = 3×, 5 = 20×, 6 = 350×, 7 = 5,000×.',
+      'Pick 8: 4 = 2×, 5 = 12×, 6 = 90×, 7 = 1,500×, 8 = 10,000× · Pick 9: 4 = 1×, 5 = 6×, 6 = 45×, 7 = 350×, 8 = 4,500×, 9 = 25,000×.',
+      'Pick 10: 0 = 3×, 5 = 2×, 6 = 22×, 7 = 140×, 8 = 1,200×, 9 = 6,000×, 10 = 60,000×. (Multiples are the total paid back for your bet.)',
+    ],
+  },
 ];
 
 export function rankFor(bankroll: number): { rank: RankDef; next: RankDef | null } {

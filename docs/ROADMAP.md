@@ -10,9 +10,9 @@ Title screen, club join and reconnect, the shared floor, a persistent bankroll, 
 
 Caribbean Stud, Three Card Poker, Punto Banco and Pai Gow Poker; monthly seasons with recorded standings and resets; the house loan; person-like avatars.
 
-## 3. Dice, keno and the wheel — next
+## 3. Dice, keno and the wheel — shipped in 0.8.0
 
-Craps (Pass, Don't Pass, Come, Don't Come, odds; point, shooter and wagers persisted), keno (shared timed draws, individual tickets) and the Big Six Money Wheel as a scheduled lobby event.
+Craps (Pass, Don't Pass, Come, Don't Come, 3× odds, place bets, Field, hardways and the centre bets; point, puck and shooter; riding bets are carried roll to roll in the ledger and settle once), Sic Bo, keno (shared timed draws, up to five tickets) and the Big Six Money Wheel. Big Six runs as a regular shared table every 18 seconds rather than a scheduled lobby event, so it's always there to play (the CD can still make it an event). Next on the house side: Red Dog and bingo (the bingo card, draw and scoring are already written in `shared/src/draws.ts`), then Casino War, Three Card Draw and Jacks or Better, which also have felts in the pack.
 
 ## 4. League play
 
@@ -24,7 +24,7 @@ Craps (Pass, Don't Pass, Come, Don't Come, odds; point, shooter and wagers persi
 
 ## 5. Expand
 
-Pot-Limit Omaha High, Omaha Hi-Lo 8, Seven-Card Stud, Five-Card Draw, High Chicago, Black Mariah, Crazy Pineapple and 444. Red Dog, Three Card Draw and Jacks or Better. Omaha Low, Follow the Queen, Baseball and Midnight Baseball shipped in 0.6.0, to the house rules in [POKER_VARIANTS_SPEC.md](POKER_VARIANTS_SPEC.md). Still to do there: Omaha Hi-Lo 8-or-better has no table yet, so the spec's "Hi-Lo regression" check waits for it. League slots (Red and Blue cabinets, a running club jackpot) also shipped in 0.6.0. Cutscenes shipped in 0.7.0. Tabled by the creative director (Dec 7): Team Timeout (benching a cold teammate). Next: sound (Suno music in a future bass style, ElevenLabs effects), a win-streak tracker for the hot-streak scene, then the remaining house games (craps, sic bo, keno, Big Six).
+Pot-Limit Omaha High, Omaha Hi-Lo 8, Seven-Card Stud, Five-Card Draw, High Chicago, Black Mariah, Crazy Pineapple and 444. Red Dog, Three Card Draw and Jacks or Better. Omaha Low, Follow the Queen, Baseball and Midnight Baseball shipped in 0.6.0, to the house rules in [POKER_VARIANTS_SPEC.md](POKER_VARIANTS_SPEC.md). Still to do there: Omaha Hi-Lo 8-or-better has no table yet, so the spec's "Hi-Lo regression" check waits for it. League slots (Red and Blue cabinets, a running club jackpot) also shipped in 0.6.0. Cutscenes shipped in 0.7.0. Tabled by the creative director (Dec 7): Team Timeout (benching a cold teammate). Next: sound (Suno music in a future bass style, ElevenLabs effects), a win-streak tracker for the hot-streak scene, then the remaining house games (craps, sic bo, keno and Big Six shipped in 0.8.0; Red Dog and bingo are next).
 
 ## Open questions for the creative director
 

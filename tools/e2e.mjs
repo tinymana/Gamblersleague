@@ -111,24 +111,40 @@ await B.keyboard.press('Escape');
 await B.evaluate(() => window.__gl.panels.openTable('rl-1'));
 await B.click('.sheet button:has-text("Join table")');
 await A.waitForSelector('.rl-stage'); await B.waitForSelector('.rl-stage');
-// Bets are only taken while the wheel isn't spinning, and seven taps take a while in the software-rendered
-// test browser: wait for a freshly opened betting window (the 20-second clock just started).
-await A.waitForFunction(() => { const r = window.__gl.store.rl.get('rl-1'); return r?.phase === 'betting' && (window.__gl.store.msLeft('rl-1', r.msLeft) ?? 0) > 16_000; }, null, { timeout: 90_000, polling: 100 });
-await A.click('.rl-stage .hot[aria-label^="Red"]'); await wait(200);
-await A.click('.rl-stage .hot[aria-label="17 black"]'); await wait(200);
-await B.click('.chip-btn[aria-label="10 chip"]');
-await B.click('.rl-stage .hot[aria-label^="1st 12"]'); await wait(200);
-await B.click('.bet-kinds button:has-text("Split")');
-await B.click('.rl-stage .hot[aria-label="8 black"]');
-await B.click('.rl-stage .hot[aria-label="11 black"]'); await wait(400);
-// The software-rendered test browser can be slow to send: wait for both of Alice's bets.
-await A.waitForFunction(() => window.__gl.store.rl.get('rl-1').myBets.length === 2, null, { timeout: 8000 }).catch(() => {});
+// Bets are only taken while the wheel isn't spinning, and seven taps can take a long time in the
+// software-rendered test browser. Place them in a fresh window; if the wheel spun partway through
+// (the spin number moved on), try again in the next window.
+for (let attempt = 0; attempt < 3; attempt++) {
+  await A.waitForFunction(() => { const r = window.__gl.store.rl.get('rl-1'); return r?.phase === 'betting' && (window.__gl.store.msLeft('rl-1', r.msLeft) ?? 0) > 16_000; }, null, { timeout: 90_000, polling: 100 });
+  const spin0 = await A.evaluate(() => window.__gl.store.rl.get('rl-1').spin);
+  // Both players bet at once (each click takes a couple of seconds in this software-rendered browser).
+  await Promise.all([
+    (async () => {
+      await A.click('.rl-stage .hot[aria-label^="Red"]');
+      await A.click('.rl-stage .hot[aria-label="17 black"]');
+    })(),
+    (async () => {
+      await B.click('.chip-btn[aria-label="10 chip"]');
+      await B.click('.rl-stage .hot[aria-label^="1st 12"]');
+      await B.click('.bet-kinds button:has-text("Split")');
+      await B.click('.rl-stage .hot[aria-label="8 black"]');
+      await B.click('.rl-stage .hot[aria-label="11 black"]');
+    })(),
+  ]);
+  await wait(400);
+  await A.waitForFunction(() => window.__gl.store.rl.get('rl-1').myBets.length === 2, null, { timeout: 8000 }).catch(() => {});
+  const spun = await A.evaluate((s0) => window.__gl.store.rl.get('rl-1').spin !== s0, spin0);
+  if (!spun) break;
+  console.log('   (the wheel spun mid-placement on this slow machine; placing again in the next window)');
+  await B.click('.bet-kinds button:has-text("Straight")').catch(() => {});
+}
 const betsA = await A.evaluate(() => window.__gl.store.rl.get('rl-1').myBets.map((b) => b.label));
 const betsB = await B.evaluate(() => window.__gl.store.rl.get('rl-1').myBets.map((b) => b.label));
 check(betsA.length === 2 && betsB.length === 2, `bets placed — Alice: ${betsA.join(', ')} · Bob: ${betsB.join(', ')}`);
 await shot(A, '06-roulette-bets');
 await A.waitForFunction(() => window.__gl.store.rl.get('rl-1').phase === 'spinning', null, { timeout: 30000 });
 await wait(2500); await shot(B, '07-roulette-spinning');
+check(await B.evaluate(() => !!document.querySelector('.spin-pop canvas')), 'the roulette wheel pops up over the table while it spins');
 await A.waitForFunction(() => window.__gl.store.rl.get('rl-1').phase === 'result', null, { timeout: 15000 });
 await B.waitForFunction(() => window.__gl.store.rl.get('rl-1').phase === 'result', null, { timeout: 15000 });
 await wait(400);
@@ -229,6 +245,47 @@ await A.evaluate(() => window.__gl.panels.close());
 const audit = await you(A);
 check(audit.inPlay === 0 && audit.wallet + audit.inPlay - audit.loan === audit.bankroll, `Alice's books balance after the card pit: wallet ${audit.wallet}, net worth ${audit.bankroll}`);
 
+// ---- dice pit, keno and the wheel: craps, sic bo, keno, Big Six -----------------------------
+async function railRound(page, id, label, place, done) {
+  await page.evaluate((t) => { window.__gl.panels.close(); window.__gl.panels.openTable(t); }, id);
+  await page.click('.sheet .actions-top button:has-text("Join table")');
+  await page.waitForSelector('.rail-stage');
+  // Bets go down in a betting window with time to spare (the software-rendered browser is slow).
+  await page.waitForFunction((t) => { const g = window.__gl.store.games.get(t); return g && (g.phase === 'idle' || (g.phase === 'betting' && (window.__gl.store.msLeft(t, g.msLeft) ?? 0) > 6000)); }, id, { timeout: 60000, polling: 100 });
+  await place(page);
+  await wait(400);
+  const st = await gameState(page, id);
+  const mine = st.myBets.map((b) => `${b.label} ${b.amount}`);
+  check(mine.length > 0, `${label}: bets on the felt (${mine.join(', ')})`);
+  await page.waitForFunction((t) => window.__gl.store.games.get(t)?.phase === 'result', id, { timeout: 60000 });
+  await wait(300);
+  const res = await gameState(page, id);
+  check(res.myBets.length > 0 && res.myBets.every((b) => b.payout != null), `${label}: ${done(res)} · payouts ${res.myBets.map((b) => b.payout).join('/')}`);
+  await shot(page, `24-${id}-result`);
+}
+await railRound(A, 'craps-1', 'Craps', async (p) => {
+  await p.click('.chip-btn[aria-label="10 chip"]');
+  await p.click('.rail-hot[aria-label*="on Field"]');
+  await p.click('.rail-hot[aria-label*="on Any Seven"]');
+}, (r) => `rolled ${r.dice.join('+')} — ${r.call}`);
+await railRound(A, 'sic-bo-1', 'Sic Bo', async (p) => {
+  await p.click('.chip-btn[aria-label="10 chip"]');
+  await p.click('.rail-hot[aria-label*="on Big"]');
+  await p.click('.rail-hot[aria-label*="on Single 6"]');
+}, (r) => `dice ${r.dice.join(' ')}`);
+await railRound(A, 'big-six-1', 'Big Six', async (p) => {
+  await p.click('.chip-btn[aria-label="5 chip"]');
+  await p.click('.rail-hot[aria-label*="$1 · 1:1"]');
+  await p.click('.rail-hot[aria-label*="GL · 24:1"]');
+}, (r) => `the wheel stopped on ${r.landed}`);
+check(await A.evaluate(() => (window.__spinPops ?? []).some((k) => k.startsWith('big-six-1:')) && !document.querySelector('.sheet canvas')), 'the money wheel pops up for the spin instead of taking space on the screen');
+await railRound(A, 'keno-1', 'Keno', async (p) => {
+  for (const n of [7, 17, 27, 42]) await p.click(`.keno-stage .rail-hot[aria-label^="Number ${n}"]`);
+  await p.click('.controls button:has-text("Play ticket")');
+}, (r) => `20 balls drawn, your Pick 4 caught ${r.myBets[0].hits}`);
+check((await you(A)).inPlay === 0, 'nothing left riding after the rail games');
+await A.evaluate(() => window.__gl.panels.close()); await wait(300);
+
 // ---- Red vs Blue and the player card ---------------------------------------------------------
 check((await you(A)).team === 'red' && (await you(B)).team === 'blue', 'Alice joined Team Red, Bob Team Blue');
 await A.click('button[aria-label="Leaderboard"]'); await A.waitForSelector('.lb');
@@ -263,7 +320,7 @@ await A.click('.lb .name-link:has-text("Alice")');
 await A.waitForSelector('.stat-grid'); await wait(300);
 const prof = await A.evaluate(() => window.__gl.store.profile);
 const gamesPlayed = prof.games.map((g) => g.label);
-check(['Blackjack', 'Roulette', 'Three Card Poker', 'Caribbean Stud', 'Punto Banco', 'Pai Gow Poker'].every((g) => gamesPlayed.includes(g)), `player card covers every game played (${gamesPlayed.join(', ')})`);
+check(['Blackjack', 'Roulette', 'Three Card Poker', 'Caribbean Stud', 'Punto Banco', 'Pai Gow Poker', 'Craps', 'Sic Bo', 'Big Six Money Wheel', 'Keno'].every((g) => gamesPlayed.includes(g)), `player card covers every game played (${gamesPlayed.join(', ')})`);
 check(prof.overall.net === prof.games.reduce((x, g) => x + g.net, 0) && prof.overall.net === (await you(A)).bankroll - 1000, `player card net (${prof.overall.net}) matches the bankroll change`);
 await shot(A, '29-player-card');
 await A.evaluate(() => document.querySelectorAll('.game-stats')[0]?.scrollIntoView()); await wait(200); await shot(A, '30-player-card-games');
@@ -453,8 +510,8 @@ await playVariant(M, 'midnight-1', 'Midnight Baseball on iPhone', '39-mobile-mid
   check(muted === true && (await A.evaluate(() => window.__gl.audio.settings.muted)) === false, 'the HUD sound button mutes and unmutes');
   const bad = await A.evaluate(async () => { const out = []; for (const f of ['title', 'floor', 'poker', 'slots', 'high-limit', 'red-vs-blue', 'champion', 'sting-jackpot', 'sting-big-win', 'sting-aww']) { const r = await fetch(`assets/audio/music/${f}.mp3`, { method: 'HEAD' }); if (!r.ok) out.push(f); } return out; });
   check(bad.length === 0, `all ten music files are served${bad.length ? ` (missing ${bad.join(', ')})` : ''}`);
-  const sfxBad = await A.evaluate(async () => { const out = []; for (const f of ['card-deal-1', 'card-deal-2', 'card-deal-3', 'card-deal-4', 'card-flip-1', 'card-flip-2', 'card-fold-1', 'card-shuffle-1', 'chip-single-1', 'chip-stack-1', 'chip-big-push-1', 'chip-collect-1', 'roulette-spin-1', 'roulette-drop-1', 'coins-1', 'coins-2', 'coins-3', 'coins-4', 'coin-pour-1', 'slot-spin-1', 'reel-stop-1', 'slot-win-1', 'slot-win-2', 'slot-win-3', 'win-chime-1', 'win-chime-2', 'win-chime-3', 'jackpot-alarm-1', 'crowd-1', 'crowd-2', 'crowd-3', 'crowd-4', 'badge-1', 'neon-1', 'neon-2', 'neon-3', 'neon-4', 'rise-1', 'rise-2', 'rise-3', 'buzz-1', 'buzz-2', 'tap-1', 'ambience-floor']) { const r = await fetch(`assets/audio/sfx/${f}.mp3`, { method: 'HEAD' }); if (!r.ok) out.push(f); } return out; });
-  check(sfxBad.length === 0, `all 44 sound files are served${sfxBad.length ? ` (missing ${sfxBad.join(', ')})` : ''}`);
+  const sfxBad = await A.evaluate(async () => { const out = []; for (const f of ['card-deal-1', 'card-deal-2', 'card-deal-3', 'card-deal-4', 'card-flip-1', 'card-flip-2', 'card-fold-1', 'card-shuffle-1', 'chip-single-1', 'chip-stack-1', 'chip-big-push-1', 'chip-collect-1', 'roulette-spin-1', 'roulette-drop-1', 'coins-1', 'coins-2', 'coins-3', 'coins-4', 'coin-pour-1', 'slot-spin-1', 'reel-stop-1', 'slot-win-1', 'slot-win-2', 'slot-win-3', 'win-chime-1', 'win-chime-2', 'win-chime-3', 'jackpot-alarm-1', 'crowd-1', 'crowd-2', 'crowd-3', 'crowd-4', 'badge-1', 'neon-1', 'neon-2', 'neon-3', 'neon-4', 'rise-1', 'rise-2', 'rise-3', 'buzz-1', 'buzz-2', 'tap-1', 'ambience-floor', 'tick-1', 'groan-1', 'groan-2', 'groan-3', 'groan-4', 'womp-1', 'rope-1', 'steps-1', 'steps-2', 'steps-3', 'steps-4', 'ambience-poker']) { const r = await fetch(`assets/audio/sfx/${f}.mp3`, { method: 'HEAD' }); if (!r.ok) out.push(f); } return out; });
+  check(sfxBad.length === 0, `all 56 sound files are served${sfxBad.length ? ` (missing ${sfxBad.join(', ')})` : ''}`);
   const played = await A.evaluate(async () => { const a = window.__gl.audio; const n = a.sfxPlayed; a.sfx('chip-stack'); a.sfx('card-flip'); for (let i = 0; i < 40 && a.sfxPlayed < n + 2; i++) await new Promise((r) => setTimeout(r, 100)); return a.sfxPlayed - n; });
   check(played >= 2, `sound effects decode and play (${played} of 2)`);
 }
@@ -464,20 +521,23 @@ await playVariant(M, 'midnight-1', 'Midnight Baseball on iPhone', '39-mobile-mid
   const play = (P, id, state) => P.evaluate(([i, st]) => { window.__cutDone = false; window.__gl.playCutscene(i, st).then(() => { window.__cutDone = true; }); }, [id, state]);
   await A.evaluate(() => window.__gl.panels.close());
   await play(A, 'champion', { team: 'blue', caption: 'Alice wins Dec 2026 with 1,234,567 chips!' });
-  await A.waitForSelector('.cutscene .cut-stage'); await wait(1800); await shot(A, '45-cutscene-champion');
+  // Measure as soon as the layers are in: the scene is only a few seconds long and this browser is slow.
+  await A.waitForSelector('.cutscene .cut-stage .cut-img');
   const fit = await A.evaluate(() => { const r = document.querySelector('.cut-stage').getBoundingClientRect(); return { w: Math.round(r.width), h: Math.round(r.height), imgs: document.querySelectorAll('.cutscene .cut-img').length, layers: [...document.querySelectorAll('.cutscene .cut-img')].map((i) => i.src.split('/').pop()) }; });
+  await wait(600); await shot(A, '45-cutscene-champion');
   check(fit.w === 1440 && fit.h === 810 && !fit.layers.includes('confetti-red.webp') && fit.layers.includes('confetti-blue.webp'), `champion cutscene fills a 16:9 stage (${fit.w}×${fit.h}) with Team Blue confetti only (${fit.imgs} layers)`);
-  await A.mouse.click(700, 450);
-  await A.waitForFunction(() => window.__cutDone, null, { timeout: 5000 });
+  await A.mouse.click(700, 450).catch(() => {});
+  await A.waitForFunction(() => window.__cutDone, null, { timeout: 8000 });
   check(!(await A.$('.cutscene')), 'a tap skips the cutscene');
   await play(A, 'bot-intros', { bot: 'red-careful', text: { botName: 'Rocco' }, caption: 'Rocco · Team Red · Only plays the good ones.' });
-  await wait(1600); await shot(A, '46-cutscene-bot-rocco');
+  await A.waitForSelector('.cutscene .cut-print', { timeout: 8000 }).catch(() => {});
   const printed = await A.evaluate(() => document.querySelector('.cut-print')?.textContent);
+  await shot(A, '46-cutscene-bot-rocco');
   check(printed === 'Rocco', `bot intro prints the bot’s name on the card (${printed})`);
-  await A.keyboard.press('Escape'); await A.waitForFunction(() => window.__cutDone, null, { timeout: 5000 });
+  await A.keyboard.press('Escape'); await A.waitForFunction(() => window.__cutDone, null, { timeout: 8000 });
   await play(A, 'rank-up', { rank: 'high-roller', text: { rankName: 'High Roller' }, caption: 'Rank up: you’re a High Roller now.' });
-  await wait(2200); await shot(A, '47-cutscene-rank-up');
-  await A.keyboard.press('Escape'); await A.waitForFunction(() => window.__cutDone, null, { timeout: 5000 });
+  await wait(1200); await shot(A, '47-cutscene-rank-up');
+  await A.keyboard.press('Escape'); await A.waitForFunction(() => window.__cutDone, null, { timeout: 8000 });
   // A real trigger: with cutscenes on, borrowing from the house plays the loan scene.
   await A.evaluate(() => localStorage.setItem('gl:cutscenes:off', '0'));
   await A.evaluate(() => window.__gl.net.send({ t: 'loan.take' }));
@@ -490,8 +550,9 @@ await playVariant(M, 'midnight-1', 'Midnight Baseball on iPhone', '39-mobile-mid
   // iPhone, portrait: letterboxed stage with a readable caption and a big Skip button.
   await M.evaluate(() => window.__gl.panels.close());
   await play(M, 'jackpot', { caption: 'JACKPOT! You win 54,321 chips.' });
-  await M.waitForSelector('.cutscene .cut-stage'); await wait(1800); await shot(M, '49-mobile-cutscene-jackpot');
+  await M.waitForSelector('.cutscene .cut-stage .cut-img');
   const mob = await M.evaluate(() => { const st = document.querySelector('.cut-stage').getBoundingClientRect(); const sk = document.querySelector('.cut-skip').getBoundingClientRect(); const cap = getComputedStyle(document.querySelector('.cut-caption')).fontSize; return { st: [Math.round(st.width), Math.round(st.height)], skip: [Math.round(sk.width), Math.round(sk.height)], cap }; });
+  await shot(M, '49-mobile-cutscene-jackpot');
   check(mob.st[0] >= 390 && mob.skip[1] >= 44 && parseFloat(mob.cap) >= 15, `mobile cutscene: stage ${mob.st.join('×')}, skip ${mob.skip.join('×')}, caption ${mob.cap}`);
   await M.tap('.cut-skip', { timeout: 3000 }).catch(() => {}); // (a slow test machine may finish the scene first)
   await M.waitForFunction(() => window.__cutDone, null, { timeout: 10_000 });

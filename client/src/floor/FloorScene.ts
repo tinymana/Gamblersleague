@@ -8,6 +8,7 @@ import { FLOOR, ZONES, approachTile, findPath, inBounds, isBlocked } from '../..
 import type { FloorPlayer } from '../../../shared/src/protocol.js';
 import { WHEEL_ORDER, colorOf } from '../../../shared/src/roulette.js';
 import { store } from '../store';
+import { audio } from '../audio';
 import { tableArt } from '../tabletops';
 import avatarSheets from './avatarSheets.json';
 
@@ -663,6 +664,7 @@ export class FloorScene extends Phaser.Scene {
       }
     }
 
+    audio.setWalking(!!(dx || dy || this.path.length) && !this.seatedAt);
     const now = performance.now();
     const moved = Math.abs(this.me.x - this.lastSent.x) + Math.abs(this.me.y - this.lastSent.y) > 0.01;
     if (moved && now - this.lastSent.at > 100 && !this.seatedAt) {

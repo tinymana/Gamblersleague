@@ -121,4 +121,10 @@ The creative director's ElevenLabs effects have leading silence trimmed. They're
 | buzz | 2 | muted low digital buzz | refused actions |
 | tap | 1 | soft glassy click (take 4 was near-silent, left out) | buttons |
 | roulette-spin, roulette-drop | 1 each | wheel spin, ball bouncing | roulette |
+| tick | 1 | quiet clock tick | your last five seconds to act at poker |
+| groan | 4 | small crowd groaning (3.5 s) | your all-in loses, busting out, debt hit |
+| womp | 1 | plaque slid + sad womp (3.5 s) | busting out, debt hit |
+| rope | 1 | velvet rope unhooked | High Limit and Rank 100 Pit unlocks |
+| steps | 4 | footsteps on carpet, each made into a 6.5 s loop | while your avatar walks |
+| ambience-poker | — | quiet card room, take 4, seamless 28 s loop | at the poker tables, instead of the floor loop |
 | ambience-floor | — | distant busy casino, take 4, made into a seamless 28 s loop | under the music, on the effects volume |

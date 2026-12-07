@@ -30,12 +30,12 @@ export function mountFloor(root: HTMLElement, net: Net) {
     if (def.poker) return 'poker';
     return def.room !== 'floor' ? 'high-limit' : 'floor';
   };
-  panels.onView = (view) => audio.setBase(trackFor(view));
+  panels.onView = (view) => { const t = trackFor(view); audio.setBase(t); audio.setAmbience(t === 'poker' ? 'poker' : 'floor'); };
   audio.setBase('floor');
-  audio.setAmbience(true);
+  audio.setAmbience('floor');
   const CUT_MUSIC: Partial<Record<CutsceneId, Track>> = { champion: 'champion', 'red-vs-blue': 'red-vs-blue', 'club-opening': 'title', 'season-opener': 'title', 'pick-side-red': 'red-vs-blue', 'pick-side-blue': 'red-vs-blue' };
   const CUT_STING: Partial<Record<CutsceneId, Sting>> = { jackpot: 'jackpot', 'house-loan': 'aww', 'debt-hit': 'aww', 'rank-up': 'big-win', 'big-hand': 'big-win', 'monster-pot': 'big-win', billionaire: 'jackpot', 'room-unlock-gold': 'big-win', 'room-unlock-marble': 'big-win' };
-  const CUT_SFX: Partial<Record<CutsceneId, Sfx[]>> = { 'rank-up': ['badge'], 'room-unlock-gold': ['badge', 'neon'], 'room-unlock-marble': ['badge', 'neon'], champion: ['badge', 'crowd'], billionaire: ['crowd', 'coin-pour'], jackpot: ['jackpot-alarm', 'crowd'], 'monster-pot': ['coin-pour'], 'big-hand': ['crowd'], 'house-loan': ['coins'], 'club-opening': ['neon'], 'season-opener': ['neon'] };
+  const CUT_SFX: Partial<Record<CutsceneId, Sfx[]>> = { 'rank-up': ['badge'], 'room-unlock-gold': ['rope', 'badge'], 'room-unlock-marble': ['rope', 'badge'], champion: ['badge', 'crowd'], billionaire: ['crowd', 'coin-pour'], jackpot: ['jackpot-alarm', 'crowd'], 'monster-pot': ['coin-pour'], 'big-hand': ['crowd'], 'house-loan': ['coins'], 'debt-hit': ['womp', 'groan'], 'club-opening': ['neon'], 'season-opener': ['neon'] };
   cutsceneHooks.start.push((id) => {
     if (CUT_MUSIC[id]) audio.setOverride(CUT_MUSIC[id]!);
     if (CUT_STING[id]) audio.sting(CUT_STING[id]!);

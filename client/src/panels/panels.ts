@@ -13,6 +13,11 @@ import { timeLeft } from '../../../shared/src/season.js';
 import { avatarPicker } from '../avatarPicker';
 import { holdemScreen } from './poker';
 import { slotScreen } from './slots';
+import { crapsScreen, kenoScreen, sicBoScreen, wheelScreen } from './rail';
+import { closeSpinPopup, spinPopup } from './spinPopup';
+
+/** Open-rail games: walk up and bet, no seat. */
+const RAIL_GAMES = new Set<string>(['craps', 'sic-bo', 'big-six', 'keno']);
 import { audio } from '../audio';
 import { CUTSCENE_LIST, playCutscene, type CutsceneId } from '../cutscenes';
 import { CUTSCENES_OFF_KEY, cutscenesOff } from '../cutsceneTriggers';
@@ -98,6 +103,7 @@ export class Panels implements HouseCtx {
   }
 
   private show(view: View): void {
+    closeSpinPopup();
     const prevTable = this.view && 'tableId' in this.view ? this.view.tableId : null;
     const nextTable = 'tableId' in view && (view.kind === 'bj' || view.kind === 'rl' || view.kind === 'game') ? view.tableId : null;
     if (prevTable !== nextTable) {
@@ -120,6 +126,7 @@ export class Panels implements HouseCtx {
   }
 
   close(): void {
+    closeSpinPopup();
     if (!this.scrim) return;
     const v = this.view;
     if (v && 'tableId' in v && v.kind !== 'inspect' && store.you?.seatedAt !== v.tableId) this.net.send({ t: 'watch', tableId: null });
@@ -188,6 +195,10 @@ export class Panels implements HouseCtx {
         if (st.kind === 'baccarat') return baccaratScreen(this, def, st);
         if (st.kind === 'holdem') return holdemScreen(this, def, st);
         if (st.kind === 'slots') return slotScreen(this, def, st);
+        if (st.kind === 'craps') return crapsScreen(this, def, st);
+        if (st.kind === 'sic-bo') return sicBoScreen(this, def, st);
+        if (st.kind === 'big-six') return wheelScreen(this, def, st);
+        if (st.kind === 'keno') return kenoScreen(this, def, st);
         return paiGowScreen(this, def, st);
       }
       case 'leaderboard': return v.tab === 'teams' ? this.teamsBoard() : this.leaderboard();
@@ -232,9 +243,9 @@ export class Panels implements HouseCtx {
       fact('Stakes', def.poker ? (def.poker.variant === 'holdem' ? `Blinds ${fmt(def.blinds!.sb)}/${fmt(def.blinds!.bb)} · no limit`
         : def.poker.variant === 'omaha-low' ? `Fixed limit ${fmt(def.poker.limit!.small)}/${fmt(def.poker.limit!.big)} · blinds ${fmt(def.blinds!.sb)}/${fmt(def.blinds!.bb)}`
         : def.poker.variant === 'midnight-baseball' ? `Fixed limit ${fmt(def.poker.limit!.small)} · ante ${fmt(def.poker.ante!)}`
-        : `Fixed limit ${fmt(def.poker.limit!.small)}/${fmt(def.poker.limit!.big)} · ante ${fmt(def.poker.ante!)}, bring-in ${fmt(def.poker.bringIn!)}`) : def.game === 'roulette' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per bet · ${fmt(def.maxTotal ?? def.maxBet)} per spin` : def.game === 'baccarat' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per spot · ${fmt(def.maxTotal ?? def.maxBet)} per coup` : def.game === 'blackjack' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per hand` : `Ante ${fmt(def.minBet)}–${fmt(def.maxBet)}${def.maxSide ? ` · Pair Plus up to ${fmt(def.maxSide)}` : ''}`);
+        : `Fixed limit ${fmt(def.poker.limit!.small)}/${fmt(def.poker.limit!.big)} · ante ${fmt(def.poker.ante!)}, bring-in ${fmt(def.poker.bringIn!)}`) : def.game === 'roulette' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per bet · ${fmt(def.maxTotal ?? def.maxBet)} per spin` : def.game === 'baccarat' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per spot · ${fmt(def.maxTotal ?? def.maxBet)} per coup` : def.game === 'keno' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} a ticket · up to 5 tickets a draw` : RAIL_GAMES.has(def.game) ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per bet · ${fmt(def.maxTotal ?? def.maxBet)} a round` : def.game === 'blackjack' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per hand` : `Ante ${fmt(def.minBet)}–${fmt(def.maxBet)}${def.maxSide ? ` · Pair Plus up to ${fmt(def.maxSide)}` : ''}`);
       fact('Buy-in', def.game === 'slots' ? 'None — each spin comes from your wallet · 2% of every spin grows the club jackpot' : def.buyIn ? `${fmt(def.buyIn.min)}–${fmt(def.buyIn.max)} from your wallet · players and BOT regulars, no rake` : 'None — bets come straight from your wallet');
-      fact('Seats', def.game === 'roulette' || def.game === 'baccarat' ? `Open rail · ${summary?.players ?? 0} at the table` : `${def.seats - (summary?.players ?? 0)} of ${def.seats} open`);
+      fact('Seats', def.game === 'roulette' || def.game === 'baccarat' || RAIL_GAMES.has(def.game) ? `Open rail · ${summary?.players ?? 0} at the table` : `${def.seats - (summary?.players ?? 0)} of ${def.seats} open`);
     }
     if (def.dealer) fact('Dealer', `${def.dealer.name} · Level ${def.dealer.level} — ${def.dealer.personality}`);
     fact('Luck', LEAGUE.luck.enabled ? `Up to +${LEAGUE.luck.capPct}% bonus chance` : 'No Luck effect yet — gear and Luck arrive in League Play. Outcomes use standard odds.');
@@ -257,7 +268,7 @@ export class Panels implements HouseCtx {
       else if (you.seatedAt && !seatedHere) actions.append(h('span.meta', null, 'Leave your other table first.'));
     } else if (def.game === 'roulette') {
       actions.append(h('button.btn.primary', { type: 'button', 'data-autofocus': true, onclick: () => this.show({ kind: 'rl', tableId: def.id }) }, spectator || locked ? 'Watch the wheel' : 'Join table'));
-    } else if (def.game === 'baccarat') {
+    } else if (def.game === 'baccarat' || RAIL_GAMES.has(def.game)) {
       actions.append(h('button.btn.primary', { type: 'button', 'data-autofocus': true, onclick: () => this.show({ kind: 'game', tableId: def.id }) }, spectator || locked ? 'Watch' : 'Join table'));
     } else if (def.game === 'slots') {
       actions.append(h('button.btn.primary', { type: 'button', 'data-autofocus': true, onclick: () => this.show({ kind: 'game', tableId: def.id }) }, spectator || locked ? 'Watch' : 'Play'));
@@ -447,8 +458,13 @@ export class Panels implements HouseCtx {
     this.wheel.update(st);
     const status = st.phase === 'betting' ? 'Place your bets' : st.phase === 'spinning' ? 'No more bets' : st.phase === 'result' && st.result != null ? `${st.result} ${colorOf(st.result).toUpperCase()}` : 'Waiting for players';
     const net = st.myReturn != null ? st.myReturn - st.myTotal : null;
+    // The wheel pops up over the table while it spins, then gets out of the way.
+    spinPopup({
+      key: `${def.id}:${st.spin}`, phase: st.phase === 'spinning' ? 'spinning' : st.phase === 'result' ? 'result' : 'other', canvas: this.wheel.canvas, title: def.name,
+      result: st.result != null ? h('span.wheel-num', { class: colorOf(st.result) }, st.result) : null,
+      caption: st.phase === 'result' && st.result != null ? `${st.result} ${colorOf(st.result).toUpperCase()}${net != null ? ` · ${net > 0 ? `you won ${fmt(net)}` : net < 0 ? `you lost ${fmt(-net)}` : 'even'}` : ''}` : undefined,
+    });
     const top = h('div.rl-top', null,
-      h('div.wheel-wrap', null, this.wheel.canvas, st.phase === 'result' && st.result != null ? h('div.wheel-result', null, h('span', { class: colorOf(st.result) }, st.result)) : null),
       h('div', null,
         h('div.rl-status', { 'aria-live': 'polite' }, status),
         left != null ? h('div.timer', { 'data-key': timerKey, 'data-table': def.id, style: { margin: '8px 0' } }, h('div')) : null,

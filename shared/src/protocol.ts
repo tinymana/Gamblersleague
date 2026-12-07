@@ -328,7 +328,54 @@ export interface Jackpot {
   lastAmount: number | null;
 }
 
-export type GameView = StudView | BacView | PgView | HoldemView | SlotView;
+/** One bet on a rail game (sic bo, Big Six, craps, keno). */
+export interface RailBetView {
+  id: string;
+  spot: string;
+  label: string;
+  amount: number;
+  /** Craps: odds behind a line or come bet. */
+  odds: number;
+  /** Craps: the come point this bet moved to. */
+  point: number | null;
+  /** Chips returned once settled (null while it's still riding). */
+  payout: number | null;
+  /** Placed in this betting window (can still be cleared). */
+  fresh: boolean;
+  /** Keno: the ticket's numbers, and how many were drawn. */
+  numbers?: number[];
+  hits?: number;
+}
+
+interface RailBase {
+  tableId: string;
+  phase: 'idle' | 'betting' | 'live' | 'result';
+  msLeft: number | null;
+  round: number;
+  myBets: RailBetView[];
+  /** Chips you've put down in this betting window. */
+  myTotal: number;
+  totals: Record<string, number>;
+  players: { id: string; name: string; color: number; total: number }[];
+}
+
+export interface SicBoView extends RailBase { kind: 'sic-bo'; dice: number[] | null; history: number[][] }
+export interface WheelView extends RailBase { kind: 'big-six'; landed: string | null; segment: number | null; history: string[] }
+export interface CrapsView extends RailBase {
+  kind: 'craps';
+  /** The table point (null on the come-out). */
+  point: number | null;
+  dice: number[] | null;
+  /** Recent roll totals, newest first. */
+  history: number[];
+  shooter: string | null;
+  /** The stickman's call for the last roll. */
+  call: string;
+}
+export interface KenoView extends RailBase { kind: 'keno'; drawn: number[]; last: number[] }
+export type RailView = SicBoView | WheelView | CrapsView | KenoView;
+
+export type GameView = StudView | BacView | PgView | HoldemView | SlotView | RailView;
 
 export type C2S =
   | { t: 'resume'; token: string }
@@ -350,7 +397,7 @@ export type C2S =
   | { t: 'loan.repay'; amount: number }
   | { t: 'sit'; tableId: string }
   | { t: 'unsit' }
-  | { t: 'game'; tableId: string; op: string; amount?: number; side?: number; spot?: string; play?: boolean; low?: number[]; action?: 'fold' | 'check' | 'call' | 'raise' }
+  | { t: 'game'; tableId: string; op: string; amount?: number; side?: number; spot?: string; numbers?: number[]; play?: boolean; low?: number[]; action?: 'fold' | 'check' | 'call' | 'raise' }
   | { t: 'ping' };
 
 export type S2C =

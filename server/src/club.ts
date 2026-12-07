@@ -15,6 +15,8 @@ import { BaccaratTable } from './tables/baccaratTable.js';
 import { PaiGowTable } from './tables/paiGowTable.js';
 import { StudTable } from './tables/studTable.js';
 import { HoldemTable } from './tables/holdemTable.js';
+import { CrapsTable, SicBoTable } from './tables/diceTables.js';
+import { KenoTable, WheelTable } from './tables/drawTables.js';
 import { SlotTable } from './tables/slotTable.js';
 import type { GameTable } from './tables/types.js';
 
@@ -47,6 +49,10 @@ export class ClubRuntime {
       if (def.game === 'pai-gow') this.games.set(def.id, new PaiGowTable(def, this));
       if (def.poker) this.games.set(def.id, new HoldemTable(def, this));
       if (def.game === 'slots') this.games.set(def.id, new SlotTable(def, this));
+      if (def.game === 'craps') this.games.set(def.id, new CrapsTable(def, this));
+      if (def.game === 'sic-bo') this.games.set(def.id, new SicBoTable(def, this));
+      if (def.game === 'big-six') this.games.set(def.id, new WheelTable(def, this));
+      if (def.game === 'keno') this.games.set(def.id, new KenoTable(def, this));
     }
   }
 

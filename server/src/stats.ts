@@ -3,6 +3,8 @@ import { GAME_LABEL, type GameStats, type PlayerProfile, type StatLine, type Wag
 import { fmt } from '../../shared/src/chips.js';
 import { CAT, CAT3 } from '../../shared/src/poker.js';
 import { BET_LABEL, type RouletteBetKind } from '../../shared/src/roulette.js';
+import { CRAPS_LABEL, SICBO_LABEL, type CrapsBet } from '../../shared/src/dice.js';
+import { WHEEL_LABEL, type WheelSpot } from '../../shared/src/draws.js';
 import type { Ledger } from './ledger.js';
 
 interface Row {
@@ -183,6 +185,20 @@ function extraFor(game: string, ds: WagerDetail[], bets: number): StatLine[] {
       { label: 'Biggest pot', value: fmt(Math.max(0, ...hd.map((d) => d.pot))) },
       { label: 'Hands against friends', value: fmt(count(hd, (d) => d.vsPeople > 0)) },
     ];
+  }
+  if (game === 'craps' || game === 'sic-bo' || game === 'big-six' || game === 'keno') {
+    const rd = ds.filter((d): d is Extract<WagerDetail, { g: 'craps' | 'sic-bo' | 'big-six' | 'keno' }> => d.g === game);
+    const label = (spot: string) => (game === 'craps' ? CRAPS_LABEL[spot as CrapsBet] : game === 'sic-bo' ? SICBO_LABEL(spot) : game === 'big-six' ? WHEEL_LABEL[spot as WheelSpot] : `Pick ${spot.split('-')[1]}`) ?? spot;
+    const lines: StatLine[] = [
+      { label: game === 'keno' ? 'Tickets played' : 'Bets placed', value: fmt(rd.length) },
+      { label: game === 'keno' ? 'Tickets that paid' : 'Bets that won', value: pct(count(rd, (d) => d.hit), rd.length) },
+      { label: game === 'keno' ? 'Favourite ticket' : 'Favourite bet', value: ((k) => (k ? label(k) : '—'))(mostCommon(rd.map((d) => d.spot))) },
+    ];
+    if (game === 'keno') {
+      const best = rd.reduce<(typeof rd)[number] | null>((a, d) => (!a || (d.hits ?? 0) > (a.hits ?? 0) ? d : a), null);
+      lines.push({ label: 'Best catch', value: best ? `${best.hits} of ${best.picks}` : '—' });
+    } else lines.push({ label: game === 'big-six' ? 'Most common stop' : 'Most common roll', value: ((k) => (k ? (game === 'big-six' ? label(k) : k) : '—'))(mostCommon(rd.map((d) => d.result))) });
+    return lines;
   }
   return [];
 }

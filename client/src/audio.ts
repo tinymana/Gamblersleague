@@ -7,14 +7,16 @@
 export type Track = 'title' | 'floor' | 'poker' | 'slots' | 'high-limit' | 'red-vs-blue' | 'champion';
 export type Sting = 'jackpot' | 'big-win' | 'aww';
 export type Sfx = 'card-deal' | 'card-flip' | 'card-fold' | 'card-shuffle' | 'chip-single' | 'chip-stack' | 'chip-big-push' | 'chip-collect' | 'roulette-spin' | 'roulette-drop'
-  | 'coins' | 'coin-pour' | 'slot-spin' | 'reel-stop' | 'slot-win' | 'win-chime' | 'jackpot-alarm' | 'crowd' | 'badge' | 'neon' | 'rise' | 'buzz' | 'tap';
+  | 'coins' | 'coin-pour' | 'slot-spin' | 'reel-stop' | 'slot-win' | 'win-chime' | 'jackpot-alarm' | 'crowd' | 'badge' | 'neon' | 'rise' | 'buzz' | 'tap'
+  | 'tick' | 'groan' | 'womp' | 'rope';
 /** Takes per effect (files are <name>-<n>.mp3); one is picked at random each time. */
 const SFX_TAKES: Record<Sfx, number> = {
   'card-deal': 4, 'card-flip': 2, 'card-fold': 1, 'card-shuffle': 1, 'chip-single': 1, 'chip-stack': 1, 'chip-big-push': 1, 'chip-collect': 1, 'roulette-spin': 1, 'roulette-drop': 1,
   coins: 4, 'coin-pour': 1, 'slot-spin': 1, 'reel-stop': 1, 'slot-win': 3, 'win-chime': 3, 'jackpot-alarm': 1, crowd: 4, badge: 1, neon: 4, rise: 3, buzz: 2, tap: 1,
+  tick: 1, groan: 4, womp: 1, rope: 1,
 };
 /** Minimum gap between two plays of the same effect; long effects shouldn't pile up. */
-const SFX_GAP: Partial<Record<Sfx, number>> = { crowd: 4000, 'jackpot-alarm': 5000, badge: 3000, 'slot-win': 2500, 'coin-pour': 2000, neon: 2000, rise: 800, buzz: 400, coins: 600, 'win-chime': 300 };
+const SFX_GAP: Partial<Record<Sfx, number>> = { crowd: 4000, 'jackpot-alarm': 5000, badge: 3000, 'slot-win': 2500, 'coin-pour': 2000, neon: 2000, rise: 800, buzz: 400, coins: 600, 'win-chime': 300, groan: 3000, womp: 3000, rope: 2000, tick: 700 };
 
 interface Settings { music: number; sfx: number; muted: boolean }
 const KEY = 'gl:audio';
@@ -72,7 +74,7 @@ class AudioEngine {
     } catch { /* no Web Audio: element volume fallback */ }
     this.unlocked = true;
     this.sync();
-    this.syncAmbience();
+    this.syncLoops();
   }
 
   /** The music for where you are (title, floor, a table). */
@@ -134,36 +136,49 @@ class AudioEngine {
   sfxPlayed = 0;
 
   /** A sound effect: decoded once, played instantly, a random take with a touch of pitch variation. */
-  private ambience: { src: AudioBufferSourceNode; gain: GainNode } | null = null;
-  private ambienceWanted = false;
+  /** Looping beds: the room ambience and your footsteps. Each fades in and out on the effects volume. */
+  private loops = new Map<string, { file: string; src: AudioBufferSourceNode; gain: GainNode }>();
+  private loopWant = new Map<string, { file: string; level: number } | null>();
 
-  /** The casino floor's background murmur, looped under the music on the effects volume. */
-  setAmbience(on: boolean): void {
-    this.ambienceWanted = on;
-    this.syncAmbience();
+  /** The room's background murmur under the music: the casino floor or the quiet card room. */
+  setAmbience(kind: 'floor' | 'poker' | null): void {
+    this.loopWant.set('ambience', kind ? { file: `ambience-${kind}`, level: kind === 'poker' ? 0.32 : 0.28 } : null);
+    this.syncLoops();
   }
 
-  private syncAmbience(): void {
+  /** Footsteps on the carpet while your avatar walks. */
+  setWalking(on: boolean): void {
+    const cur = this.loopWant.get('steps');
+    if (on === !!cur) return;
+    this.loopWant.set('steps', on ? { file: `steps-${1 + Math.floor(Math.random() * 4)}`, level: 0.45 } : null);
+    this.syncLoops();
+  }
+
+  private syncLoops(): void {
     const ctx = this.ctx, bus = this.stingBus;
     if (!ctx || !bus) return;
-    if (this.ambienceWanted && !this.ambience) {
+    for (const [slot, want] of this.loopWant) {
+      const have = this.loops.get(slot);
+      if (have && have.file === want?.file) continue;
+      if (have) {
+        this.loops.delete(slot);
+        have.gain.gain.setTargetAtTime(0, ctx.currentTime, slot === 'steps' ? 0.08 : 0.6);
+        setTimeout(() => { try { have.src.stop(); } catch { /* never started */ } }, 3000);
+      }
+      if (!want) continue;
       const gain = ctx.createGain();
       gain.gain.value = 0;
       const src = ctx.createBufferSource();
-      this.ambience = { src, gain };
-      void this.load('ambience-floor').then((b) => {
-        if (!b || this.ambience?.src !== src) return;
+      const entry = { file: want.file, src, gain };
+      this.loops.set(slot, entry);
+      void this.load(want.file).then((b) => {
+        if (!b || this.loops.get(slot) !== entry) return;
         src.buffer = b;
         src.loop = true;
         src.connect(gain).connect(bus);
-        src.start();
-        gain.gain.setTargetAtTime(0.28, ctx.currentTime, 1.2);
+        src.start(0, slot === 'steps' ? 0 : Math.random() * b.duration);
+        gain.gain.setTargetAtTime(want.level, ctx.currentTime, slot === 'steps' ? 0.06 : 1.2);
       });
-    } else if (!this.ambienceWanted && this.ambience) {
-      const { src, gain } = this.ambience;
-      this.ambience = null;
-      gain.gain.setTargetAtTime(0, ctx.currentTime, 0.4);
-      setTimeout(() => { try { src.stop(); } catch { /* never started */ } }, 2000);
     }
   }
 
