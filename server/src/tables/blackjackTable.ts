@@ -2,7 +2,7 @@
 import { randomInt } from 'node:crypto';
 import { BlackjackRound, handValue, type BjAction } from '../../../shared/src/blackjack.js';
 import { freshShoe, shuffle, type Card, type CardView } from '../../../shared/src/cards.js';
-import { LEAGUE, roomById, type TableDef } from '../../../shared/src/config.js';
+import { LEAGUE, meetsRoom, roomById, type TableDef } from '../../../shared/src/config.js';
 import { fmt } from '../../../shared/src/chips.js';
 import type { BjTableView, TableSummary } from '../../../shared/src/protocol.js';
 import type { ClubRuntime } from '../club.js';
@@ -70,7 +70,7 @@ export class BlackjackTable {
     const p = this.club.ledger.player(pid);
     if (!p || p.status !== 'active') return 'Spectators can watch but not sit.';
     const room = roomById(this.def.room);
-    if (this.club.ledger.bankroll(pid) < room.minBankroll) return `${room.name} needs a ${fmt(room.minBankroll)}-chip bankroll.`;
+    if (!meetsRoom(this.club.ledger.bankroll(pid), room)) return `${room.name} needs a ${fmt(room.minBankroll)}-chip bankroll.`;
     if (this.club.seatedAt(pid)) return 'Leave your other table first.';
     const seat = this.seats.indexOf(null);
     if (seat < 0) return 'Table is full. You can still watch.';
@@ -258,7 +258,7 @@ export class BlackjackTable {
         ? null
         : !p || p.status !== 'active'
           ? 'Your run is over — you’re now spectating.'
-          : this.club.ledger.bankroll(pid) < room.minBankroll
+          : !meetsRoom(this.club.ledger.bankroll(pid), room)
             ? `Your bankroll fell below ${room.name}’s ${fmt(room.minBankroll)} threshold.`
             : undefined;
       if (reason !== undefined) {

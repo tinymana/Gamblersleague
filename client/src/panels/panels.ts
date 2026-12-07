@@ -4,13 +4,17 @@ import { h, hex, store, toast } from '../store';
 import type { Net } from '../net';
 import { feltChoice, setFeltChoice, tableArt, zoneBox, zoneCenter, type FeltChoice } from '../tabletops';
 import { loadToken, saveToken } from '../net';
-import { FINISHES, finishUnlock, LEAGUE, rankFor, roomById, tableById, type TableDef } from '../../../shared/src/config.js';
+import { FINISHES, finishUnlock, meetsRoom, LEAGUE, rankFor, roomById, tableById, type TableDef } from '../../../shared/src/config.js';
 import { DENOMINATIONS, fmt } from '../../../shared/src/chips.js';
 import type { BjAction } from '../../../shared/src/blackjack.js';
 import { BET_LABEL, INSIDE_SIZE, OUTSIDE_KINDS, colorOf, payoutMultiple, type InsideKind, type OutsideKind } from '../../../shared/src/roulette.js';
 import { RouletteWheel } from './wheel';
+import { timeLeft } from '../../../shared/src/season.js';
+import { baccaratScreen, houseUi, paiGowScreen, studScreen, type HouseCtx } from './house';
 
-type View = { kind: 'inspect' | 'bj' | 'rl'; tableId: string } | { kind: 'leaderboard' } | { kind: 'menu' };
+type View = { kind: 'inspect' | 'bj' | 'rl' | 'game'; tableId: string } | { kind: 'leaderboard' } | { kind: 'menu' };
+
+const SEATED_GAMES = new Set(['blackjack', 'caribbean', 'three-card', 'pai-gow']);
 
 const OUTCOME_TEXT = { blackjack: 'Blackjack!', win: 'Win', push: 'Push', lose: 'Lose', bust: 'Bust' } as const;
 const OUTSIDE_ZONE: Record<OutsideKind, string> = {
@@ -18,7 +22,7 @@ const OUTSIDE_ZONE: Record<OutsideKind, string> = {
   'dozen-1': 'dozen_1', 'dozen-2': 'dozen_2', 'dozen-3': 'dozen_3', 'column-1': 'column_1', 'column-2': 'column_2', 'column-3': 'column_3',
 };
 
-export class Panels {
+export class Panels implements HouseCtx {
   private scrim: HTMLDivElement | null = null;
   private view: View | null = null;
   private body: HTMLElement | null = null;
@@ -33,8 +37,8 @@ export class Panels {
   private wheel: RouletteWheel | null = null;
   private raf = 0;
 
-  constructor(private net: Net) {
-    for (const k of ['bj', 'rl', 'you', 'tables', 'leaderboard', 'players', 'club'] as const) store.on(k, () => this.render());
+  constructor(readonly net: Net) {
+    for (const k of ['bj', 'rl', 'game', 'you', 'tables', 'leaderboard', 'players', 'club'] as const) store.on(k, () => this.render());
     window.addEventListener('keydown', (e) => this.onKey(e));
   }
 
@@ -47,7 +51,7 @@ export class Panels {
   openTable(id: string): void {
     const def = tableById(id);
     if (!def) return;
-    if (def.playable && def.game === 'blackjack' && store.you?.seatedAt === id) return this.show({ kind: 'bj', tableId: id });
+    if (def.playable && SEATED_GAMES.has(def.game) && store.you?.seatedAt === id) return this.show({ kind: def.game === 'blackjack' ? 'bj' : 'game', tableId: id });
     this.show({ kind: 'inspect', tableId: id });
   }
 
@@ -61,10 +65,14 @@ export class Panels {
 
   private show(view: View): void {
     const prevTable = this.view && 'tableId' in this.view ? this.view.tableId : null;
-    const nextTable = 'tableId' in view && (view.kind === 'bj' || view.kind === 'rl') ? view.tableId : null;
+    const nextTable = 'tableId' in view && (view.kind === 'bj' || view.kind === 'rl' || view.kind === 'game') ? view.tableId : null;
     if (prevTable !== nextTable) {
       this.seenCards.clear();
       this.rlSel = [];
+      houseUi.ante = 0;
+      houseUi.side = 0;
+      houseUi.pgAnte = 0;
+      houseUi.target = 'ante';
     }
     this.view = view;
     if (!this.scrim) {
@@ -102,11 +110,14 @@ export class Panels {
 
   // ---- render ------------------------------------------------------------------------------
 
-  private render(force = false): void {
+  render(force = false): void {
     if (!this.scrim || !this.view) return;
     const v = this.view;
     // Seat changes move between inspect and the live table.
-    if (v.kind === 'inspect' && store.you?.seatedAt === v.tableId) this.view = { kind: 'bj', tableId: v.tableId };
+    if (v.kind === 'inspect' && store.you?.seatedAt === v.tableId) {
+      this.view = { kind: tableById(v.tableId)?.game === 'blackjack' ? 'bj' : 'game', tableId: v.tableId };
+      this.net.send({ t: 'watch', tableId: v.tableId });
+    }
     const scroll = this.body?.parentElement?.scrollTop ?? 0;
     const sheet = this.renderView(this.view);
     if (!sheet) return;
@@ -120,12 +131,27 @@ export class Panels {
       case 'inspect': return this.inspect(tableById(v.tableId)!);
       case 'bj': return this.blackjack(tableById(v.tableId)!);
       case 'rl': return this.roulette(tableById(v.tableId)!);
+      case 'game': {
+        const def = tableById(v.tableId)!;
+        const st = store.games.get(v.tableId);
+        if (!st) return this.sheet(def.name, 'Loading table…', [h('p', null, 'Taking a look…')]);
+        if (st.kind === 'stud') return studScreen(this, def, st);
+        if (st.kind === 'baccarat') return baccaratScreen(this, def, st);
+        return paiGowScreen(this, def, st);
+      }
       case 'leaderboard': return this.leaderboard();
       case 'menu': return this.menu();
     }
   }
 
-  private sheet(title: string | HTMLElement, meta: string, content: HTMLElement[], opts: { narrow?: boolean; extra?: HTMLElement[] } = {}): HTMLElement {
+  /** A countdown bar for a table phase (filled by the animation loop). */
+  timer(tableId: string, key: string, msLeft: number | null): HTMLElement | null {
+    if (msLeft == null) return null;
+    if (!this.timerTotals.has(key)) this.timerTotals.set(key, Math.max(msLeft, 1));
+    return h('div.timer', { 'data-key': key, 'data-table': tableId, 'aria-hidden': 'true' }, h('div'));
+  }
+
+  sheet(title: string | HTMLElement, meta: string, content: HTMLElement[], opts: { narrow?: boolean; extra?: HTMLElement[] } = {}): HTMLElement {
     const head = h('div.sheet-head', null,
       h('div', null, typeof title === 'string' ? h('h2.silver', { id: 'sheet-title' }, title) : title, h('div.meta', null, meta)),
       h('div.spacer'),
@@ -142,7 +168,7 @@ export class Panels {
     const you = store.you!;
     const summary = store.tables.get(def.id);
     const room = roomById(def.room);
-    const locked = you.bankroll < room.minBankroll;
+    const locked = !meetsRoom(you.bankroll, room);
     const spectator = you.status === 'spectator';
     const art = tableArt(def);
     const facts = h('dl.facts');
@@ -150,9 +176,9 @@ export class Panels {
     fact('Area', def.area);
     fact('Room', h('span', null, room.name, room.minBankroll ? h('span', { class: locked ? 'lock' : '' }, ` · needs ${fmt(room.minBankroll)} bankroll${locked ? ' 🔒' : ' ✓'}`) : ' · open to everyone'));
     if (def.playable) {
-      fact('Stakes', def.game === 'roulette' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per bet · ${fmt(def.maxTotal ?? def.maxBet)} per spin` : `${fmt(def.minBet)}–${fmt(def.maxBet)} per hand`);
+      fact('Stakes', def.game === 'roulette' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per bet · ${fmt(def.maxTotal ?? def.maxBet)} per spin` : def.game === 'baccarat' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per spot · ${fmt(def.maxTotal ?? def.maxBet)} per coup` : def.game === 'blackjack' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per hand` : `Ante ${fmt(def.minBet)}–${fmt(def.maxBet)}${def.maxSide ? ` · Pair Plus up to ${fmt(def.maxSide)}` : ''}`);
       fact('Buy-in', 'None — bets come straight from your wallet');
-      fact('Seats', def.game === 'roulette' ? `Open rail · ${summary?.players ?? 0} at the table` : `${def.seats - (summary?.players ?? 0)} of ${def.seats} open`);
+      fact('Seats', def.game === 'roulette' || def.game === 'baccarat' ? `Open rail · ${summary?.players ?? 0} at the table` : `${def.seats - (summary?.players ?? 0)} of ${def.seats} open`);
     }
     if (def.dealer) fact('Dealer', `${def.dealer.name} · Level ${def.dealer.level} — ${def.dealer.personality}`);
     fact('Luck', LEAGUE.luck.enabled ? `Up to +${LEAGUE.luck.capPct}% bonus chance` : 'No Luck effect yet — gear and Luck arrive in League Play. Outcomes use standard odds.');
@@ -175,9 +201,26 @@ export class Panels {
       else if (you.seatedAt && !seatedHere) actions.append(h('span.meta', null, 'Leave your other table first.'));
     } else if (def.game === 'roulette') {
       actions.append(h('button.btn.primary', { type: 'button', 'data-autofocus': true, onclick: () => this.show({ kind: 'rl', tableId: def.id }) }, spectator || locked ? 'Watch the wheel' : 'Join table'));
+    } else if (def.game === 'baccarat') {
+      actions.append(h('button.btn.primary', { type: 'button', 'data-autofocus': true, onclick: () => this.show({ kind: 'game', tableId: def.id }) }, spectator || locked ? 'Watch' : 'Join table'));
+    } else {
+      const seatedHere = you.seatedAt === def.id;
+      const full = (summary?.players ?? 0) >= def.seats;
+      if (!seatedHere) {
+        actions.append(h('button.btn.primary', {
+          type: 'button', 'data-autofocus': true, disabled: spectator || locked || full || !!you.seatedAt,
+          onclick: () => this.net.send({ t: 'sit', tableId: def.id }),
+        }, 'Sit down'));
+      }
+      actions.append(h('button.btn', { type: 'button', onclick: () => this.show({ kind: 'game', tableId: def.id }) }, 'Watch'));
+      if (spectator) actions.append(h('span.meta', null, 'Spectators can watch but not sit.'));
+      else if (locked) actions.append(h('span.lock', null, `Reach a ${fmt(room.minBankroll)} net worth to sit here.`));
+      else if (you.seatedAt && !seatedHere) actions.append(h('span.meta', null, 'Leave your other table first.'));
     }
 
+    actions.classList.add('actions-top');
     return this.sheet(def.name, `${def.area}${summary?.active ? ' · live now' : ''}`, [
+      actions,
       art ? h('div.stage.inspect-art', { style: { backgroundImage: `url(${art.url})` }, role: 'img', 'aria-label': `${def.name} table layout` }) : h('div'),
       h('div.cols', { style: { marginTop: '14px' } },
         h('div.box', null, h('h3', null, 'Table'), facts),
@@ -185,7 +228,6 @@ export class Panels {
           def.payouts.length ? h('h3', { style: { marginTop: '12px' } }, 'Payouts') : null,
           def.payouts.length ? h('ul', null, ...def.payouts.map((r) => h('li', null, r))) : null),
       ),
-      actions,
     ], { extra: [h('span.tag', { class: def.playable ? (summary?.active ? 'live' : '') : 'soon' }, def.playable ? (summary?.active ? 'Live' : 'Open') : 'Soon')] });
   }
 
@@ -305,7 +347,7 @@ export class Panels {
     }
     if (!seated) {
       const room = roomById(def.room);
-      const can = you.status === 'active' && you.bankroll >= room.minBankroll && !you.seatedAt && st.seats.some((s) => !s.playerId);
+      const can = you.status === 'active' && meetsRoom(you.bankroll, room) && !you.seatedAt && st.seats.some((s) => !s.playerId);
       controls.append(h('div.actions-row', null,
         h('span.meta', null, 'You’re watching this table.'),
         can ? h('button.btn.primary', { type: 'button', onclick: () => this.net.send({ t: 'bj.sit', tableId: def.id }) }, 'Sit down') : null));
@@ -336,7 +378,7 @@ export class Panels {
     const you = store.you!;
     if (!st) return this.sheet(def.name, 'Loading table…', [h('p', null, 'Taking a look…')]);
     const art = tableArt(def);
-    const canBet = you.status === 'active' && you.bankroll >= roomById(def.room).minBankroll;
+    const canBet = you.status === 'active' && meetsRoom(you.bankroll, roomById(def.room));
     const open = st.phase === 'betting' || st.phase === 'idle';
     const left = store.msLeft(def.id, st.msLeft);
     const timerKey = `${def.id}:${st.phase}:${st.spin}`;
@@ -438,14 +480,18 @@ export class Panels {
     const club = store.club!;
     const rows = store.leaderboard.map((r, i) => h('tr', { class: r.id === me ? 'me' : '' },
       h('td.pos', null, i + 1),
-      h('td', null, r.name, r.online ? ' ●' : '', r.status === 'spectator' ? h('span.meta', null, ' · out') : null),
+      h('td', null, r.name, r.online ? ' ●' : '', r.status === 'spectator' ? h('span.meta', null, ' · out') : null,
+        r.defaulted && r.loan ? h('span.debt', null, ` · defaulted on ${fmt(r.loan)}`) : r.loan ? h('span.debt', null, ` · owes ${fmt(r.loan)}`) : null),
       h('td', null, rankFor(r.bankroll).rank.name),
       h('td.num', null, fmt(r.bankroll)),
     ));
-    return this.sheet('Leaderboard', `${club.name} · Season ${club.season}: ${club.seasonName} · first to ${fmt(club.goal)}`, [
-      club.winner ? h('div.box', { style: { borderColor: 'var(--gold)', marginBottom: '12px' } }, `🏆 ${club.winner.name} reached ${fmt(club.goal)} first (${new Date(club.winner.at).toLocaleString()}).`) : h('div'),
-      h('table.lb', null, h('thead', null, h('tr', null, h('th', null, '#'), h('th', null, 'Player'), h('th', null, 'Rank'), h('th', { style: { textAlign: 'right' } }, 'Bankroll'))), h('tbody', null, ...rows)),
-      h('p.meta', null, 'Bankroll = wallet + chips currently in play. ● = online now.'),
+    return this.sheet('Leaderboard', `${club.name} · Season ${club.season} · ${club.seasonLabel} · ends in ${timeLeft(club.endsAt)}`, [
+      h('p.meta', { style: { margin: '0 0 10px' } }, `Each season is one calendar month. Whoever has the highest net worth when ${club.seasonLabel} ends is the champion, then everyone starts again at ${fmt(LEAGUE.startingBankroll)}.`),
+      club.winner ? h('div.box', { style: { borderColor: 'var(--gold)', marginBottom: '12px' } }, `💰 ${club.winner.name} hit ${fmt(club.goal)} first this season (${new Date(club.winner.at).toLocaleString()}).`) : h('div'),
+      h('table.lb', null, h('thead', null, h('tr', null, h('th', null, '#'), h('th', null, 'Player'), h('th', null, 'Rank'), h('th', { style: { textAlign: 'right' } }, 'Net worth'))), h('tbody', null, ...rows)),
+      h('p.meta', null, `Net worth = wallet + chips in play − any loan owed. Loans still owed at month end count as defaulted. ● = online now.`),
+      club.champions.length ? h('div.box', { style: { marginTop: '12px' } }, h('h3', null, 'Past champions'),
+        h('ul', null, ...club.champions.map((c) => h('li', null, h('b', null, c.name), ` — Season ${c.season}, ${c.label} · ${fmt(c.net)}`)))) : h('div'),
     ], { narrow: true });
   }
 
@@ -486,14 +532,37 @@ export class Panels {
           h('button.btn.small', { type: 'button', onclick: () => (keyBox.textContent = token) }, 'Show key'),
           h('button.btn.small', { type: 'button', onclick: () => copy(token, 'Player key') }, 'Copy key'),
           h('button.btn.small.ghost', { type: 'button', onclick: () => { if (confirm('Sign out on this device? You’ll need your player key to come back as yourself.')) { saveToken(this.net.url, null); location.href = location.pathname; } } }, 'Sign out'))),
+      this.loanBox(),
       h('div.box', { style: { marginTop: '12px' } }, h('h3', null, 'Table finish'), felt, h('p.meta', null, `Table default uses each room’s own finish. High Roller finishes unlock at the room limits — Champagne Gold at ${fmt(finishUnlock('gold'))}, Black Marble at ${fmt(finishUnlock('marble'))} — and lock again if your bankroll drops below. Your choice applies to every table on this device.`)),
       h('div.box', { style: { marginTop: '12px' } }, h('h3', null, 'How the season works'), h('ul', null,
-        h('li', null, `Everyone starts with ${fmt(LEAGUE.startingBankroll)} chips. First verified ${fmt(LEAGUE.goal)}-chip bankroll wins the season.`),
+        h('li', null, `Seasons are calendar months — twelve a year. Everyone starts each month with ${fmt(LEAGUE.startingBankroll)} chips, and the highest net worth when the month ends is the champion. This one ends in ${timeLeft(club.endsAt)}.`),
+        h('li', null, `Reaching ${fmt(LEAGUE.goal)} is the dream: the first to do it each season gets a club-wide shout-out.`),
         h('li', null, `Ranks and rooms unlock at bankroll thresholds (${LEAGUE.rooms.filter((r) => r.minBankroll).map((r) => `${r.name} ${fmt(r.minBankroll)}`).join(', ')}). Drop below and you lose access, not your gear.`),
-        h('li', null, 'If your bankroll hits zero with nothing left in play, your run is over and you spectate for the rest of the season.'),
+        h('li', null, `Bust once (zero chips, nothing in play) and the house fronts you a ${fmt(LEAGUE.loan.amount)}-chip loan. Repay it before the month ends — a loan still owed then is marked defaulted and counts against your final net worth. Bust again with no loan left and you spectate until next month.`),
         h('li', null, 'Chips are fictional and earned only by playing. No purchases, no cash value, no cash-outs.'),
       )),
     ], { narrow: true });
+  }
+
+  private loanBox(): HTMLElement {
+    const you = store.you!;
+    const box = h('div.box', { style: { marginTop: '12px' } }, h('h3', null, 'House loan'));
+    if (you.loan > 0) {
+      const max = Math.min(you.loan, you.wallet);
+      const repay = (n: number) => this.net.send({ t: 'loan.repay', amount: n });
+      box.append(
+        h('p', { style: { margin: '0 0 8px' } }, 'You owe ', h('b', null, fmt(you.loan)), ` chips. Repay it before the season ends (in ${store.club ? timeLeft(store.club.endsAt) : 'time'}); until then it counts against your net worth.`),
+        h('div.actions-row', { style: { marginTop: 0 } },
+          ...[100, 500].filter((n) => n < you.loan && n <= max).map((n) => h('button.btn.small', { type: 'button', onclick: () => repay(n) }, `Repay ${fmt(n)}`)),
+          h('button.btn.small.blue', { type: 'button', disabled: max <= 0, onclick: () => repay(max) }, max >= you.loan ? `Repay all ${fmt(you.loan)}` : `Repay ${fmt(max)} (all you have)`),
+        ),
+      );
+    } else if (you.loansLeft > 0) {
+      box.append(h('p.meta', { style: { margin: 0 } }, `If you bust, the house fronts you ${fmt(LEAGUE.loan.amount)} chips — once per season. It must be repaid before the season ends.`));
+    } else {
+      box.append(h('p.meta', { style: { margin: 0 } }, 'Your loan is repaid. You’ve used this season’s loan — bust again and your run is over.'));
+    }
+    return box;
   }
 
   // ---- animation loop (timers + wheel) -----------------------------------------------------

@@ -14,6 +14,7 @@ import type { C2S } from '../../shared/src/protocol.js';
 import { ClubRuntime, SPAWN } from './club.js';
 import { openDb } from './db.js';
 import { Ledger } from './ledger.js';
+import { seasonKey } from '../../shared/src/season.js';
 
 const PORT = Number(process.env.PORT ?? 8787);
 const DB_PATH = process.env.GL_DB ?? 'data/league.db';
@@ -23,8 +24,27 @@ const ORIGINS = (process.env.GL_ALLOWED_ORIGINS ?? '').split(',').map((s) => s.t
 const ledger = new Ledger(openDb(DB_PATH));
 const recovered = ledger.recover();
 if (recovered) console.log(`recovered ${recovered} unfinished round(s): wagers refunded`);
+const missed = ledger.grantMissedLoans();
+if (missed.length) console.log(`fronted the season loan to ${missed.length} busted player(s)`);
 
 const clubs = new Map<string, ClubRuntime>();
+
+/** Month end: record standings, crown champions, reset bankrolls (checked every 30 s). */
+function checkSeasons(): void {
+  const key = seasonKey(Date.now(), LEAGUE.season.timeZone);
+  for (const code of ledger.clubsDueForRollover(key)) {
+    try {
+      const row = ledger.rolloverSeason(code, key);
+      if (!row) continue;
+      console.log(`club ${code}: season ${row.season} (${row.season_key}) ended — champion ${row.champion_name ?? 'none'}`);
+      clubs.get(code)?.resetSeason(row);
+    } catch (e) {
+      console.error(`season rollover failed for ${code}`, e);
+    }
+  }
+}
+checkSeasons();
+setInterval(checkSeasons, 30_000);
 const runtime = (code: string) => {
   let c = clubs.get(code);
   if (!c) clubs.set(code, (c = new ClubRuntime(code, ledger)));

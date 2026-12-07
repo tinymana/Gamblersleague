@@ -1,7 +1,7 @@
 /** Client-side mirror of server state, plus tiny DOM helpers. The server is the source of truth. */
-import type { BjTableView, ClubInfo, FloorPlayer, LeaderRow, PlayerSelf, RlTableView, S2C, TableSummary } from '../../shared/src/protocol.js';
+import type { BjTableView, ClubInfo, FloorPlayer, GameView, LeaderRow, PlayerSelf, RlTableView, S2C, TableSummary } from '../../shared/src/protocol.js';
 
-type Key = 'you' | 'club' | 'players' | 'pos' | 'tables' | 'leaderboard' | 'bj' | 'rl' | 'status';
+type Key = 'you' | 'club' | 'players' | 'pos' | 'tables' | 'leaderboard' | 'bj' | 'rl' | 'game' | 'status';
 
 export const store = {
   you: null as PlayerSelf | null,
@@ -11,6 +11,7 @@ export const store = {
   leaderboard: [] as LeaderRow[],
   bj: new Map<string, BjTableView>(),
   rl: new Map<string, RlTableView>(),
+  games: new Map<string, GameView>(),
   /** Local receive time for server countdowns (msLeft is relative). */
   received: new Map<string, number>(),
   status: 'closed' as 'connecting' | 'open' | 'closed',
@@ -69,6 +70,11 @@ export const store = {
         this.bj.set(msg.state.tableId, msg.state);
         this.received.set(msg.state.tableId, performance.now());
         this.emit('bj', msg.state.tableId);
+        break;
+      case 'table':
+        this.games.set(msg.state.tableId, msg.state);
+        this.received.set(msg.state.tableId, performance.now());
+        this.emit('game', msg.state.tableId);
         break;
       case 'rl':
         this.rl.set(msg.state.tableId, msg.state);

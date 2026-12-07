@@ -71,7 +71,30 @@ export function openDb(path: string): DB {
       at INTEGER NOT NULL
     );
   `);
+  migrate(db);
   return db;
+}
+
+/** Additive column migrations for databases created by earlier versions. */
+function migrate(db: DB): void {
+  const cols = new Set((db.prepare('PRAGMA table_info(players)').all() as { name: string }[]).map((c) => c.name));
+  if (!cols.has('loan')) db.exec('ALTER TABLE players ADD COLUMN loan INTEGER NOT NULL DEFAULT 0 CHECK (loan >= 0)');
+  if (!cols.has('loans_taken')) db.exec('ALTER TABLE players ADD COLUMN loans_taken INTEGER NOT NULL DEFAULT 0');
+  if (!cols.has('loan_defaulted')) db.exec('ALTER TABLE players ADD COLUMN loan_defaulted INTEGER NOT NULL DEFAULT 0');
+  const clubCols = new Set((db.prepare('PRAGMA table_info(clubs)').all() as { name: string }[]).map((c) => c.name));
+  if (!clubCols.has('season_key')) db.exec('ALTER TABLE clubs ADD COLUMN season_key TEXT');
+  db.exec(`CREATE TABLE IF NOT EXISTS seasons (
+    club_code TEXT NOT NULL,
+    season INTEGER NOT NULL,
+    season_key TEXT NOT NULL,
+    champion_id TEXT,
+    champion_name TEXT,
+    champion_net INTEGER,
+    billion_id TEXT,
+    standings TEXT NOT NULL,
+    ended_at INTEGER NOT NULL,
+    PRIMARY KEY (club_code, season)
+  )`);
 }
 
 /** Run fn inside one IMMEDIATE transaction; rolls back on throw. */

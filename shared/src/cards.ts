@@ -11,7 +11,7 @@ export interface Card {
 }
 
 /** A card slot as sent to a browser: either a visible card or a face-down placeholder. */
-export type CardView = Card | { hidden: true };
+export type CardView = Card | { hidden: true } | { joker: true };
 
 export const cardKey = (c: Card): string => `${c.r}_${c.s}`;
 
@@ -22,7 +22,7 @@ const RANK_NAMES: Record<Rank, string> = {
 
 /** Screen-reader name, e.g. "Queen of hearts". */
 export const cardName = (c: CardView): string =>
-  'hidden' in c ? 'Face-down card' : `${RANK_NAMES[c.r]} of ${c.s}`;
+  'hidden' in c ? 'Face-down card' : 'joker' in c ? 'Joker' : `${RANK_NAMES[c.r]} of ${c.s}`;
 
 export function freshDeck(): Card[] {
   const out: Card[] = [];

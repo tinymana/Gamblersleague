@@ -67,15 +67,24 @@ export interface TableDef {
   /** Roulette only: cap on one player's total stake per spin. */
   maxTotal?: number;
   dealer?: DealerDef;
+  /** Side bet limit (Three Card Poker Pair Plus). */
+  maxSide?: number;
   rules: string[];
   payouts: string[];
 }
 
 export const LEAGUE = {
-  season: { id: 1, name: 'Race to a Billion' },
+  /** Seasons are calendar months in this time zone; the highest net worth at month end wins. */
+  season: { name: 'Race to a Billion', timeZone: 'America/Los_Angeles' },
   startingBankroll: 1_000,
   goal: 1_000_000_000,
   maxPlayersPerClub: 8,
+  /**
+   * Bust loan: hitting zero (nothing in play) grants a loan instead of ending the run.
+   * Owed chips count against net worth (rank, rooms, leaderboard, the billion finish).
+   * Unpaid when the season is won = defaulted. Bust again with no loans left = spectator.
+   */
+  loan: { amount: 1_000, maxPerSeason: 1 },
   /** Luck is announced but inactive until gear arrives (League Play milestone). */
   luck: { enabled: false, baseBonusPct: 0, capPct: 15 },
   ranks: [
@@ -100,6 +109,14 @@ export const LEAGUE = {
     rouletteBetMs: 20_000,
     rouletteSpinMs: 6_500,
     rouletteResultMs: 5_000,
+    studBetMs: 15_000,
+    studDecideMs: 25_000,
+    studRevealMs: 1_500,
+    studResultMs: 6_000,
+    baccaratBetMs: 20_000,
+    baccaratCardMs: 700,
+    baccaratResultMs: 5_000,
+    paiGowSetMs: 90_000,
   },
 };
 
@@ -148,12 +165,59 @@ export const TABLES: TableDef[] = [
     dealer: { name: 'Theo “Spin” Laurent', level: 1, personality: 'Showman. Calls every number like a title fight.' },
     rules: RL_RULES, payouts: RL_PAYOUTS,
   },
+  {
+    id: 'cs-1', game: 'caribbean', art: 'caribbean-stud', felt: 'red', name: 'Caribbean Stud', area: 'House Card Pit', room: 'floor',
+    tile: { x: 7, y: 3 }, playable: true, seats: 5, minBet: 5, maxBet: 500,
+    dealer: { name: 'Celeste “Islands” Moreau', level: 2, personality: 'Unhurried. Turns her up-card like she already knows.' },
+    rules: [
+      'Single 52-card deck, shuffled every hand. Ante, then five cards each; one dealer card face up.',
+      'Raise (2× your ante) or fold. Folding loses the ante. Each decision has a 25-second timer; time out and you fold.',
+      'Dealer qualifies with Ace-King or better. If not: ante pays 1:1 and your raise comes back.',
+      'If the dealer qualifies, the better poker hand wins. Ties push.',
+    ],
+    payouts: ['Ante pays 1:1.', 'Raise pays by your hand: high card / pair 1:1 · two pair 2:1 · trips 3:1 · straight 4:1 · flush 5:1 · full house 7:1 · quads 20:1 · straight flush 50:1 · royal flush 100:1.'],
+  },
+  {
+    id: 'tcp-1', game: 'three-card', art: 'three-card-poker', felt: 'red', name: 'Three Card Poker', area: 'House Card Pit', room: 'floor',
+    tile: { x: 2, y: 3 }, playable: true, seats: 5, minBet: 5, maxBet: 500, maxSide: 100,
+    dealer: { name: 'Benny “Trips” Okafor', level: 1, personality: 'Fast, loud, loves a straight.' },
+    rules: [
+      'Single deck shuffled every hand. Ante (and optional Pair Plus), then three cards each.',
+      'Play (bet equal to your ante) or fold. Pair Plus is settled on its own, even if you fold. 25-second decision timer; time out and you fold.',
+      'Dealer qualifies with Queen high or better. If not: ante pays 1:1 and Play pushes.',
+      'Hand ranks: straight flush, trips, straight, flush, pair, high card. A-2-3 is the lowest straight.',
+    ],
+    payouts: ['Ante and Play pay 1:1 against a qualifying dealer.', 'Ante bonus: straight 1:1 · trips 4:1 · straight flush 5:1.', 'Pair Plus: pair 1:1 · flush 4:1 · straight 6:1 · trips 30:1 · straight flush 40:1.'],
+  },
+  {
+    id: 'bac-1', game: 'baccarat', art: 'baccarat', felt: 'red', name: 'Punto Banco', area: 'House Card Pit', room: 'floor',
+    tile: { x: 10, y: 6 }, playable: true, seats: 8, minBet: 5, maxBet: 1_000, maxTotal: 3_000,
+    dealer: { name: 'Henri “Le Sabot” Valcourt', level: 2, personality: 'Formal to a fault. Calls every natural like a coronation.' },
+    rules: [
+      'Eight-deck shoe. One shared coup for everyone at the table every 20 seconds.',
+      'Bet on Player, Banker or Tie. Cards are drawn by the fixed third-card rules — nobody decides anything.',
+      'Totals use the last digit: tens and faces count 0, aces 1. A natural 8 or 9 stops the coup.',
+      'Player draws on 0–5. Banker follows the standard tableau based on the Player’s third card.',
+    ],
+    payouts: ['Player 1:1.', 'Banker 1:1 less 5% commission, rounded down to whole chips.', 'Tie 8:1. Player and Banker bets push on a tie.'],
+  },
+  {
+    id: 'pg-1', game: 'pai-gow', art: 'pai-gow-poker', felt: 'red', name: 'Pai Gow Poker', area: 'House Card Pit', room: 'floor',
+    tile: { x: 2, y: 8 }, playable: true, seats: 4, minBet: 10, maxBet: 1_000,
+    dealer: { name: 'Lily “House Way” Chen', level: 2, personality: 'Patient. Sets her hand the same way every time.' },
+    rules: [
+      '53-card deck with one joker. Each player plays their own hand against the house at their own pace.',
+      'Set your seven cards into a five-card high hand and a two-card low hand. The high hand must beat the low hand.',
+      'Joker: counts as an ace, or completes a straight, flush or straight flush.',
+      'The dealer sets the house way (tap House way to use it yourself). 90 seconds to set; time out and the house way is used.',
+      'Win both hands to win. Win one: push. Identical hands (copies) go to the dealer.',
+    ],
+    payouts: ['Win both: 1:1 less 5% commission, rounded down.', 'Win one: push.', 'Lose both: lose.'],
+  },
   soon('big-six', 'money-wheel', 'blue', 'Big Six Money Wheel', 'Center Stage', { x: 12, y: 11 }, 'Scheduled communal lobby event. Opens with the full opening floor.'),
   soon('holdem', 'holdem', 'black', 'No-Limit Hold’em', 'Live Poker Room', { x: 6, y: 17 }, 'Live player-vs-player poker. Arrives in League Play.'),
-  soon('baccarat', 'baccarat', 'red', 'Punto Banco', 'House Card Pit', { x: 9, y: 4 }, 'House card game. Arrives with the full opening floor.'),
   soon('craps', 'craps', 'blue', 'Craps', 'Dice Pit', { x: 18, y: 16 }, 'Pass, Don’t Pass, Come, Don’t Come and odds. Arrives with the full opening floor.'),
   soon('keno', 'keno', 'blue', 'Keno Lounge', 'Keno Lounge', { x: 18, y: 3 }, 'Shared timed draws with individual tickets. Arrives with the full opening floor.'),
-  soon('three-card', 'three-card-poker', 'red', 'Three Card Poker', 'House Card Pit', { x: 3, y: 5 }, 'House card game. Arrives with the full opening floor.'),
 ];
 
 export function rankFor(bankroll: number): { rank: RankDef; next: RankDef | null } {
@@ -162,6 +226,9 @@ export function rankFor(bankroll: number): { rank: RankDef; next: RankDef | null
   while (i + 1 < ranks.length && bankroll >= ranks[i + 1].min) i++;
   return { rank: ranks[i], next: ranks[i + 1] ?? null };
 }
+
+/** Room access by net worth. A room with no threshold is always open, even while in debt. */
+export const meetsRoom = (netWorth: number, room: RoomDef): boolean => room.minBankroll <= 0 || netWorth >= room.minBankroll;
 
 export const roomById = (id: string): RoomDef => LEAGUE.rooms.find((r) => r.id === id) ?? LEAGUE.rooms[0];
 export const tableById = (id: string): TableDef | undefined => TABLES.find((t) => t.id === id);

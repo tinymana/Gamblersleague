@@ -10,7 +10,7 @@ import { mkdirSync, rmSync } from 'node:fs';
 const out = process.argv[2] ?? '/tmp/gl-e2e';
 mkdirSync(out, { recursive: true });
 rmSync('/tmp/gl-e2e-db', { recursive: true, force: true });
-const PORT = 8790;
+const PORT = 8790 + Math.floor(Math.random() * 400);
 const server = spawn(process.execPath, ['--import', 'tsx', 'server/src/index.ts'], { env: { ...process.env, PORT: String(PORT), GL_DB: '/tmp/gl-e2e-db/league.db' }, stdio: ['ignore', 'pipe', 'pipe'] });
 server.stdout.on('data', (d) => process.stdout.write(`[server] ${d}`));
 await new Promise((r) => setTimeout(r, 2500));
@@ -51,6 +51,8 @@ await join(A, 'Alice', { create: 'Friday Night High Rollers' });
 const code = await A.evaluate(() => window.__gl.store.club.code);
 check(/^[A-Z0-9]{6}$/.test(code), `club created with code ${code}`);
 check((await you(A)).bankroll === 1000, 'Alice starts with 1,000 chips');
+const hudSeason = await A.locator('.hud-club .code').innerText();
+check(/S1 ends in \d+[dhm]/.test(hudSeason), `HUD shows the monthly season countdown (${hudSeason})`);
 
 // ---- session B: join --------------------------------------------------------------------------
 const ctxB = await browser.newContext({ viewport: { width: 1280, height: 800 } });
@@ -147,6 +149,7 @@ await A.click('button[aria-label="Club and player menu"]'); await wait(300);
 const finishes = await A.evaluate(() => [...document.querySelectorAll('[role=radiogroup] button')].map((b) => [b.textContent, b.disabled]));
 check(finishes.filter(([t, d]) => d && t.includes('🔒')).length === 3 && finishes.filter(([, d]) => !d).length === 4, `High Roller finishes locked at 1,000 bankroll (${finishes.map(([t, d]) => (d ? '×' : '✓') + t.replace('🔒 ', '')).join(' | ')})`);
 await shot(A, '09c-menu-finishes');
+check(await A.locator('.sheet h3:has-text("House loan")').count() === 1, 'menu explains the house loan');
 await A.keyboard.press('Escape');
 
 // ---- reconnect: Bob reloads and resumes as himself --------------------------------------------
@@ -155,6 +158,67 @@ await B.reload();
 await B.waitForSelector('.press-start'); await B.keyboard.press('Enter');
 await B.waitForSelector('#floor canvas', { timeout: 15000 }); await wait(800);
 check((await you(B)).id === bobId && (await you(B)).bankroll === yB.bankroll, 'Bob reloads and resumes with the same identity and bankroll');
+
+// ---- house card pit: Three Card Poker, Caribbean Stud, Punto Banco, Pai Gow ------------------
+const gameState = (page, id) => page.evaluate((t) => window.__gl.store.games.get(t), id);
+async function studRound(page, id, label, sideBet) {
+  await page.evaluate((t) => { window.__gl.panels.close(); window.__gl.panels.openTable(t); }, id);
+  await page.waitForSelector('.sheet .actions-top button:has-text("Sit down")');
+  await page.click('.sheet .actions-top button:has-text("Sit down")');
+  await page.waitForSelector('.house-stage'); await wait(300);
+  await page.click('.chip-btn[aria-label="10 chip"]');
+  if (sideBet) { await page.click('.bet-kinds button:has-text("Pair Plus")'); await page.click('.chip-btn[aria-label="5 chip"]'); }
+  await page.click('button:has-text("Place bet")'); await wait(250);
+  await page.click('button:has-text("Deal")'); await wait(700);
+  const st = await gameState(page, id);
+  const me = st.seats.find((s) => s.playerId);
+  check(st.phase === 'decide' && me.cards.every((c) => c.r) && st.dealer.cards.filter((c) => c.hidden).length === (id === 'cs-1' ? 4 : 3), `${label}: dealt, my cards visible, dealer hole cards hidden`);
+  await shot(page, `20-${id}-decide`);
+  await page.click(`.decision button:has-text("${id === 'cs-1' ? 'Raise' : 'Play'}")`);
+  await page.waitForFunction((t) => window.__gl.store.games.get(t)?.phase === 'done', id, { timeout: 10000 });
+  await wait(400);
+  const done = await gameState(page, id);
+  const res = done.seats.find((s) => s.playerId);
+  check(res.outcome && done.dealer.cards.every((c) => c.r), `${label}: settled ${res.outcome} (${res.net >= 0 ? '+' : ''}${res.net}) vs dealer ${done.dealer.handName}`);
+  await shot(page, `21-${id}-result`);
+  check((await you(page)).inPlay === 0, `${label}: nothing left in play after settlement`);
+  await page.click('button:has-text("Leave seat")').catch(() => {});
+  await page.waitForFunction(() => !window.__gl.store.you.seatedAt, null, { timeout: 12000 });
+}
+await studRound(A, 'tcp-1', 'Three Card Poker', true);
+await studRound(A, 'cs-1', 'Caribbean Stud', false);
+
+await A.evaluate(() => { window.__gl.panels.close(); window.__gl.panels.openTable('bac-1'); });
+await A.click('.sheet .actions-top button:has-text("Join table")');
+await A.waitForSelector('.house-stage .bac-hot');
+await A.click('.chip-btn[aria-label="10 chip"]');
+await A.click('.bac-hot[aria-label*="Banker"]'); await A.click('.bac-hot[aria-label*="Player"]'); await wait(300);
+const bacBets = (await gameState(A, 'bac-1')).myBets.map((b) => `${b.spot} ${b.amount}`);
+check(bacBets.length === 2, `Punto Banco bets placed on the felt: ${bacBets.join(', ')}`);
+await A.waitForFunction(() => window.__gl.store.games.get('bac-1')?.phase === 'result', null, { timeout: 40000 });
+await wait(300);
+const coup = await gameState(A, 'bac-1');
+check(!!coup.winner && coup.myBets.every((b) => b.payout != null), `Punto Banco coup: ${coup.winner} ${coup.playerTotal}–${coup.bankerTotal}, payouts ${coup.myBets.map((b) => b.payout).join('/')}`);
+await shot(A, '22-baccarat-result');
+
+await A.evaluate(() => { window.__gl.panels.close(); window.__gl.panels.openTable('pg-1'); });
+await A.click('.sheet .actions-top button:has-text("Sit down")');
+await A.waitForSelector('.house-stage');
+await A.click('.chip-btn[aria-label="10 chip"]'); await A.click('.chip-btn[aria-label="10 chip"]');
+await A.click('.controls button:has-text("Deal")'); await A.waitForSelector('.pg-card'); await wait(300);
+const pg = await gameState(A, 'pg-1');
+check(pg.mine.cards.length === 7 && pg.mine.dealer.every((c) => c.hidden), 'Pai Gow: seven cards dealt, dealer hidden');
+await shot(A, '23-paigow-set');
+await A.click('button:has-text("Set hand")');
+await A.waitForFunction(() => window.__gl.store.games.get('pg-1')?.mine?.phase === 'done', null, { timeout: 8000 });
+await wait(300);
+const pgDone = (await gameState(A, 'pg-1')).mine;
+check(!!pgDone.outcome && pgDone.dealerHighName, `Pai Gow: ${pgDone.outcome} — me ${pgDone.highName} / ${pgDone.lowName} vs dealer ${pgDone.dealerHighName} / ${pgDone.dealerLowName}`);
+await shot(A, '24-paigow-result');
+await A.click('button:has-text("Leave seat")');
+await A.evaluate(() => window.__gl.panels.close());
+const audit = await you(A);
+check(audit.inPlay === 0 && audit.wallet + audit.inPlay - audit.loan === audit.bankroll, `Alice's books balance after the card pit: wallet ${audit.wallet}, net worth ${audit.bankroll}`);
 
 // ---- mobile ----------------------------------------------------------------------------------
 const ctxM = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1' });
@@ -187,6 +251,22 @@ await M.tap('.rl-compact .cell.num[aria-label="23 red"]'); await wait(300);
 await shot(M, '15-mobile-roulette');
 await M.evaluate(() => document.querySelector('.rl-compact').scrollIntoView()); await wait(200); await shot(M, '16-mobile-roulette-board');
 check((await M.evaluate(() => window.__gl.store.rl.get('rl-1').myBets.length)) === 1, 'mobile straight bet placed from the compact board');
+await M.evaluate(() => { window.__gl.panels.close(); window.__gl.panels.openTable('tcp-1'); });
+await M.tap('.sheet .actions-top button:has-text("Sit down")'); await M.waitForSelector('.house-stage');
+await M.tap('.chip-btn[aria-label="10 chip"]'); await M.tap('button:has-text("Place bet")'); await wait(300); await M.tap('button:has-text("Deal")'); await wait(900);
+await shot(M, '25-mobile-threecard');
+const tcpBtns = await M.evaluate(() => [...document.querySelectorAll('.decision .btn')].map((b) => Math.round(b.getBoundingClientRect().height)));
+check(tcpBtns.length === 2 && tcpBtns.every((x) => x >= 44), `mobile Play / Fold buttons ${tcpBtns.join('/')}px tall`);
+await M.tap('.decision button:has-text("Fold")');
+await M.waitForFunction(() => window.__gl.store.games.get('tcp-1')?.phase === 'done', null, { timeout: 10000 });
+await M.tap('button:has-text("Leave seat")').catch(() => {});
+await M.waitForFunction(() => !window.__gl.store.you.seatedAt, null, { timeout: 12000 });
+await M.evaluate(() => { window.__gl.panels.close(); window.__gl.panels.openTable('pg-1'); });
+await M.tap('.sheet .actions-top button:has-text("Sit down")'); await M.waitForSelector('.house-stage');
+await M.tap('.chip-btn[aria-label="10 chip"]'); await M.tap('.controls button:has-text("Deal")'); await M.waitForSelector('.pg-card'); await wait(400);
+await shot(M, '26-mobile-paigow');
+await M.evaluate(() => document.querySelector('.pg-rows').scrollIntoView()); await wait(200); await shot(M, '27-mobile-paigow-hand');
+await M.evaluate(() => { window.__gl.panels.close(); });
 
 console.log(errors.length ? `ERRORS:\n${errors.join('\n')}` : 'no page errors');
 await browser.close();

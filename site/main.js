@@ -1,14 +1,10 @@
 // The Gambler's League site: upcoming-table felts and dev notes (updates.json is built from CHANGELOG.md).
 (function () {
   var SOON = [
+    ['craps', 'blue', 'Craps', 'Dice pit · next'],
+    ['keno', 'blue', 'Keno', 'Keno lounge · next'],
+    ['money-wheel', 'blue', 'Big Six Money Wheel', 'Center stage · next'],
     ['holdem', 'black', 'No-Limit Hold’em', 'Live poker room · League Play'],
-    ['craps', 'blue', 'Craps', 'Dice pit · opening floor'],
-    ['money-wheel', 'blue', 'Big Six Money Wheel', 'Center stage · opening floor'],
-    ['baccarat', 'red', 'Punto Banco', 'House card pit · opening floor'],
-    ['three-card-poker', 'red', 'Three Card Poker', 'House card pit · opening floor'],
-    ['caribbean-stud', 'red', 'Caribbean Stud', 'House card pit · opening floor'],
-    ['pai-gow-poker', 'black', 'Pai Gow Poker', 'House card pit · opening floor'],
-    ['keno', 'blue', 'Keno', 'Keno lounge · opening floor'],
     ['omaha-hi-lo', 'black', 'Omaha Hi-Lo', 'Poker room · expansion'],
     ['high-chicago', 'red', 'High Chicago', 'Poker room · expansion'],
     ['black-mariah', 'black', 'Black Mariah', 'Poker room · expansion'],

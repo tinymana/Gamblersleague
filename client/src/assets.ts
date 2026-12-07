@@ -25,7 +25,9 @@ export const chipSrc = (value: number): string | null => (manifest?.chips[String
 
 export function cardEl(c: CardView, opts: { small?: boolean; delay?: number } = {}): HTMLElement {
   const hidden = 'hidden' in c;
-  const src = hidden ? manifest?.cardBack : manifest?.cards[cardKey(c)];
+  const joker = 'joker' in c;
+  // The card pack has no joker; a league-style joker lives at assets/joker.svg (same 320×448 ratio).
+  const src = hidden ? manifest?.cardBack : joker ? '../joker.svg' : manifest?.cards[cardKey(c)];
   const label = cardName(c);
   let el: HTMLElement;
   if (src) {
@@ -39,7 +41,7 @@ export function cardEl(c: CardView, opts: { small?: boolean; delay?: number } = 
     el = document.createElement('div');
     el.setAttribute('role', 'img');
     el.setAttribute('aria-label', label);
-    el.textContent = hidden ? 'GL' : `${c.r}${{ spades: '♠', hearts: '♥', clubs: '♣', diamonds: '♦' }[c.s]}`;
+    el.textContent = hidden ? 'GL' : joker ? 'JK' : `${c.r}${{ spades: '♠', hearts: '♥', clubs: '♣', diamonds: '♦' }[c.s]}`;
     el.classList.add('card-ph');
   }
   el.classList.add('card');

@@ -6,7 +6,7 @@ All chips are fictional and earned only by playing. There are no purchases, no c
 
 A Tiny Mana Studios game.
 
-## Status: first playable slice (0.1.0)
+## Status (0.2.0)
 
 | Area | State |
 | --- | --- |
@@ -15,10 +15,12 @@ A Tiny Mana Studios game.
 | Casino floor | Shared isometric floor (Phaser): walk with WASD, arrows, click or tap. Friends walk and sit at seats. Live tables glow and show a LIVE badge. Tabletop art is projected onto each table. |
 | Blackjack | Playable. 5 seats share an NPC dealer. Six decks, S17, 3:2, double, one split, 20 s timers. Two tables: House Blackjack (5–500) and High Limit (100–10,000, needs a 10,000 bankroll). |
 | Roulette | Playable. Single zero, shared timed spins, every inside and outside bet, played on the felt art. Phones get a large touch board. |
-| Season | Ranks by bankroll, room gates, top-ten leaderboard, spectator mode at zero, once-only billion finish. |
-| Other tables | Shown on the floor as **Coming soon** with their rules panels: Hold’em, Big Six, baccarat, Three Card Poker, craps and keno. |
+| House card pit | Playable: Caribbean Stud, Three Card Poker, Punto Banco (shared timed coups) and Pai Gow Poker (your own hand vs the house, joker, house way). |
+| Seasons | One calendar month each (America/Los_Angeles). The highest net worth at month end is champion; standings are recorded and everyone resets to 1,000. The first to a billion is a club-wide feat. |
+| House loan | First bust of a season fronts 1,000 chips; repay from the menu; still owed at month end = defaulted. A second bust = spectator until next month. Net worth (chips − loan) drives rank, rooms and the leaderboard. |
+| Other tables | Shown on the floor as **Coming soon** with their rules panels: Hold’em, Big Six, craps and keno. |
 
-**Not built yet:** live Hold’em, gear, Luck, NPC rival challenges, Vera “The Ledger” Vale, the remaining house games, craps, keno, the Big Six event, poker variants, blackjack insurance and surrender, and seasons after Season 1 (reset tooling). See [docs/ROADMAP.md](docs/ROADMAP.md).
+**Not built yet:** craps, keno, the Big Six event (next batch), live Hold’em, gear, Luck, NPC rival challenges, Vera “The Ledger” Vale, the poker variants and blackjack insurance and surrender. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Run it locally
 

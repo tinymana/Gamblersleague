@@ -3,6 +3,17 @@
 Newest first. The website's Dev Notes read the top entries of this file
 (`## version — Date · Title`, then top-level bullets).
 
+## 0.2.0 — December 6, 2026 · The house card pit, monthly seasons and the house loan
+
+- **Caribbean Stud**: ante, then raise (2×) or fold against the dealer's up-card. Ace-King qualifies, and the raise pays up to 100:1 for a royal flush.
+- **Three Card Poker**: Ante and Play, an ante bonus, and the Pair Plus side bet (up to 40:1), which is settled even if you fold.
+- **Punto Banco (baccarat)**: one shared coup every 20 seconds, the standard third-card rules, banker commission, Tie 8:1 and a bead road.
+- **Pai Gow Poker**: seven cards with a joker, set into a high hand and a low hand at your own pace. Tap to swap cards, see a live foul check, or use the house way.
+- **Monthly seasons**: each season is one calendar month, twelve a year. The highest net worth at month end is champion. Standings and past champions are kept, and everyone restarts at 1,000 chips. Reaching a billion is a club-wide feat.
+- **House loan**: your first bust of a season fronts you 1,000 chips instead of ending your run. Repay it from the menu before the month ends; a loan still owed then is marked defaulted. Rank, rooms and the leaderboard use net worth, so you can't borrow your way up.
+- **Avatars**: real little people with walking legs and arms, faces, hairstyles, suits or dresses (your colour on the tie), and a range of skin tones.
+- **Table info**: Sit down, Join table and Watch now sit at the top.
+
 ## 0.1.2 — December 6, 2026 · Floor and button polish
 
 - **Big Six Money Wheel**: rebuilt at about half the size. It stands behind its betting mat in league colours, with two gold jackpot segments.

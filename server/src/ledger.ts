@@ -7,6 +7,7 @@
  */
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { LEAGUE } from '../../shared/src/config.js';
+import { seasonKey } from '../../shared/src/season.js';
 import type { PlayerStatus } from '../../shared/src/protocol.js';
 import { tx, type DB } from './db.js';
 
@@ -20,6 +21,9 @@ export interface PlayerRow {
   x: number;
   y: number;
   created_at: number;
+  loan: number;
+  loans_taken: number;
+  loan_defaulted: number;
 }
 
 export interface ClubRow {
@@ -27,14 +31,40 @@ export interface ClubRow {
   name: string;
   season: number;
   created_at: number;
+  /** First player to a billion this season (a feat; the season still runs to month end). */
   winner_id: string | null;
   winner_at: number | null;
+  /** Calendar month of the current season, e.g. "2026-12". */
+  season_key: string | null;
+}
+
+export interface Standing {
+  id: string;
+  name: string;
+  net: number;
+  loan: number;
+  defaulted: boolean;
+  status: PlayerStatus;
+}
+
+export interface SeasonRow {
+  club_code: string;
+  season: number;
+  season_key: string;
+  champion_id: string | null;
+  champion_name: string | null;
+  champion_net: number | null;
+  billion_id: string | null;
+  standings: string;
+  ended_at: number;
 }
 
 export interface SettleEvents {
   settled: boolean;
   players: string[];
   eliminated: string[];
+  /** Players who busted and were fronted a loan instead of being eliminated. */
+  loaned: string[];
   winner: string | null;
 }
 
@@ -53,7 +83,7 @@ export class Ledger {
       const code = Array.from(bytes, (b) => CODE_ALPHABET[b % CODE_ALPHABET.length]).join('');
       const exists = this.db.prepare('SELECT 1 FROM clubs WHERE code = ?').get(code);
       if (exists) continue;
-      this.db.prepare('INSERT INTO clubs (code, name, created_at) VALUES (?, ?, ?)').run(code, name, now());
+      this.db.prepare('INSERT INTO clubs (code, name, created_at, season_key) VALUES (?, ?, ?, ?)').run(code, name, now(), seasonKey(now(), LEAGUE.season.timeZone));
       return this.club(code)!;
     }
     throw new Error('could not allocate a club code');
@@ -104,9 +134,58 @@ export class Ledger {
     return (this.db.prepare("SELECT COALESCE(SUM(amount), 0) s FROM wagers WHERE player_id = ? AND status = 'open'").get(id) as { s: number }).s;
   }
 
-  bankroll(id: string): number {
+  /** Chips held: wallet + chips in play. */
+  chips(id: string): number {
     const p = this.player(id);
     return p ? p.wallet + this.inPlay(id) : 0;
+  }
+
+  /** Net worth: chips held minus any loan owed. Ranks, rooms, leaderboard and the finish use this. */
+  bankroll(id: string): number {
+    const p = this.player(id);
+    return p ? p.wallet + this.inPlay(id) - p.loan : 0;
+  }
+
+  /** Repay part or all of a loan from the wallet. Returns the amount repaid. */
+  repayLoan(playerId: string, amount: number): { ok: true; repaid: number } | { ok: false; error: string } {
+    if (!Number.isSafeInteger(amount) || amount <= 0) return { ok: false, error: 'Repay a whole number of chips' };
+    return tx(this.db, () => {
+      const p = this.player(playerId);
+      if (!p || p.loan === 0) return { ok: false as const, error: 'You don’t owe anything' };
+      const pay = Math.min(amount, p.loan);
+      if (p.wallet < pay) return { ok: false as const, error: 'Not enough chips in your wallet' };
+      this.db.prepare('UPDATE players SET wallet = wallet - ?, loan = loan - ? WHERE id = ? AND wallet >= ? AND loan >= ?').run(pay, pay, playerId, pay, pay);
+      const bal = this.player(playerId)!.wallet;
+      this.db.prepare('INSERT INTO ledger (player_id, delta, kind, ref, balance_after, idem, at) VALUES (?, ?, ?, ?, ?, NULL, ?)').run(playerId, -pay, 'repay', 'loan', bal, now());
+      return { ok: true as const, repaid: pay };
+    });
+  }
+
+  /**
+   * Startup sweep for players who were eliminated before loans existed (or whose bust was never
+   * evaluated): grant their loan if they have one left.
+   */
+  grantMissedLoans(): string[] {
+    return tx(this.db, () => {
+      const rows = this.db.prepare("SELECT id FROM players WHERE wallet = 0").all() as { id: string }[];
+      const out: string[] = [];
+      for (const { id } of rows) {
+        if (this.inPlay(id) > 0) continue;
+        const p = this.player(id)!;
+        if (p.loans_taken >= LEAGUE.loan.maxPerSeason) continue;
+        this.grantLoan(id);
+        out.push(id);
+      }
+      return out;
+    });
+  }
+
+  /** Call inside tx. Fronts the season loan and reactivates the run. */
+  private grantLoan(id: string): void {
+    const p = this.player(id)!;
+    const n = p.loans_taken + 1;
+    this.db.prepare("UPDATE players SET loan = loan + ?, loans_taken = ?, status = 'active' WHERE id = ?").run(LEAGUE.loan.amount, n, id);
+    this.credit(id, LEAGUE.loan.amount, 'loan', `loan-${n}`, `loan:${id}:${n}`);
   }
 
   // ---- low-level balance moves (call inside tx) -------------------------------------------
@@ -151,7 +230,7 @@ export class Ledger {
     try {
       return tx(this.db, () => {
         if (this.roundStatus(roundId) !== 'open') return { ok: false as const, error: 'Betting is closed' };
-        if (this.bankroll(playerId) < minBankroll) return { ok: false as const, error: 'Your bankroll is below this room’s threshold' };
+        if (minBankroll > 0 && this.bankroll(playerId) < minBankroll) return { ok: false as const, error: 'Your bankroll is below this room’s threshold' };
         if (!this.debit(playerId, amount, `round:${roundId}`)) return { ok: false as const, error: 'Not enough chips in your wallet' };
         const wagerId = randomUUID();
         this.db.prepare('INSERT INTO wagers (id, round_id, player_id, amount, spec, created_at) VALUES (?, ?, ?, ?, ?, ?)').run(wagerId, roundId, playerId, amount, JSON.stringify(spec), now());
@@ -192,7 +271,7 @@ export class Ledger {
   settleRound(roundId: string, payouts: Map<string, number>, summary?: unknown): SettleEvents {
     return tx(this.db, () => {
       const claim = this.db.prepare("UPDATE rounds SET status = 'settled', settled_at = ?, summary = ? WHERE id = ? AND status = 'open'").run(now(), JSON.stringify(summary ?? null), roundId);
-      if (Number(claim.changes) !== 1) return { settled: false, players: [], eliminated: [], winner: null };
+      if (Number(claim.changes) !== 1) return { settled: false, players: [], eliminated: [], loaned: [], winner: null };
       const wagers = this.db.prepare("SELECT id, player_id FROM wagers WHERE round_id = ? AND status = 'open'").all(roundId) as { id: string; player_id: string }[];
       const players = new Set<string>();
       for (const w of wagers) {
@@ -226,35 +305,93 @@ export class Ledger {
   }
 
   /**
-   * After settlement: a zero wallet with nothing left in play ends the run (spectator).
-   * The first verified billion bankroll in a club season is recorded once.
+   * After settlement: a zero wallet with nothing left in play is a bust. The first bust of the
+   * season fronts a loan; a bust with no loans left ends the run (spectator).
+   * The first verified billion net worth in a club season is recorded once; anyone still owing
+   * a loan at that moment is marked as defaulted.
    */
-  private evaluate(playerIds: string[]): { eliminated: string[]; winner: string | null } {
+  private evaluate(playerIds: string[]): { eliminated: string[]; loaned: string[]; winner: string | null } {
     const eliminated: string[] = [];
+    const loaned: string[] = [];
     let winner: string | null = null;
     for (const id of playerIds) {
       const p = this.player(id);
       if (!p || p.status !== 'active') continue;
       const inPlay = this.inPlay(id);
       if (p.wallet === 0 && inPlay === 0) {
-        this.db.prepare("UPDATE players SET status = 'spectator' WHERE id = ? AND status = 'active'").run(id);
-        eliminated.push(id);
+        if (p.loans_taken < LEAGUE.loan.maxPerSeason) {
+          this.grantLoan(id);
+          loaned.push(id);
+        } else {
+          this.db.prepare("UPDATE players SET status = 'spectator' WHERE id = ? AND status = 'active'").run(id);
+          eliminated.push(id);
+        }
         continue;
       }
-      if (p.wallet + inPlay >= LEAGUE.goal) {
+      if (p.wallet + inPlay - p.loan >= LEAGUE.goal) {
         const res = this.db.prepare('UPDATE clubs SET winner_id = ?, winner_at = ? WHERE code = ? AND winner_id IS NULL').run(id, now(), p.club_code);
         if (Number(res.changes) === 1) winner = id;
       }
     }
-    return { eliminated, winner };
+    return { eliminated, loaned, winner };
   }
 
-  /** Top ten by bankroll. */
-  leaderboard(code: string): { id: string; name: string; bankroll: number; status: PlayerStatus }[] {
-    return (this.db
-      .prepare(`SELECT p.id, p.name, p.status, p.wallet + COALESCE((SELECT SUM(amount) FROM wagers w WHERE w.player_id = p.id AND w.status = 'open'), 0) AS bankroll
+  // ---- monthly seasons ---------------------------------------------------------------------
+
+  /** Clubs whose season month has passed. Clubs from before seasons existed adopt the current month. */
+  clubsDueForRollover(currentKey: string): string[] {
+    this.db.prepare('UPDATE clubs SET season_key = ? WHERE season_key IS NULL').run(currentKey);
+    return (this.db.prepare('SELECT code FROM clubs WHERE season_key <> ?').all(currentKey) as { code: string }[]).map((r) => r.code);
+  }
+
+  /**
+   * End a club's season: refund anything still in play, record final standings by net worth
+   * (loans still owed count against it and are marked defaulted), crown the champion, then reset
+   * everyone to the starting bankroll for the new month. Idempotent per season.
+   */
+  rolloverSeason(code: string, newKey: string): SeasonRow | null {
+    const club = this.club(code);
+    if (!club || club.season_key === newKey) return null;
+    const open = this.db.prepare("SELECT id FROM rounds WHERE club_code = ? AND status = 'open'").all(code) as { id: string }[];
+    for (const r of open) this.voidRound(r.id);
+    return tx(this.db, () => {
+      const players = this.players(code);
+      const standings: Standing[] = players
+        .map((p) => ({ id: p.id, name: p.name, net: p.wallet + this.inPlay(p.id) - p.loan, loan: p.loan, defaulted: p.loan > 0, status: p.status }))
+        .sort((a, b) => b.net - a.net);
+      const champ = standings[0] ?? null;
+      const row: SeasonRow = {
+        club_code: code, season: club.season, season_key: club.season_key ?? newKey,
+        champion_id: champ?.id ?? null, champion_name: champ?.name ?? null, champion_net: champ?.net ?? null,
+        billion_id: club.winner_id, standings: JSON.stringify(standings), ended_at: now(),
+      };
+      const ins = this.db.prepare('INSERT OR IGNORE INTO seasons (club_code, season, season_key, champion_id, champion_name, champion_net, billion_id, standings, ended_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(row.club_code, row.season, row.season_key, row.champion_id, row.champion_name, row.champion_net, row.billion_id, row.standings, row.ended_at);
+      if (Number(ins.changes) !== 1) return null;
+      for (const p of players) {
+        const delta = LEAGUE.startingBankroll - p.wallet;
+        this.db.prepare("UPDATE players SET wallet = ?, loan = 0, loans_taken = 0, loan_defaulted = 0, status = 'active' WHERE id = ?").run(LEAGUE.startingBankroll, p.id);
+        this.db.prepare('INSERT INTO ledger (player_id, delta, kind, ref, balance_after, idem, at) VALUES (?, ?, ?, ?, ?, ?, ?)')
+          .run(p.id, delta, 'season-reset', `season-${club.season + 1}`, LEAGUE.startingBankroll, `season:${code}:${club.season + 1}:${p.id}`, now());
+      }
+      this.db.prepare('UPDATE clubs SET season = season + 1, season_key = ?, winner_id = NULL, winner_at = NULL WHERE code = ?').run(newKey, code);
+      return row;
+    });
+  }
+
+  /** Past seasons, newest first. */
+  seasons(code: string, limit = 12): SeasonRow[] {
+    return this.db.prepare('SELECT * FROM seasons WHERE club_code = ? ORDER BY season DESC LIMIT ?').all(code, limit) as unknown as SeasonRow[];
+  }
+
+  /** Top ten by net worth (chips held minus loan). */
+  leaderboard(code: string): { id: string; name: string; bankroll: number; loan: number; defaulted: boolean; status: PlayerStatus }[] {
+    const rows = this.db
+      .prepare(`SELECT p.id, p.name, p.status, p.loan, p.loan_defaulted,
+                  p.wallet + COALESCE((SELECT SUM(amount) FROM wagers w WHERE w.player_id = p.id AND w.status = 'open'), 0) - p.loan AS bankroll
                 FROM players p WHERE p.club_code = ? ORDER BY bankroll DESC, p.created_at ASC LIMIT 10`)
-      .all(code) as unknown) as { id: string; name: string; bankroll: number; status: PlayerStatus }[];
+      .all(code) as { id: string; name: string; status: PlayerStatus; loan: number; loan_defaulted: number; bankroll: number }[];
+    return rows.map((r) => ({ id: r.id, name: r.name, status: r.status, bankroll: r.bankroll, loan: r.loan, defaulted: !!r.loan_defaulted }));
   }
 
   /** Sum of every ledger delta equals the wallet (audit helper used by tests). */

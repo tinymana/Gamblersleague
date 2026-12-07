@@ -44,7 +44,7 @@ function showTitle() {
     h('main.title-screen', { 'aria-label': 'The Gambler’s League title screen' },
       h('div.title-bg', { style: { backgroundImage: `url(${art})` } }),
       h('div.title-art', { role: 'img', 'aria-label': 'The Gambler’s League — neon championship casino arena', style: { backgroundImage: `url(${art})` } }, btn),
-      h('div.title-hint', null, 'Season 1 · Race to a Billion'),
+      h('div.title-hint', null, 'Monthly seasons · Race to a Billion'),
       h('div.title-foot', null, 'Fictional chips only · no cash value · no purchases · no cash-outs'),
     ),
   );
@@ -168,7 +168,7 @@ function showJoin(initialError = '') {
       h('div.join-card', null,
         h('div.emblem', null, h('span', null, 'GL')),
         h('h1.silver', null, 'The Gambler’s League'),
-        h('p.sub', null, `Season ${LEAGUE.season.id}: ${LEAGUE.season.name}. Everyone starts with ${fmt(LEAGUE.startingBankroll)} chips. First to ${fmt(LEAGUE.goal)} wins.`),
+        h('p.sub', null, `Monthly seasons. Everyone starts with ${fmt(LEAGUE.startingBankroll)} chips; the most money at month’s end wins. Can you reach ${fmt(LEAGUE.goal)}?`),
         form,
         h('div.join-meta', null, status, h('span', null, `Up to ${LEAGUE.maxPlayersPerClub} friends per club`)),
       ),

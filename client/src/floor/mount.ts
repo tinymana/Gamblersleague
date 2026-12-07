@@ -6,6 +6,7 @@ import { h, store } from '../store';
 import { chipSrc } from '../assets';
 import { LEAGUE, rankFor } from '../../../shared/src/config.js';
 import { fmt, fmtShort } from '../../../shared/src/chips.js';
+import { timeLeft } from '../../../shared/src/season.js';
 import type { Net } from '../net';
 
 export function mountFloor(root: HTMLElement, net: Net) {
@@ -41,6 +42,7 @@ export function mountFloor(root: HTMLElement, net: Net) {
   const clubCode = h('div.code');
   const amount = h('div.amount', { 'aria-live': 'polite' });
   const detail = h('div.detail');
+  const loanLine = h('div.loan-line', { role: 'status' });
   const bar = h('div');
   const rankLine = h('div.rank-line');
   const lbBtn = h('button.icon-btn', { type: 'button', 'aria-label': 'Leaderboard', title: 'Leaderboard', onclick: () => panels.openLeaderboard() }, '🏆');
@@ -48,7 +50,7 @@ export function mountFloor(root: HTMLElement, net: Net) {
   root.append(
     h('header.hud-top', null,
       h('div.hud-club', null, h('div.mini-emblem', { 'aria-hidden': 'true' }, 'GL'), h('div', null, clubName, clubCode)),
-      h('section.hud-bank', { 'aria-label': 'Your bankroll' }, amount, h('div.progress', { 'aria-hidden': 'true' }, bar), rankLine, detail),
+      h('section.hud-bank', { 'aria-label': 'Your bankroll' }, amount, h('div.progress', { 'aria-hidden': 'true' }, bar), rankLine, loanLine, detail),
       h('div.hud-actions', null, lbBtn, menuBtn),
     ),
   );
@@ -63,28 +65,36 @@ export function mountFloor(root: HTMLElement, net: Net) {
     const club = store.club;
     if (!you || !club) return;
     clubName.textContent = club.name;
-    clubCode.textContent = `CLUB ${club.code}`;
+    clubCode.textContent = `CLUB ${club.code} · S${club.season} ends in ${timeLeft(club.endsAt)}`;
     amount.innerHTML = '';
-    const src = chipSrc(you.bankroll >= 1_000_000 ? 1_000_000 : you.bankroll >= 1000 ? 1000 : 100);
+    const held = you.wallet + you.inPlay;
+    const src = chipSrc(held >= 1_000_000 ? 1_000_000 : held >= 1000 ? 1000 : 100);
     if (src) amount.append(h('img', { src, alt: '' }));
-    amount.append(`${fmt(you.bankroll)}`, h('span.sr-only', null, ' chips'));
+    amount.append(`${fmt(held)}`, h('span.sr-only', null, ' chips'));
     detail.textContent = `Wallet ${fmt(you.wallet)}${you.inPlay ? ` · ${fmt(you.inPlay)} in play` : ''} · goal ${fmt(LEAGUE.goal)}`;
+    loanLine.hidden = you.loan === 0;
+    if (you.loan) {
+      loanLine.replaceChildren(
+        h('span', null, `Owes ${fmt(you.loan)} · net worth ${fmt(you.bankroll)}`),
+        h('button.loan-repay', { type: 'button', onclick: () => panels.openMenu() }, 'Repay'),
+      );
+    }
     const { rank, next } = rankFor(you.bankroll);
     rankLine.innerHTML = '';
     rankLine.append(h('span', null, h('span.wide-only', null, 'Rank '), h('b', null, rank.name)), h('span', null, next ? h('span', null, h('span.wide-only', null, `Next: ${next.name} at `), h('span.narrow-only', null, 'next '), fmtShort(next.min)) : 'Top rank'));
     const lo = rank.min, hi = next?.min ?? LEAGUE.goal;
-    bar.style.width = `${Math.min(100, Math.max(2, ((you.bankroll - lo) / Math.max(1, hi - lo)) * 100))}%`;
+    bar.style.width = `${Math.min(100, Math.max(2, ((Math.max(0, you.bankroll) - lo) / Math.max(1, hi - lo)) * 100))}%`;
     // Banners: winner > spectator > offline.
     banner.hidden = true;
     banner.className = 'banner';
     if (club.winner) {
       banner.hidden = false;
       banner.classList.add('winner');
-      banner.textContent = `🏆 ${club.winner.name} reached ${fmt(club.goal)} chips first — Season ${club.season} champion`;
+      banner.textContent = `💰 ${club.winner.name} hit ${fmt(club.goal)} first this season — most money at month end still wins`;
     } else if (you.status === 'spectator') {
       banner.hidden = false;
       banner.classList.add('spectator');
-      banner.textContent = 'Your bankroll hit zero — this season’s run is over. You’re spectating.';
+      banner.textContent = 'You busted with no loan left — this season’s run is over. You’re spectating.';
     }
     if (store.status !== 'open') {
       banner.hidden = false;
@@ -97,6 +107,7 @@ export function mountFloor(root: HTMLElement, net: Net) {
 
   // Keep-alive ping so idle hosts don't drop the socket.
   setInterval(() => net.send({ t: 'ping' }), 20_000);
+  setInterval(renderHud, 60_000); // season countdown
 
   // Reconnect mid-hand: the server re-sends the table view; open it.
   if (store.you?.seatedAt) panels.openTable(store.you.seatedAt);

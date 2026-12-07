@@ -70,6 +70,9 @@ h3 { margin: 0 0 8px; font-size: 21px; }
 .shot.phone { border-radius: 30px; border: 6px solid #1a1d25; box-shadow: 0 20px 50px rgba(0,0,0,.6); }
 
 .tables-open { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; }
+.tables-open.more { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 22px; }
+.tables-open.more p { font-size: 14.5px; }
+@media (max-width: 960px) { .tables-open.more { grid-template-columns: 1fr 1fr; } }
 .table-card { background: var(--ink); border: 1px solid var(--line); border-radius: 18px; overflow: hidden; }
 .table-card img { background: radial-gradient(ellipse, #12151c, #07080b); padding: 14px; }
 .table-card > div { padding: 4px 22px 22px; }

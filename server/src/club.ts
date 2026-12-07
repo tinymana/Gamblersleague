@@ -4,9 +4,14 @@ import { FLOOR, inBounds, isBlocked, seatTile } from '../../shared/src/floor.js'
 import { LEAGUE, TABLES, tableById } from '../../shared/src/config.js';
 import { fmt } from '../../shared/src/chips.js';
 import type { C2S, ClubInfo, FloorPlayer, PlayerSelf, S2C } from '../../shared/src/protocol.js';
-import type { Ledger, SettleEvents } from './ledger.js';
+import type { Ledger, SeasonRow, SettleEvents } from './ledger.js';
+import { seasonEndsAt, seasonLabel } from '../../shared/src/season.js';
 import { BlackjackTable } from './tables/blackjackTable.js';
 import { RouletteTable } from './tables/rouletteTable.js';
+import { BaccaratTable } from './tables/baccaratTable.js';
+import { PaiGowTable } from './tables/paiGowTable.js';
+import { StudTable } from './tables/studTable.js';
+import type { GameTable } from './tables/types.js';
 
 export class ClubRuntime {
   private conns = new Map<string, WebSocket>();
@@ -14,14 +19,25 @@ export class ClubRuntime {
   private seats = new Map<string, { tableId: string; seat: number }>();
   private watching = new Map<string, string | null>();
   private bj = new Map<string, BlackjackTable>();
+  private games = new Map<string, GameTable>();
   private rl = new Map<string, RouletteTable>();
   private summaryTimer: NodeJS.Timeout | null = null;
 
   constructor(readonly code: string, readonly ledger: Ledger) {
+    this.buildTables();
+  }
+
+  private buildTables(): void {
+    this.bj.clear();
+    this.rl.clear();
+    this.games.clear();
     for (const def of TABLES) {
       if (!def.playable) continue;
       if (def.game === 'blackjack') this.bj.set(def.id, new BlackjackTable(def, this));
       if (def.game === 'roulette') this.rl.set(def.id, new RouletteTable(def, this));
+      if (def.game === 'caribbean' || def.game === 'three-card') this.games.set(def.id, new StudTable(def, this));
+      if (def.game === 'baccarat') this.games.set(def.id, new BaccaratTable(def, this));
+      if (def.game === 'pai-gow') this.games.set(def.id, new PaiGowTable(def, this));
     }
   }
 
@@ -62,6 +78,7 @@ export class ClubRuntime {
     if (p && !this.seats.has(pid)) this.ledger.savePosition(pid, p.x, p.y);
     const w = this.watching.get(pid);
     if (w && this.rl.has(w)) this.rl.get(w)!.leave(pid);
+    if (w) this.games.get(w)?.part?.(pid);
     this.watching.delete(pid);
     this.broadcast({ t: 'players', players: this.floorPlayers() });
   }
@@ -112,6 +129,37 @@ export class ClubRuntime {
         const t = tableId ? this.rl.get(tableId) : undefined;
         return err(t ? t.clear(pid) : null);
       }
+      case 'sit': {
+        const g = this.games.get(msg.tableId);
+        if (g?.sit) return err(g.sit(pid));
+        const b = this.bj.get(msg.tableId);
+        if (b) return err(b.sit(pid));
+        return err('That table isn’t open yet.');
+      }
+      case 'unsit': {
+        const s = this.seats.get(pid);
+        if (!s) return;
+        if (this.bj.has(s.tableId)) this.bj.get(s.tableId)!.leave(pid);
+        else this.games.get(s.tableId)?.leave?.(pid);
+        return;
+      }
+      case 'game': {
+        const g = this.games.get(String(msg.tableId));
+        if (!g) return err('That table isn’t open yet.');
+        const seatedHere = this.seats.get(pid)?.tableId === g.def.id;
+        if (g.sit && !seatedHere) return err('Take a seat first.');
+        if (g.join && this.watching.get(pid) !== g.def.id) return err('Open the table first.');
+        return err(g.handle(pid, msg));
+      }
+      case 'loan.repay': {
+        const res = this.ledger.repayLoan(pid, Number(msg.amount));
+        if (!res.ok) return err(res.error);
+        const left = this.ledger.player(pid)!.loan;
+        this.toastPlayer(pid, left ? `Repaid ${fmt(res.repaid)}. You still owe ${fmt(left)}.` : `Loan repaid in full (${fmt(res.repaid)}). You’re debt-free.`, 'win');
+        this.refreshPlayer(pid);
+        this.broadcast({ t: 'leaderboard', rows: this.leaderboard() });
+        return;
+      }
       case 'ping':
         return this.send(pid, { t: 'pong' });
     }
@@ -125,9 +173,12 @@ export class ClubRuntime {
   private watch(pid: string, tableId: string | null): void {
     const prev = this.watching.get(pid);
     if (prev && prev !== tableId && this.rl.has(prev)) this.rl.get(prev)!.leave(pid);
+    if (prev && prev !== tableId) this.games.get(prev)?.part?.(pid);
     this.watching.set(pid, tableId);
     if (!tableId) return;
+    const g = this.games.get(tableId);
     if (this.rl.has(tableId)) this.rl.get(tableId)!.join(pid);
+    else if (g?.join) g.join(pid);
     else this.sendTableView(pid, tableId);
   }
 
@@ -179,6 +230,8 @@ export class ClubRuntime {
   private sendTableView(pid: string, tableId: string): void {
     const b = this.bj.get(tableId);
     if (b) return this.send(pid, { t: 'bj', state: b.view(pid) });
+    const g = this.games.get(tableId);
+    if (g) return this.send(pid, { t: 'table', state: g.view(pid) });
     const r = this.rl.get(tableId);
     if (r) return this.send(pid, { t: 'rl', state: r.view(pid) });
   }
@@ -213,15 +266,20 @@ export class ClubRuntime {
     if (!ev.settled) return;
     for (const pid of ev.players) this.refreshPlayer(pid);
     this.broadcast({ t: 'leaderboard', rows: this.leaderboard() });
+    for (const pid of ev.loaned) {
+      this.broadcast({ t: 'toast', text: `${this.nameOf(pid)} went bust and took the house loan.`, tone: 'warn' }, pid);
+      this.toastPlayer(pid, `You’re out of chips — the house fronts you a ${fmt(LEAGUE.loan.amount)}-chip loan. Repay it from the menu before the season ends. Bust again and your run is over.`, 'warn');
+    }
     for (const pid of ev.eliminated) {
-      this.broadcast({ t: 'toast', text: `${this.nameOf(pid)} is out of chips. Their run is over — they’re spectating now.`, tone: 'warn' }, pid);
-      this.toastPlayer(pid, 'Your bankroll hit zero. This season’s run is over — you can still walk the floor and watch.', 'loss');
+      this.broadcast({ t: 'toast', text: `${this.nameOf(pid)} busted again. Their run is over — they’re spectating now.`, tone: 'warn' }, pid);
+      this.toastPlayer(pid, 'You busted with no loan left. This season’s run is over — you can still walk the floor and watch.', 'loss');
     }
     if (ev.winner) {
       this.broadcast({ t: 'club', club: this.clubInfo() });
-      this.broadcast({ t: 'toast', text: `🏆 ${this.nameOf(ev.winner)} is the first to ${fmt(LEAGUE.goal)} chips!`, tone: 'win' });
+      this.broadcast({ t: 'toast', text: `💰 ${this.nameOf(ev.winner)} is the first to ${fmt(LEAGUE.goal)} chips this season! The season still runs to month end — most money wins.`, tone: 'win' });
     }
-    if (ev.eliminated.length) this.broadcast({ t: 'players', players: this.floorPlayers() });
+    if (ev.winner) for (const p of this.ledger.players(this.code)) if (p.loan > 0) this.refreshPlayer(p.id);
+    if (ev.eliminated.length || ev.loaned.length) this.broadcast({ t: 'players', players: this.floorPlayers() });
   }
 
   // ---- views -------------------------------------------------------------------------------
@@ -239,7 +297,8 @@ export class ClubRuntime {
     const inPlay = this.ledger.inPlay(pid);
     const pos = this.pos.get(pid) ?? { x: p.x, y: p.y };
     return {
-      id: p.id, name: p.name, color: p.color, wallet: p.wallet, inPlay, bankroll: p.wallet + inPlay,
+      id: p.id, name: p.name, color: p.color, wallet: p.wallet, inPlay, bankroll: p.wallet + inPlay - p.loan,
+      loan: p.loan, loansLeft: Math.max(0, LEAGUE.loan.maxPerSeason - p.loans_taken),
       status: p.status, x: pos.x, y: pos.y, seatedAt: this.seatedAt(pid),
     };
   }
@@ -255,7 +314,9 @@ export class ClubRuntime {
     const c = this.ledger.club(this.code)!;
     return {
       code: c.code, name: c.name, season: c.season, seasonName: LEAGUE.season.name, goal: LEAGUE.goal,
+      seasonLabel: seasonLabel(c.season_key ?? '2026-12'), endsAt: seasonEndsAt(Date.now(), LEAGUE.season.timeZone),
       winner: c.winner_id ? { id: c.winner_id, name: this.nameOf(c.winner_id), at: c.winner_at! } : null,
+      champions: this.ledger.seasons(this.code, 6).filter((s) => s.champion_name).map((s) => ({ season: s.season, label: seasonLabel(s.season_key), name: s.champion_name!, net: s.champion_net ?? 0 })),
     };
   }
 
@@ -264,12 +325,31 @@ export class ClubRuntime {
   }
 
   summaries() {
-    return [...this.bj.values(), ...this.rl.values()].map((t) => t.summary());
+    return [...this.bj.values(), ...this.rl.values(), ...this.games.values()].map((t) => t.summary());
+  }
+
+  /** A new month began: tables restart empty, everyone hears who won, balances are already reset. */
+  resetSeason(row: SeasonRow): void {
+    for (const t of this.bj.values()) t.shutdown();
+    for (const t of this.rl.values()) t.shutdown();
+    for (const t of this.games.values()) t.shutdown();
+    for (const pid of [...this.seats.keys()]) this.onUnseated(pid);
+    this.watching.clear();
+    this.buildTables();
+    const info = this.clubInfo();
+    this.broadcast({ t: 'club', club: info });
+    this.broadcast({ t: 'tables', tables: this.summaries() });
+    this.broadcast({ t: 'players', players: this.floorPlayers() });
+    this.broadcast({ t: 'leaderboard', rows: this.leaderboard() });
+    for (const pid of this.conns.keys()) this.refreshPlayer(pid);
+    const champ = row.champion_name ? `${row.champion_name} wins ${seasonLabel(row.season_key)} with ${fmt(row.champion_net ?? 0)} chips! ` : '';
+    this.broadcast({ t: 'toast', text: `🏆 ${champ}Season ${info.season} (${info.seasonLabel}) starts now — everyone is back to ${fmt(LEAGUE.startingBankroll)} chips.`, tone: 'win' });
   }
 
   shutdown(): void {
     for (const t of this.bj.values()) t.shutdown();
     for (const t of this.rl.values()) t.shutdown();
+    for (const t of this.games.values()) t.shutdown();
     for (const [pid, p] of this.pos) if (!this.seats.has(pid)) this.ledger.savePosition(pid, p.x, p.y);
   }
 }

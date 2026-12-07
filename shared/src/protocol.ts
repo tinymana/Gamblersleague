@@ -2,6 +2,8 @@
 import type { BjAction, BjOutcome } from './blackjack.js';
 import type { CardView } from './cards.js';
 import type { RouletteBetKind } from './roulette.js';
+import type { BacSpot } from './baccarat.js';
+import type { StudGame } from './stud.js';
 
 export type PlayerStatus = 'active' | 'spectator';
 
@@ -12,7 +14,12 @@ export interface PlayerSelf {
   wallet: number;
   /** Chips committed to unresolved wagers. */
   inPlay: number;
+  /** Net worth: wallet + in play − loan. Ranks, rooms and the finish use this. */
   bankroll: number;
+  /** Season loan still owed. */
+  loan: number;
+  /** Loans still available this season. */
+  loansLeft: number;
   status: PlayerStatus;
   x: number;
   y: number;
@@ -35,8 +42,15 @@ export interface ClubInfo {
   name: string;
   season: number;
   seasonName: string;
+  /** "December 2026". */
+  seasonLabel: string;
+  /** When this season (calendar month) ends, epoch ms. */
+  endsAt: number;
   goal: number;
+  /** First player to a billion this season — a feat; the season still runs to month end. */
   winner: { id: string; name: string; at: number } | null;
+  /** Past champions, newest first. */
+  champions: { season: number; label: string; name: string; net: number }[];
 }
 
 export interface TableSummary {
@@ -49,7 +63,10 @@ export interface TableSummary {
 export interface LeaderRow {
   id: string;
   name: string;
+  /** Net worth. */
   bankroll: number;
+  loan: number;
+  defaulted: boolean;
   status: PlayerStatus;
   online: boolean;
 }
@@ -110,6 +127,92 @@ export interface RlTableView {
   players: { id: string; name: string; color: number; total: number }[];
 }
 
+// ---- house card games (Caribbean Stud, Three Card Poker, Punto Banco, Pai Gow) -------------
+
+export interface StudSeatView {
+  seat: number;
+  playerId: string | null;
+  name: string | null;
+  color: number | null;
+  ante: number;
+  side: number;
+  /** Raise / Play committed. */
+  play: number;
+  ready: boolean;
+  /** Decided this hand (played or folded). */
+  decided: boolean;
+  folded: boolean;
+  /** Face-down placeholders for other players until the reveal. */
+  cards: CardView[];
+  handName: string | null;
+  outcome: 'fold' | 'no-qualify' | 'win' | 'push' | 'lose' | null;
+  net: number | null;
+  lines: string[];
+}
+
+export interface StudView {
+  kind: 'stud';
+  game: StudGame;
+  tableId: string;
+  phase: 'betting' | 'decide' | 'reveal' | 'done';
+  msLeft: number | null;
+  round: number;
+  seats: StudSeatView[];
+  dealer: { cards: CardView[]; handName: string | null; qualifies: boolean | null };
+  /** Recipient: can play/fold now, and what playing costs. */
+  canDecide: boolean;
+  playCost: number;
+  message: string;
+}
+
+export interface BacView {
+  kind: 'baccarat';
+  tableId: string;
+  phase: 'idle' | 'betting' | 'dealing' | 'result';
+  msLeft: number | null;
+  coup: number;
+  player: CardView[];
+  banker: CardView[];
+  playerTotal: number | null;
+  bankerTotal: number | null;
+  winner: BacSpot | null;
+  /** Bead road: recent winners, newest first. */
+  road: BacSpot[];
+  myBets: { spot: BacSpot; amount: number; payout: number | null }[];
+  myTotal: number;
+  totals: Record<BacSpot, number>;
+  players: { id: string; name: string; color: number; total: number }[];
+}
+
+export interface PgHandView {
+  phase: 'set' | 'done';
+  ante: number;
+  cards: CardView[];
+  /** Indices of the two low cards (the player's current or final setting). */
+  low: number[] | null;
+  houseWay: number[];
+  dealer: CardView[];
+  dealerLow: number[] | null;
+  highName: string | null;
+  lowName: string | null;
+  dealerHighName: string | null;
+  dealerLowName: string | null;
+  outcome: 'win' | 'push' | 'lose' | null;
+  highResult: number | null;
+  lowResult: number | null;
+  net: number | null;
+}
+
+export interface PgView {
+  kind: 'pai-gow';
+  tableId: string;
+  msLeft: number | null;
+  seats: { seat: number; playerId: string | null; name: string | null; color: number | null; ante: number; status: string }[];
+  mine: PgHandView | null;
+}
+
+export type GameView = StudView | BacView | PgView;
+
 export type C2S =
   | { t: 'resume'; token: string }
   | { t: 'create'; club: string; name: string }
@@ -123,6 +226,10 @@ export type C2S =
   | { t: 'bj.act'; action: BjAction }
   | { t: 'rl.bet'; kind: string; numbers: number[]; amount: number }
   | { t: 'rl.clear' }
+  | { t: 'loan.repay'; amount: number }
+  | { t: 'sit'; tableId: string }
+  | { t: 'unsit' }
+  | { t: 'game'; tableId: string; op: string; amount?: number; side?: number; spot?: string; play?: boolean; low?: number[] }
   | { t: 'ping' };
 
 export type S2C =
@@ -135,6 +242,7 @@ export type S2C =
   | { t: 'club'; club: ClubInfo }
   | { t: 'bj'; state: BjTableView }
   | { t: 'rl'; state: RlTableView }
+  | { t: 'table'; state: GameView }
   | { t: 'toast'; text: string; tone: 'info' | 'win' | 'loss' | 'warn' }
   | { t: 'error'; text: string; fatal?: boolean; code?: string }
   | { t: 'pong' };

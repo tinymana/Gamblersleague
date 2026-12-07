@@ -359,3 +359,62 @@ details summary { cursor: pointer; color: var(--muted); font-size: 13px; margin-
   .rl-picker .bet-kinds { flex-wrap: nowrap; overflow-x: auto; padding-bottom: 4px; }
   .rl-picker .bet-kinds button { flex: none; }
 }
+.actions-top { margin: 0 0 14px; }
+.loan-line { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--gold); margin-top: 2px; }
+.loan-repay { min-height: 26px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--gold); background: transparent; color: var(--gold); font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+.debt { color: var(--gold); font-size: 13px; }
+
+/* ---------- house card games ---------- */
+.house-stage { --card-w: 5.1cqw; --chip: max(14px, 2.6cqw); max-width: min(1000px, calc((100vh - 360px) * 1.6)); margin: 0 auto; }
+.slot-card { position: absolute; width: auto; border-radius: 0.5cqw; animation: deal .28s ease-out both; }
+.slot-card.sideways { transform: rotate(90deg) scale(.86); }
+.house-stage .spot, .house-stage .tag-above, .house-stage .tag-below, .house-stage .tag-below-right, .house-stage .tag-below-zone { position: absolute; transform: translate(-50%, -50%); pointer-events: none; }
+.house-stage .chip-spot .stack { flex-direction: column; align-items: center; gap: 0; }
+.house-stage .chip-spot .stack-total { font-size: max(10px, 1.1cqw); background: rgba(0,0,0,.75); padding: 0 5px; border-radius: 6px; }
+.house-stage .tag-above { transform: translate(-50%, -260%); }
+.house-stage .tag-below { transform: translate(-50%, 190%); }
+.house-stage .tag-below-right { transform: translate(-20%, 190%); }
+.house-stage .tag-below-zone { transform: translate(-50%, 260%); }
+.hand-tag { white-space: nowrap; font-weight: 800; font-size: max(10px, 1.2cqw); background: rgba(0,0,0,.75); border: 1px solid rgba(255,255,255,.25); padding: 2px 9px; border-radius: 999px; }
+.hand-tag.big { font-family: var(--display); font-size: max(14px, 2.2cqw); padding: 2px 12px; }
+.table-total { font-size: max(9px, 1cqw); color: rgba(255,255,255,.8); white-space: nowrap; }
+.seat-label { position: absolute; transform: translate(-50%, 0); display: flex; align-items: center; gap: 4px; white-space: nowrap; font-size: max(9px, 1.05cqw); font-weight: 700; background: rgba(0,0,0,.6); padding: 1px 7px; border-radius: 999px; pointer-events: none; }
+.seat-label.me { box-shadow: 0 0 0 1px var(--silver); }
+.seat-label i { width: 8px; height: 8px; border-radius: 50%; }
+.seat-label b { color: var(--gold); }
+.seat-label.win b, .seat-label.no-qualify b { color: var(--win); }
+.seat-label.lose b, .seat-label.fold b { color: var(--loss); }
+.felt-status.strip-always { display: block; position: static; transform: none; width: auto; margin: 10px auto 0; max-width: 1000px; text-align: center; }
+.felt-msg.strip-msg { display: block; text-align: center; margin: 8px 0; }
+.decision.two { grid-template-columns: 1fr 1fr; }
+.cards.spread .card + .card { margin-left: 6px; }
+.bac-hot { border-radius: 10px !important; }
+.bac-chips { transform: translate(-50%, -30%) !important; }
+.bac-buttons { display: none; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.bac-buttons .player { background: linear-gradient(180deg, #1f6fd6, #0b3f91); }
+.bac-buttons .banker { background: linear-gradient(180deg, #c2304a, #7e0f22); }
+.road { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.bead { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; }
+.bead.player { background: #1f6fd6; }
+.bead.banker { background: #c2304a; }
+.bead.tie { background: #0d6b3d; }
+.pg-rows { display: grid; gap: 10px; }
+.pg-rows h3 { margin: 0 0 6px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.pg-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.pg-card { padding: 0; border: 2px solid transparent; border-radius: 8px; background: transparent; --card-w: 64px; }
+.pg-card[aria-pressed='true'] { border-color: var(--gold); transform: translateY(-6px); box-shadow: 0 0 16px rgba(255,201,77,.5); }
+.pg-card:disabled { cursor: default; }
+@media (max-width: 760px) {
+  .house-stage { max-width: none; }
+  .bac-buttons { display: grid; }
+  .bac-hot { pointer-events: none; }
+  .seat-label span { max-width: 16cqw; overflow: hidden; text-overflow: ellipsis; }
+  .pg-card { --card-w: 46px; }
+  .my-hand .cards.spread { --card-w: 56px; }
+}
+/* House screens re-render on every update: no re-deal animation flicker. */
+.slot-card, .pg-card .card, .cards.spread .card { animation: none; }
+.house-stage .hot { position: absolute; border: 0; padding: 0; background: transparent; }
+.house-stage .hot:not(:disabled):hover { background: rgba(255,255,255,.14); }
+.house-stage .hot:disabled { cursor: default; }
+.house-stage .hot.hit { box-shadow: 0 0 0 3px var(--gold), 0 0 26px var(--gold); background: rgba(255,201,77,.2); }
