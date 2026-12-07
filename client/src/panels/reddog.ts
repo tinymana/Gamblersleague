@@ -1,7 +1,7 @@
 /** Red Dog: the two opening cards and the third sit on the felt; raise while the spread is up. */
 import { cardEl, chipButton, chipStackEl } from '../assets';
 import { h, hex, store } from '../store';
-import { tableArt, zoneBox, zoneCenter, type Zone } from '../tabletops';
+import { cardBox, tableArt, zoneCenter, type Zone } from '../tabletops';
 import { meetsRoom, roomById, type TableDef } from '../../../shared/src/config.js';
 import { DENOMINATIONS, fmt } from '../../../shared/src/chips.js';
 import type { CardView } from '../../../shared/src/cards.js';
@@ -14,7 +14,7 @@ function cardAt(z: Zone | undefined, c: CardView | undefined): HTMLElement | '' 
   if (!z || !c) return '';
   const el = cardEl(c);
   el.classList.add('slot-card');
-  Object.assign(el.style, zoneBox(z));
+  Object.assign(el.style, cardBox(z));
   return el;
 }
 

@@ -92,6 +92,23 @@ function betsBox(ctx: HouseCtx, def: TableDef, st: RailView, unitWord: string, e
     fresh && open ? h('button.btn.small', { type: 'button', style: { marginTop: '8px' }, onclick: () => ctx.net.send({ t: 'game', tableId: def.id, op: 'clear' }) }, 'Clear my new bets') : null);
 }
 
+/**
+ * Roll (craps) / Shake (sic bo): go now instead of waiting out the clock. With other players
+ * betting, the dice go once everyone with a bet has pressed it.
+ */
+function rollButton(ctx: HouseCtx, def: TableDef, st: RailView, label: string): HTMLElement | null {
+  const r = st.roll;
+  if (!r || !canBetAt(def)) return null;
+  const others = r.waiting - (r.can ? 1 : 0);
+  return h('div.roll-row', null,
+    h('button.btn.primary.roll-btn', {
+      type: 'button', disabled: !r.can, 'data-autofocus': r.can || undefined,
+      onclick: () => ctx.net.send({ t: 'game', tableId: def.id, op: 'roll' }),
+    }, r.ready ? `Ready ✓` : `🎲 ${label}`),
+    h('span.meta', null, r.ready ? (r.waiting ? `Waiting for ${r.waiting} more player${r.waiting > 1 ? 's' : ''} (or the clock)` : '')
+      : st.phase === 'betting' && !st.myBets.length ? 'Place a bet, then roll.' : st.phase === 'betting' ? (others > 0 ? `Rolls when all ${others + 1} players with bets press it, or when the clock runs out.` : 'Roll now, or wait for the clock.') : ''));
+}
+
 const playersRow = (st: RailView) => h('div.players-list', null, ...st.players.map((p) => h('span.chip-person', null, h('i', { style: { background: hex(p.color) } }), p.name, p.total ? ` · ${fmt(p.total)}` : '')));
 
 /** A die face with pips. */
@@ -145,6 +162,7 @@ export function sicBoScreen(ctx: HouseCtx, def: TableDef, st: SicBoView): HTMLEl
   const text = st.phase === 'result' && total != null ? `${st.dice!.join(' · ')} — total ${total}${triple ? ', triple!' : total <= 10 ? ', Small' : ', Big'}` : phaseText(st, 'Shaking the dome…');
   const btn = (spot: string, label: string) => h('button.btn', { type: 'button', disabled: !canBet || !open, class: hits(spot) ? 'hit' : '', onclick: () => send(ctx, def, { spot }) }, label);
   const controls = h('div.controls', null,
+    rollButton(ctx, def, st, 'Shake'),
     canBet ? chipRow(ctx, def) : h('p.meta', null, 'Watching — your status doesn’t allow bets here.'),
     canBet ? h('div.rail-buttons', null,
       h('div.rail-group', null, btn('small', 'Small 4–10 · 1:1'), btn('big', 'Big 11–17 · 1:1')),
@@ -322,6 +340,7 @@ export function crapsScreen(ctx: HouseCtx, def: TableDef, st: CrapsView): HTMLEl
   };
   const controls = h('div.controls', null,
     h('p.craps-call', null, st.point ? h('b', null, `Point: ${st.point}`) : h('b', null, 'Come-out roll'), st.shooter ? ` · ${st.shooter} has the dice` : ''),
+    rollButton(ctx, def, st, 'Roll'),
     canBet ? chipRow(ctx, def, ' · Horn rounds up to a multiple of 4') : h('p.meta', null, 'Watching — your status doesn’t allow bets here.'),
     canBet ? h('div.rail-buttons.craps-buttons', null, ...CRAPS_GROUPS.map((g) => h('div', null, h('div.meta', null, g.title),
       h('div.rail-group', { class: g.bets.length > 4 ? 'grid4' : '' }, ...g.bets.map((bet) => h('button.btn', { type: 'button', disabled: !open || closed(bet), onclick: () => place(bet) }, CRAPS_LABEL[bet])))))) : null,

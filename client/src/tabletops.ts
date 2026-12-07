@@ -85,6 +85,16 @@ export function zoneBox(z: Zone): { left: string; top: string; width: string; he
   return pct(...z.bounds);
 }
 
+/** Cards drawn on the felt are this much bigger than the printed card boxes (they overlap a little in a row). */
+export const CARD_SCALE = 1.35;
+
+/** A card's box on the felt: the printed slot, enlarged around its centre by `scale`. */
+export function cardBox(z: Zone, scale = CARD_SCALE): { left: string; top: string; width: string; height: string } {
+  const b = zoneBox(z);
+  const [l, t, w, h] = [b.left, b.top, b.width, b.height].map(parseFloat);
+  return { left: `${l - (w * (scale - 1)) / 2}%`, top: `${t - (h * (scale - 1)) / 2}%`, width: `${w * scale}%`, height: `${h * scale}%` };
+}
+
 const pct = (x0: number, y0: number, x1: number, y1: number) => ({
   left: `${(x0 / ART_W) * 100}%`,
   top: `${(y0 / ART_H) * 100}%`,

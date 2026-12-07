@@ -4,7 +4,7 @@
  */
 import { cardEl, chipButton, chipStackEl } from '../assets';
 import { h, hex, store } from '../store';
-import { tableArt, zoneBox, zoneCenter, type Zone } from '../tabletops';
+import { cardBox, tableArt, zoneCenter, type Zone } from '../tabletops';
 import { meetsRoom, roomById, type TableDef } from '../../../shared/src/config.js';
 import { DENOMINATIONS, fmt } from '../../../shared/src/chips.js';
 import type { CardView } from '../../../shared/src/cards.js';
@@ -17,7 +17,7 @@ function slotCard(z: Zone | undefined, c: CardView | null, extra = ''): HTMLElem
   const el = cardEl(c);
   el.classList.add('slot-card');
   if (extra) el.classList.add(extra);
-  Object.assign(el.style, zoneBox(z));
+  Object.assign(el.style, cardBox(z));
   return el;
 }
 function at(z: Zone | undefined, child: HTMLElement | null, cls = 'spot'): HTMLElement | null {

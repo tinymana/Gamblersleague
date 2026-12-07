@@ -3,6 +3,14 @@
 Newest first. The website's Dev Notes read the top entries of this file
 (`## version — Date · Title`, then top-level bullets).
 
+## 0.12.2 — December 7, 2026 · Roll the dice, bigger cards
+
+- **Roll button at craps** (and **Shake** at sic bo): bet, then press Roll and the dice go right away. With other players betting, they roll once everyone with a bet has pressed it. If nobody presses, the clock still rolls them as before. A player who walks away doesn't hold up the table.
+- **Bigger cards at every table**:
+  - Cards on the felt are about a third bigger than their printed spots and fan slightly in a row.
+  - Your hand under the felt is bigger on desktop and phone: poker hands, the stud games, Pai Gow, Jacks or Better and blackjack.
+  - Other players' cards on the poker seat plates are bigger too.
+
 ## 0.12.1 — December 7, 2026 · Walking away from a table
 
 - **Fixed:** after leaving a table (or closing it while still seated), tapping the floor did nothing. Now tapping the floor or another table while you're seated stands you up and walks you there. In the middle of a hand, a message says you'll stand up when the hand ends, and you walk off as soon as it does. The walking keys stand you up too, and tapping your own table takes you back to it.

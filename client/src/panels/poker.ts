@@ -5,7 +5,7 @@
  */
 import { cardEl, chipStackEl } from '../assets';
 import { h, store } from '../store';
-import { tableArt, zoneCenter, zoneBox, type Zone } from '../tabletops';
+import { cardBox, tableArt, zoneCenter, type Zone } from '../tabletops';
 import { portraitUrl } from '../avatarPicker';
 import { meetsRoom, roomById, type TableDef } from '../../../shared/src/config.js';
 import { fmt } from '../../../shared/src/chips.js';
@@ -28,7 +28,7 @@ function slot(z: Zone | undefined, c: CardView): HTMLElement | null {
   if (!z) return null;
   const el = cardEl(c);
   el.classList.add('slot-card');
-  Object.assign(el.style, zoneBox(z));
+  Object.assign(el.style, cardBox(z));
   return el;
 }
 
@@ -40,7 +40,7 @@ function handSlot(z: Record<string, Zone>, i: number, count: number, c: CardView
   let n = 0;
   while (z[`local_hand_${n + 1}`]) n++;
   if (count <= n || n < 2) return slot(z[`local_hand_${i + 1}`], c);
-  const first = zoneBox(z.local_hand_1), last = zoneBox(z[`local_hand_${n}`]);
+  const first = cardBox(z.local_hand_1), last = cardBox(z[`local_hand_${n}`]);
   const at = (k: 'left' | 'top') => parseFloat(first[k]) + ((parseFloat(last[k]) - parseFloat(first[k])) * i) / (count - 1);
   const el = cardEl(c);
   el.classList.add('slot-card');

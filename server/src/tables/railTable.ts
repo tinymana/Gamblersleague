@@ -40,6 +40,9 @@ export interface RailTiming {
 
 export abstract class RailTable implements GameTable {
   phase: 'idle' | 'betting' | 'live' | 'result' = 'idle';
+  /** Craps and sic bo: a Roll button. Once everyone here with a bet down has pressed it, the round goes now. */
+  protected readonly rollButton: boolean = false;
+  private ready = new Set<string>();
   protected present = new Set<string>();
   protected bets: RailBet[] = [];
   /** Bets settled by the last round, shown with their payouts until the next window opens. */
@@ -82,6 +85,12 @@ export abstract class RailTable implements GameTable {
 
   constructor(readonly def: TableDef, protected club: ClubRuntime) {}
 
+  private clearTimer(): void {
+    if (this.timer) clearTimeout(this.timer);
+    this.timer = null;
+    this.deadline = null;
+  }
+
   protected setTimer(ms: number, fn: () => void): void {
     if (this.timer) clearTimeout(this.timer);
     this.deadline = Date.now() + ms;
@@ -111,6 +120,7 @@ export abstract class RailTable implements GameTable {
     this.phase = 'betting';
     this.settled = [];
     this.window.clear();
+    this.ready.clear();
     for (const b of this.bets) b.fresh = false;
     this.setTimer(this.timing().betMs, () => this.close());
     this.push();
@@ -118,6 +128,7 @@ export abstract class RailTable implements GameTable {
 
   handle(pid: string, op: GameOp): string | null {
     if (op.op === 'clear') return this.clear(pid);
+    if (op.op === 'roll') return this.rollNow(pid);
     if (op.op !== 'bet') return 'Unknown move.';
     const p = this.club.ledger.player(pid);
     if (!p || p.status !== 'active') return 'Spectators can watch but not bet.';
@@ -157,6 +168,26 @@ export abstract class RailTable implements GameTable {
       this.bets.push({ id: randomUUID().slice(0, 8), pid, spot, wagerId: res.wagerId, amount, odds: 0, point: null, payout: null, fresh: true, ...extra });
     }
     this.window.set(pid, (this.window.get(pid) ?? 0) + amount);
+    return null;
+  }
+
+  /** Players here with chips on the felt this round (riding bets count). */
+  private bettors(): string[] {
+    return [...new Set(this.bets.map((b) => b.pid))].filter((pid) => this.present.has(pid));
+  }
+
+  /** Roll: you're ready. When everyone here with a bet is ready, the round starts without waiting for the clock. */
+  private rollNow(pid: string): string | null {
+    if (!this.rollButton) return 'Unknown move.';
+    if (this.phase !== 'betting') return this.phase === 'idle' ? 'Place a bet first.' : 'The dice are already rolling.';
+    if (!this.bets.some((b) => b.pid === pid)) return 'Place a bet first.';
+    this.ready.add(pid);
+    if (this.bettors().every((p) => this.ready.has(p))) {
+      this.clearTimer();
+      this.close();
+      return null;
+    }
+    this.push();
     return null;
   }
 
@@ -258,6 +289,11 @@ export abstract class RailTable implements GameTable {
     const mine = forPid ? all.filter((b) => b.pid === forPid) : [];
     return {
       tableId: this.def.id, phase: this.phase, msLeft: this.msLeft(), round: this.roundNo,
+      roll: this.rollButton ? {
+        can: !!forPid && this.phase === 'betting' && this.bets.some((b) => b.pid === forPid) && !this.ready.has(forPid),
+        ready: !!forPid && this.ready.has(forPid),
+        waiting: this.phase === 'betting' ? this.bettors().filter((p) => !this.ready.has(p)).length : 0,
+      } : null,
       myBets: mine.map((b) => this.betView(b)),
       myTotal: forPid ? (this.window.get(forPid) ?? 0) : 0,
       totals,

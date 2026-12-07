@@ -5,7 +5,7 @@
  */
 import { cardEl, chipButton, chipStackEl } from '../assets';
 import { h, hex, store } from '../store';
-import { tableArt, zoneBox, zoneCenter, type Zone } from '../tabletops';
+import { cardBox, tableArt, zoneBox, zoneCenter, type Zone } from '../tabletops';
 import { meetsRoom, roomById, type TableDef } from '../../../shared/src/config.js';
 import { DENOMINATIONS, fmt } from '../../../shared/src/chips.js';
 import type { CardView } from '../../../shared/src/cards.js';
@@ -41,7 +41,7 @@ const OUTCOME: Record<string, string> = { fold: 'Folded', 'no-qualify': 'No qual
 /** A card placed exactly over one of the felt's card slots. */
 function slotCard(z: Zone | undefined, c: CardView | null, extra = ''): HTMLElement | null {
   if (!z || !c) return null;
-  const box = zoneBox(z);
+  const box = cardBox(z);
   const el = cardEl(c);
   el.classList.add('slot-card');
   if (extra) el.classList.add(extra);

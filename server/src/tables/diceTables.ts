@@ -17,6 +17,7 @@ const die = () => 1 + randomInt(6);
 
 export class SicBoTable extends RailTable {
   protected readonly game = 'sic-bo' as const;
+  protected readonly rollButton = true;
   private dice: number[] | null = null;
   private history: number[][] = [];
 
@@ -73,6 +74,7 @@ const CALLS: Record<number, string> = { 2: 'Aces! Craps two', 3: 'Ace-deuce, cra
 
 export class CrapsTable extends RailTable {
   protected readonly game = 'craps' as const;
+  protected readonly rollButton = true;
   private point: number | null = null;
   /** The point before the current roll (bets resolve against it). */
   private pointBefore: number | null = null;

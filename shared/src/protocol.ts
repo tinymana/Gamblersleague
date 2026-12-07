@@ -440,6 +440,8 @@ interface RailBase {
   phase: 'idle' | 'betting' | 'live' | 'result';
   msLeft: number | null;
   round: number;
+  /** Craps and sic bo: the Roll button (you can press it; you pressed it; players with bets still to press). */
+  roll: { can: boolean; ready: boolean; waiting: number } | null;
   myBets: RailBetView[];
   /** Chips you've put down in this betting window. */
   myTotal: number;

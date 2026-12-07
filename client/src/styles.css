@@ -16,7 +16,7 @@
   --win: #33e29b;
   --loss: #ff5f6d;
   --gold: #ffc94d;
-  --card-w: 76px;
+  --card-w: 96px;
   --chip: 34px;
   --tap: 44px;
   --display: 'Russo One', 'Saira', system-ui, sans-serif;
@@ -253,7 +253,7 @@ details summary { cursor: pointer; color: var(--muted); font-size: 13px; margin-
 
 /* ---------- responsive ---------- */
 @media (max-width: 760px) {
-  :root { --card-w: 52px; --chip: 26px; }
+  :root { --card-w: 66px; --chip: 26px; }
   .scrim { padding: 0; align-items: stretch; }
   .sheet, .sheet.narrow { width: 100%; max-height: none; height: 100%; border-radius: 0; border: 0; }
   .sheet-head { padding-top: calc(12px + var(--safe-top)); }
@@ -278,14 +278,14 @@ details summary { cursor: pointer; color: var(--muted); font-size: 13px; margin-
   .outside { grid-template-columns: repeat(3, 1fr); }
   .outside .wide { grid-column: span 1; }
 }
-@media (min-width: 761px) and (max-width: 1100px) { :root { --card-w: 64px; } }
+@media (min-width: 761px) and (max-width: 1100px) { :root { --card-w: 82px; } }
 @media (prefers-reduced-motion: reduce) { .card, .toast { animation: none; } .press-start { animation: none; } }
 
 /* ---------- tabletop stages (1440×900 art with anchored overlays) ---------- */
 .stage { position: relative; width: 100%; aspect-ratio: 1440 / 900; background: center / 100% 100% no-repeat; container-type: inline-size; border-radius: 14px; }
 .stage.no-art { background: radial-gradient(ellipse at 50% 30%, #123a73, #071a38 70%); border: 2px solid #22314d; }
 .inspect-art { max-width: 560px; margin: 0 auto; }
-.bj-stage { --card-w: max(24px, 5.1cqw); --chip: max(14px, 2.8cqw); max-width: 1000px; margin: 0 auto; }
+.bj-stage { --card-w: max(34px, 6.9cqw); --chip: max(14px, 2.8cqw); max-width: 1000px; margin: 0 auto; }
 .bj-stage .cards .card + .card { margin-left: calc(var(--card-w) * -0.45); }
 .dealer-spot { position: absolute; display: flex; align-items: center; gap: 6px; }
 .dealer-tag { position: absolute; left: 50%; top: 37.5%; transform: translateX(-50%); font-size: max(10px, 1.1cqw); letter-spacing: .1em; text-transform: uppercase; color: rgba(255,255,255,.7); white-space: nowrap; }
@@ -333,7 +333,7 @@ details summary { cursor: pointer; color: var(--muted); font-size: 13px; margin-
 @media (max-width: 760px) {
   .rl-stage .hot { pointer-events: none; }
   .rl-compact { display: block; }
-  .my-hand { --card-w: 64px; }
+  .my-hand { --card-w: 80px; }
   .felt-status { top: 36%; width: 60%; }
 }
 
@@ -363,7 +363,7 @@ details summary { cursor: pointer; color: var(--muted); font-size: 13px; margin-
 .debt { color: var(--gold); font-size: 13px; }
 
 /* ---------- house card games ---------- */
-.house-stage { --card-w: 5.1cqw; --chip: max(14px, 2.6cqw); max-width: min(1000px, calc((100vh - 360px) * 1.6)); margin: 0 auto; }
+.house-stage { --card-w: 6.9cqw; --chip: max(14px, 2.6cqw); max-width: min(1000px, calc((100vh - 360px) * 1.6)); margin: 0 auto; }
 .slot-card { position: absolute; width: auto; border-radius: 0.5cqw; animation: deal .28s ease-out both; }
 .slot-card.sideways { transform: rotate(90deg) scale(.86); }
 .house-stage .spot, .house-stage .tag-above, .house-stage .tag-below, .house-stage .tag-below-right, .house-stage .tag-below-zone { position: absolute; transform: translate(-50%, -50%); pointer-events: none; }
@@ -399,7 +399,7 @@ details summary { cursor: pointer; color: var(--muted); font-size: 13px; margin-
 .pg-rows { display: grid; gap: 10px; }
 .pg-rows h3 { margin: 0 0 6px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .pg-row { display: flex; gap: 6px; flex-wrap: wrap; }
-.pg-card { padding: 0; border: 2px solid transparent; border-radius: 8px; background: transparent; --card-w: 64px; }
+.pg-card { padding: 0; border: 2px solid transparent; border-radius: 8px; background: transparent; --card-w: 82px; }
 .pg-card[aria-pressed='true'] { border-color: var(--gold); transform: translateY(-6px); box-shadow: 0 0 16px rgba(255,201,77,.5); }
 .pg-card:disabled { cursor: default; }
 @media (max-width: 760px) {
@@ -407,8 +407,8 @@ details summary { cursor: pointer; color: var(--muted); font-size: 13px; margin-
   .bac-buttons { display: grid; }
   .bac-hot { pointer-events: none; }
   .seat-label span { max-width: 16cqw; overflow: hidden; text-overflow: ellipsis; }
-  .pg-card { --card-w: 46px; }
-  .my-hand .cards.spread { --card-w: 56px; }
+  .pg-card { --card-w: 54px; }
+  .my-hand .cards.spread { --card-w: 68px; }
 }
 /* House screens re-render on every update: no re-deal animation flicker. */
 .slot-card, .pg-card .card, .cards.spread .card { animation: none; }
@@ -496,13 +496,13 @@ button.team-chip { cursor: pointer; }
 .ps-act { color: var(--muted); font-size: .92em; }
 .bot-tag { margin-left: .4em; font-size: .75em; padding: 0 .4em; border-radius: 4px; background: #2a2f3a; color: #cfd6e4; letter-spacing: .06em; }
 .ps-cards { position: absolute; bottom: calc(100% - .3cqw); right: .4cqw; display: flex; gap: .2cqw; }
-.ps-cards .card { width: 2.6cqw; min-width: 14px; }
+.ps-cards .card { width: 3.6cqw; min-width: 18px; }
 .dealer-btn { position: absolute; bottom: -1.1cqw; left: -1.1cqw; width: max(16px, 2.2cqw); height: max(16px, 2.2cqw); border-radius: 50%; background: #fff; color: #111; font-weight: 800; display: grid; place-items: center; font-size: max(9px, 1.2cqw); }
 .poker-bet, .poker-pot { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: .4cqw; font-size: max(9px, 1.2cqw); font-weight: 700; text-shadow: 0 1px 2px #000; z-index: 1; }
 .poker-pot b { background: rgba(0,0,0,.6); padding: .2cqw .8cqw; border-radius: 999px; }
 .poker-hand { display: flex; align-items: center; gap: 14px; margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: #0b0c10; }
 .poker-hand-cards { display: flex; gap: 6px; }
-.poker-hand-cards .card { width: 64px; }
+.poker-hand-cards .card { width: 88px; }
 .poker-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .poker-actions .btn { min-height: 52px; font-size: 16px; }
 .poker-raise { display: grid; gap: 8px; margin-top: 10px; }
@@ -515,11 +515,11 @@ button.team-chip { cursor: pointer; }
   .bot-tag { font-size: 7px; padding: 0 2px; margin-left: 2px; }
   .ps-act { display: none; }
   .ps-cards { bottom: calc(100% - 2px); right: 2px; }
-  .poker-hand-cards .card { width: 56px; }
+  .poker-hand-cards .card { width: 72px; }
 }
 
 .ps-up { position: absolute; top: calc(100% + 3px); left: 50%; transform: translateX(-50%); display: flex; gap: 2px; }
-.ps-up .card { width: 2.3cqw; min-width: 13px; }
+.ps-up .card { width: 3.2cqw; min-width: 16px; }
 .leader-tag { position: absolute; top: -1.3cqw; left: .6cqw; font-size: max(8px, .9cqw); font-weight: 800; letter-spacing: .06em; padding: 0 .5em; border-radius: 4px; background: var(--gold); color: #111; }
 .poker-notes { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 8px; }
 .wild-note, .to-beat { padding: 6px 12px; border-radius: 999px; font-weight: 700; font-size: 14px; }
@@ -532,8 +532,8 @@ button.team-chip { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .card.flip-next { animation: none; } }
 .poker-actions.three { grid-template-columns: 1fr 1fr 1fr; }
 @media (max-width: 640px) {
-  .ps-up .card { width: 11px; min-width: 11px; }
-  .poker-hand-cards .card { width: 44px; }
+  .ps-up .card { width: 15px; min-width: 15px; }
+  .poker-hand-cards .card { width: 60px; }
 }
 
 /* ---- League slots -------------------------------------------------------------------------- */
@@ -777,7 +777,7 @@ details > summary { cursor: pointer; margin-top: 10px; font-weight: 700; min-hei
 @media (max-width: 520px) {
   .poker-hand.five { flex-wrap: wrap; }
   .poker-hand.five .poker-hand-cards { flex-wrap: nowrap; width: 100%; justify-content: center; }
-  .poker-hand.five .poker-hand-cards .card { width: 54px; }
+  .poker-hand.five .poker-hand-cards .card { width: 64px; }
 }
 
 /* Five-Card Draw: marked cards lift and dim. */
@@ -799,10 +799,10 @@ details > summary { cursor: pointer; margin-top: 10px; font-weight: 700; min-hei
 .vp-held { background: #ffc94d; color: #111; font-weight: 800; font-size: 12px; padding: 2px 8px; border-radius: 6px; }
 .vp-hold-row { display: flex; gap: 8px; justify-content: center; flex-wrap: nowrap; }
 .vp-hold { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; color: #9aa3b2; }
-.vp-hold .card { width: 64px; cursor: pointer; }
+.vp-hold .card { width: 84px; cursor: pointer; }
 .vp-hold .card.held { outline: 3px solid #ffc94d; outline-offset: 2px; }
 .vp-hold .card.held + span { color: #ffc94d; }
-@media (max-width: 520px) { .vp-hold .card { width: 56px; } }
+@media (max-width: 520px) { .vp-hold .card { width: 62px; } }
 .vp-pays { width: 100%; border-collapse: collapse; font-size: 13px; }
 .vp-pays td { padding: 3px 6px; border-bottom: 1px solid var(--line); text-align: right; }
 .vp-pays td:first-child { text-align: left; font-weight: 700; }
@@ -839,3 +839,7 @@ select.past-season { margin-left: auto; background: #0b0c10; color: inherit; bor
 .ms-bar { position: relative; height: 16px; margin-top: 6px; background: #15171d; border-radius: 8px; overflow: hidden; }
 .ms-bar i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #1f6fe0, #33e29b); }
 .ms-bar span { position: relative; display: block; text-align: center; font-size: 11px; font-weight: 700; line-height: 16px; }
+
+/* Craps and sic bo: roll now */
+.roll-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.roll-btn { font-size: 18px; padding: 12px 28px; min-width: 150px; }

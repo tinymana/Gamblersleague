@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CrapsView } from '../../shared/src/protocol.js';
 
 /** Dice, the wheel and the keno draw come from randomInt: feed it a script. */
 const script: number[] = [];
@@ -122,6 +123,44 @@ describe('craps', () => {
     expect(wallet(s, s.a.id)).toBe(990);
     expect(wallet(s, s.b.id)).toBe(1010);
     expect(s.balanced()).toBe(true);
+  });
+});
+
+describe('the Roll button', () => {
+  it('rolls at once when everyone here with a bet has pressed it; spectators and the clock still work', () => {
+    const s = setup();
+    const t = new CrapsTable(tableById('craps-1')!, s.runtime);
+    t.join(s.a.id); t.join(s.b.id);
+    expect(t.handle(s.a.id, op('craps-1', { op: 'roll' }))).toMatch(/Place a bet/);
+    expect(t.handle(s.a.id, op('craps-1', { op: 'bet', spot: 'pass', amount: 10 }))).toBeNull();
+    expect(t.handle(s.b.id, op('craps-1', { op: 'bet', spot: 'field', amount: 10 }))).toBeNull();
+    expect((t.view(s.a.id) as CrapsView).roll).toEqual({ can: true, ready: false, waiting: 2 });
+    roll(3, 4);
+    expect(t.handle(s.a.id, op('craps-1', { op: 'roll' }))).toBeNull();
+    expect(t.view(s.a.id)).toMatchObject({ phase: 'betting', roll: { can: false, ready: true, waiting: 1 } });
+    expect(t.handle(s.b.id, op('craps-1', { op: 'roll' }))).toBeNull();
+    expect(t.view(s.a.id).phase).toBe('live'); // no waiting for the clock
+    vi.advanceTimersByTime(LEAGUE.timers.crapsRollMs + 10);
+    expect(t.view(s.a.id)).toMatchObject({ phase: 'result', dice: [3, 4] });
+    expect(t.handle(s.a.id, op('craps-1', { op: 'roll' }))).toMatch(/already rolling|Place a bet/);
+    expect(s.balanced()).toBe(true);
+    // Next roll, alone: one press and the dice go. A player who walked away doesn't hold it up.
+    vi.advanceTimersByTime(LEAGUE.timers.crapsResultMs + 10);
+    t.part(s.b.id);
+    expect(t.handle(s.a.id, op('craps-1', { op: 'bet', spot: 'field', amount: 10 }))).toBeNull();
+    roll(1, 1);
+    expect(t.handle(s.a.id, op('craps-1', { op: 'roll' }))).toBeNull();
+    expect(t.view(s.a.id).phase).toBe('live');
+  });
+
+  it('sic bo shakes the same way', () => {
+    const s = setup();
+    const t = new SicBoTable(tableById('sic-bo-1')!, s.runtime);
+    t.join(s.a.id);
+    expect(t.handle(s.a.id, op('sic-bo-1', { op: 'bet', spot: 'big', amount: 20 }))).toBeNull();
+    roll(2, 3, 4);
+    expect(t.handle(s.a.id, op('sic-bo-1', { op: 'roll' }))).toBeNull();
+    expect(t.view(s.a.id).phase).toBe('live');
   });
 });
 
