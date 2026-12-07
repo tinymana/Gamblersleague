@@ -311,6 +311,52 @@ await M.evaluate(() => document.querySelector('.pg-rows').scrollIntoView()); awa
 await M.evaluate(() => { window.__gl.panels.close(); window.__gl.panels.openProfile(window.__gl.store.you.id); });
 await M.waitForSelector('.stat-grid'); await wait(400); await shot(M, '31-mobile-player-card');
 await M.evaluate(() => window.__gl.panels.close());
+// Pai Gow may still have Cara seated: stand up so she can sit at poker.
+await M.evaluate(() => window.__gl.net.send({ t: 'unsit' })); await wait(800);
+
+// ---- live poker: people against the bots ------------------------------------------------------
+{
+  await A.evaluate(() => { window.__gl.panels.close(); window.__gl.net.send({ t: 'unsit' }); });
+  await wait(500);
+  await A.evaluate(() => window.__gl.panels.openTable('holdem-1'));
+  await A.click('.sheet .actions-top button:has-text("Sit down")');
+  await A.waitForSelector('.poker-stage');
+  const startNet = (await you(A)).bankroll;
+  const seen = new Set();
+  let acted = 0, shotTaken = false;
+  const t0 = Date.now();
+  while (Date.now() - t0 < 70_000 && (seen.size < 4 || acted < 3)) {
+    const st = await A.evaluate(() => window.__gl.store.games.get('holdem-1'));
+    if (st?.hand) seen.add(st.hand);
+    if (await A.locator('.poker-actions button').count()) {
+      if (!shotTaken) { await shot(A, '32-poker-your-turn'); shotTaken = true; }
+      // Mostly check or call, sometimes fold. The screen re-renders as bots act, so retry on a miss.
+      const ok = await A.locator('.poker-actions button').nth(acted % 4 === 3 ? 0 : 1).click({ timeout: 1500 }).then(() => true, () => false);
+      if (ok) acted++;
+      await wait(300);
+    } else await wait(400);
+  }
+  const st = await A.evaluate(() => window.__gl.store.games.get('holdem-1'));
+  const bots = st.seats.filter((x) => x.bot);
+  check(bots.length >= 2 && bots.every((b) => b.team === 'red' || b.team === 'blue'), `bots fill the poker table on teams: ${bots.map((b) => `${b.name} (${b.team})`).join(', ')}`);
+  check(seen.size >= 2 && acted >= 3, `played ${seen.size} hands of Hold’em against the bots (${acted} actions)`);
+  const hidden = st.seats.filter((x) => x.playerId !== st.you?.seat && x.bot && x.cards.length && st.phase === 'playing').every((x) => x.cards.every((c) => c.hidden));
+  check(hidden, 'bots’ hole cards are hidden during play');
+  await shot(A, '33-poker-table');
+  // Cara (iPhone) sits too: a bot gives up its seat.
+  await M.evaluate(() => window.__gl.panels.openTable('holdem-1'));
+  await M.tap('.sheet .actions-top button:has-text("Sit down")');
+  await M.waitForSelector('.poker-stage');
+  await M.waitForFunction(() => window.__gl.store.you.seatedAt === 'holdem-1', null, { timeout: 40_000 });
+  await wait(1500); await shot(M, '34-mobile-poker');
+  // Both leave; books balance.
+  for (const P of [A, M]) await P.evaluate(() => window.__gl.net.send({ t: 'unsit' }));
+  await A.waitForFunction(() => !window.__gl.store.you.seatedAt, null, { timeout: 60_000 });
+  const endNet = (await you(A)).bankroll;
+  const card = await A.evaluate(async () => { window.__gl.net.send({ t: 'profile', playerId: window.__gl.store.you.id, scope: 'season' }); await new Promise((r) => setTimeout(r, 800)); return window.__gl.store.profile; });
+  const hg = card.games.find((g) => g.game === 'holdem');
+  check(!!hg && hg.rounds >= 1, `player card has a Hold’em section (${hg?.rounds} hands, net ${hg?.net}); net worth ${startNet} → ${endNet}`);
+}
 
 console.log(errors.length ? `ERRORS:\n${errors.join('\n')}` : 'no page errors');
 await browser.close();

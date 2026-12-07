@@ -2,7 +2,7 @@ import type { Mood } from './mood.js';
 import type { AvatarId } from './avatars.js';
 /** WebSocket message shapes shared by server and client. All chip amounts are integers. */
 import type { BjAction, BjOutcome } from './blackjack.js';
-import type { CardView } from './cards.js';
+import type { Card, CardView } from './cards.js';
 import type { RouletteBetKind } from './roulette.js';
 import type { BacSpot } from './baccarat.js';
 import type { StudGame } from './stud.js';
@@ -237,7 +237,50 @@ export interface PgView {
   mine: PgHandView | null;
 }
 
-export type GameView = StudView | BacView | PgView;
+export interface HoldemSeatView {
+  seat: number;
+  playerId: string | null;
+  name: string | null;
+  bot: boolean;
+  team: Team | null;
+  avatar: AvatarId | null;
+  /** Chips behind. */
+  stack: number;
+  /** Chips in front of them this street. */
+  bet: number;
+  inHand: boolean;
+  folded: boolean;
+  allIn: boolean;
+  cards: CardView[];
+  lastAction: string | null;
+  handName: string | null;
+  /** Chips won this hand (after showdown or when everyone folds). */
+  won: number;
+  button: boolean;
+  sittingOut: boolean;
+}
+
+export interface HoldemView {
+  kind: 'holdem';
+  tableId: string;
+  phase: 'waiting' | 'playing' | 'showdown';
+  street: 'preflop' | 'flop' | 'turn' | 'river' | 'showdown' | 'done' | null;
+  hand: number;
+  blinds: { sb: number; bb: number };
+  buyIn: { min: number; max: number };
+  board: Card[];
+  pot: number;
+  /** Seat whose turn it is. */
+  toAct: number | null;
+  msLeft: number | null;
+  seats: HoldemSeatView[];
+  /** Your options when it's your turn. */
+  you: { seat: number; stack: number; canCheck: boolean; call: number; canRaise: boolean; minRaiseTo: number; maxRaiseTo: number; currentBet: number; committed: number } | null;
+  message: string;
+  log: string[];
+}
+
+export type GameView = StudView | BacView | PgView | HoldemView;
 
 export type C2S =
   | { t: 'resume'; token: string }
@@ -259,7 +302,7 @@ export type C2S =
   | { t: 'loan.repay'; amount: number }
   | { t: 'sit'; tableId: string }
   | { t: 'unsit' }
-  | { t: 'game'; tableId: string; op: string; amount?: number; side?: number; spot?: string; play?: boolean; low?: number[] }
+  | { t: 'game'; tableId: string; op: string; amount?: number; side?: number; spot?: string; play?: boolean; low?: number[]; action?: 'fold' | 'check' | 'call' | 'raise' }
   | { t: 'ping' };
 
 export type S2C =

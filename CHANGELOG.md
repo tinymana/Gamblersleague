@@ -3,6 +3,14 @@
 Newest first. The website's Dev Notes read the top entries of this file
 (`## version — Date · Title`, then top-level bullets).
 
+## 0.5.0 — December 6, 2026 · Live No-Limit Hold'em
+
+- **No-Limit Hold'em is open** in the Live Poker Room. Up to six players, blinds 5/10, and you sit down with 200–1,000 chips from your wallet. Two cards each, then the flop, turn and river. No-limit betting follows the real minimum-raise and short all-in rules, with side pots, split pots and the odd chip left of the button. No rake.
+- **Poker bots on Team Red and Team Blue**: BOT regulars fill the table to four while you're playing and keep the teams balanced. A bot gives up its seat at the end of a hand when a friend sits down. Bots play a solid game with house chips, and anything you win from them counts.
+- Your cards show big under the felt with the hand you've made. Raise presets (min, ½ pot, pot, all in) and a slider sit beside the hand history. You get 25 seconds to act: time out and you check, or fold to a bet.
+- Hold'em gets its own section on player cards.
+- The approved house rules for Omaha Low, Follow the Queen, Baseball and Midnight Baseball are saved, ready to build on the same engine.
+
 ## 0.4.0 — December 6, 2026 · Pick your player, wear your team, borrow freely
 
 - **Pick your player**: choose from six people when you join, and change any time from the menu. Everyone sees who you picked walking the floor.

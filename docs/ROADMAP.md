@@ -16,8 +16,8 @@ Craps (Pass, Don't Pass, Come, Don't Come, odds; point, shooter and wagers persi
 
 ## 4. League play
 
-- Live No-Limit Hold'em: fictional-chip buy-ins (a table-stack concept on top of the wallet, counted once in the bankroll), standard streets, side pots and split pots, and showdown privacy.
-- Poker bots: each bot is Team Red or Team Blue. At the start of a season each player picks bot teammates, who hold seats at the poker tables until real people replace them. Bots buy in with house chips and stay off the leaderboards. They play a solid, tight-aggressive style, so they aren't a chip farm. Each is tagged BOT, and a bot stands up at the end of a hand when a person wants its seat. Open: should winnings against bots count fully, or be capped per day?
+- Live No-Limit Hold'em — **shipped in 0.5.0**: buy-ins from the wallet, standard streets, no-limit betting with the minimum-raise and short all-in rules, side pots and split pots, showdown privacy, a 25-second action timer, and house bots on Team Red and Team Blue. Chips won from bots count (creative director, Dec 6 2026).
+- Poker bots — shipped in 0.5.0: six regulars (placeholder names Rocco, Dee, Jojo, Lou, Mira and Sal, pending approval) split between Red and Blue. They fill tables to four while a person is seated, keep the teams balanced, and give their seat up at the end of a hand. Bots play with house chips and stay off the leaderboards. Next: each player picks bot teammates at the start of a season, who hold seats until real people replace them.
 - One earnable blackjack outfit (individual pieces + set bonus) with its visible Luck effect. Luck changes only the chance of a small bonus on a winning house hand. It is capped and disclosed, and the effective bonus shows before you sit (`LEAGUE.luck`).
 - Vera "The Ledger" Vale: a higher-stakes blackjack rival who suppresses Luck (for example +10 → +6 percentage points).
 - Milestones, NPC rival challenges and skill points.

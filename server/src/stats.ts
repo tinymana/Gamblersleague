@@ -155,5 +155,20 @@ function extraFor(game: string, ds: WagerDetail[], bets: number): StatLine[] {
       { label: 'Best high hand', value: best ? best.high : '—' },
     ];
   }
+  if (game === 'holdem') {
+    const hd = ds.filter((d): d is Extract<WagerDetail, { g: 'holdem' }> => d.g === 'holdem');
+    const best = hd.reduce<Extract<WagerDetail, { g: 'holdem' }> | null>((a, d) => (d.hand && (!a || d.cat > a.cat) ? d : a), null);
+    const sd = hd.filter((d) => d.showdown);
+    return [
+      { label: 'Hands played', value: fmt(hd.length) },
+      { label: 'Pots won', value: pct(count(hd, (d) => d.won), hd.length) },
+      { label: 'Raised before the flop', value: pct(count(hd, (d) => d.preflopRaise), hd.length) },
+      { label: 'Folded before the flop', value: pct(count(hd, (d) => d.folded === 'preflop'), hd.length) },
+      { label: 'Showdowns won', value: `${fmt(count(sd, (d) => d.won))} of ${fmt(sd.length)}` },
+      { label: 'Best hand shown', value: best?.hand ?? '—' },
+      { label: 'Biggest pot', value: fmt(Math.max(0, ...hd.map((d) => d.pot))) },
+      { label: 'Hands against friends', value: fmt(count(hd, (d) => d.vsPeople > 0)) },
+    ];
+  }
   return [];
 }

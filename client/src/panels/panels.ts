@@ -11,6 +11,7 @@ import { BET_LABEL, INSIDE_SIZE, OUTSIDE_KINDS, colorOf, payoutMultiple, type In
 import { RouletteWheel } from './wheel';
 import { timeLeft } from '../../../shared/src/season.js';
 import { avatarPicker } from '../avatarPicker';
+import { holdemScreen } from './poker';
 import { baccaratScreen, houseUi, paiGowScreen, studScreen, type HouseCtx } from './house';
 
 type View =
@@ -20,7 +21,7 @@ type View =
   | { kind: 'team' }
   | { kind: 'menu' };
 
-const SEATED_GAMES = new Set(['blackjack', 'caribbean', 'three-card', 'pai-gow']);
+const SEATED_GAMES = new Set(['blackjack', 'caribbean', 'three-card', 'pai-gow', 'holdem']);
 
 const OUTCOME_TEXT = { blackjack: 'Blackjack!', win: 'Win', push: 'Push', lose: 'Lose', bust: 'Bust' } as const;
 const OUTSIDE_ZONE: Record<OutsideKind, string> = {
@@ -153,6 +154,7 @@ export class Panels implements HouseCtx {
         if (!st) return this.sheet(def.name, 'Loading table…', [h('p', null, 'Taking a look…')]);
         if (st.kind === 'stud') return studScreen(this, def, st);
         if (st.kind === 'baccarat') return baccaratScreen(this, def, st);
+        if (st.kind === 'holdem') return holdemScreen(this, def, st);
         return paiGowScreen(this, def, st);
       }
       case 'leaderboard': return v.tab === 'teams' ? this.teamsBoard() : this.leaderboard();
@@ -194,8 +196,8 @@ export class Panels implements HouseCtx {
     fact('Area', def.area);
     fact('Room', h('span', null, room.name, room.minBankroll ? h('span', { class: locked ? 'lock' : '' }, ` · needs ${fmt(room.minBankroll)} bankroll${locked ? ' 🔒' : ' ✓'}`) : ' · open to everyone'));
     if (def.playable) {
-      fact('Stakes', def.game === 'roulette' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per bet · ${fmt(def.maxTotal ?? def.maxBet)} per spin` : def.game === 'baccarat' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per spot · ${fmt(def.maxTotal ?? def.maxBet)} per coup` : def.game === 'blackjack' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per hand` : `Ante ${fmt(def.minBet)}–${fmt(def.maxBet)}${def.maxSide ? ` · Pair Plus up to ${fmt(def.maxSide)}` : ''}`);
-      fact('Buy-in', 'None — bets come straight from your wallet');
+      fact('Stakes', def.game === 'holdem' ? `Blinds ${fmt(def.blinds!.sb)}/${fmt(def.blinds!.bb)} · no limit` : def.game === 'roulette' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per bet · ${fmt(def.maxTotal ?? def.maxBet)} per spin` : def.game === 'baccarat' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per spot · ${fmt(def.maxTotal ?? def.maxBet)} per coup` : def.game === 'blackjack' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per hand` : `Ante ${fmt(def.minBet)}–${fmt(def.maxBet)}${def.maxSide ? ` · Pair Plus up to ${fmt(def.maxSide)}` : ''}`);
+      fact('Buy-in', def.buyIn ? `${fmt(def.buyIn.min)}–${fmt(def.buyIn.max)} from your wallet · players and BOT regulars, no rake` : 'None — bets come straight from your wallet');
       fact('Seats', def.game === 'roulette' || def.game === 'baccarat' ? `Open rail · ${summary?.players ?? 0} at the table` : `${def.seats - (summary?.players ?? 0)} of ${def.seats} open`);
     }
     if (def.dealer) fact('Dealer', `${def.dealer.name} · Level ${def.dealer.level} — ${def.dealer.personality}`);

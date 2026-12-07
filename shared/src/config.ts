@@ -69,6 +69,9 @@ export interface TableDef {
   dealer?: DealerDef;
   /** Side bet limit (Three Card Poker Pair Plus). */
   maxSide?: number;
+  /** Live poker: blinds and the buy-in range (chips taken from your wallet to the table). */
+  blinds?: { sb: number; bb: number };
+  buyIn?: { min: number; max: number };
   rules: string[];
   payouts: string[];
 }
@@ -118,7 +121,14 @@ export const LEAGUE = {
     baccaratCardMs: 700,
     baccaratResultMs: 5_000,
     paiGowSetMs: 90_000,
+    pokerActMs: 25_000,
+    pokerBotMinMs: 600,
+    pokerBotMaxMs: 1_500,
+    pokerNextHandMs: 2_500,
+    pokerShowdownMs: 5_000,
   },
+  /** Live poker: bots fill seats until a table has this many players, and only while a person is seated. */
+  poker: { fillTo: 4 },
 };
 
 const BJ_RULES = [
@@ -216,7 +226,21 @@ export const TABLES: TableDef[] = [
     payouts: ['Win both: 1:1 less 5% commission, rounded down.', 'Win one: push.', 'Lose both: lose.'],
   },
   soon('big-six', 'money-wheel', 'blue', 'Big Six Money Wheel', 'Center Stage', { x: 12, y: 11 }, 'Scheduled communal lobby event. Opens with the full opening floor.'),
-  soon('holdem', 'holdem', 'black', 'No-Limit Hold’em', 'Live Poker Room', { x: 6, y: 17 }, 'Live player-vs-player poker. Arrives in League Play.'),
+  {
+    id: 'holdem-1', game: 'holdem', art: 'holdem', felt: 'black', name: 'No-Limit Hold’em', area: 'Live Poker Room', room: 'floor',
+    tile: { x: 6, y: 17 }, playable: true, seats: 6, minBet: 10, maxBet: 1_000,
+    blinds: { sb: 5, bb: 10 }, buyIn: { min: 200, max: 1_000 },
+    rules: [
+      'Live No-Limit Texas Hold’em for up to six. You play your friends, not the house; there’s no rake.',
+      'Blinds 5/10. Sit down with 200–1,000 chips from your wallet. Your stack stays with you between hands; top it back up from your wallet any time between hands.',
+      'Two cards each, then the flop, turn and river. Make the best five-card hand from your two cards and the five on the board.',
+      'No-limit betting: bet or raise any amount up to your stack. A raise must be at least the size of the last bet or raise. An all-in for less than that doesn’t reopen the betting.',
+      'Side pots when someone is all-in. Split pots are divided evenly; an odd chip goes to the first winner left of the button.',
+      'Bots (tagged BOT, Team Red or Team Blue) fill seats until four are playing, and give their seat to a person at the end of a hand. They play with house chips, and chips you win from them count.',
+      'You have 25 seconds to act. Time out and you check, or fold if there’s a bet.',
+    ],
+    payouts: ['Win the pot (or your share of a split pot).', 'Fold and you lose what you’ve put in.'],
+  },
   soon('craps', 'craps', 'blue', 'Craps', 'Dice Pit', { x: 18, y: 16 }, 'Pass, Don’t Pass, Come, Don’t Come and odds. Arrives with the full opening floor.'),
   soon('keno', 'keno', 'blue', 'Keno Lounge', 'Keno Lounge', { x: 18, y: 3 }, 'Shared timed draws with individual tickets. Arrives with the full opening floor.'),
 ];

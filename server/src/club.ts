@@ -14,6 +14,7 @@ import { RouletteTable } from './tables/rouletteTable.js';
 import { BaccaratTable } from './tables/baccaratTable.js';
 import { PaiGowTable } from './tables/paiGowTable.js';
 import { StudTable } from './tables/studTable.js';
+import { HoldemTable } from './tables/holdemTable.js';
 import type { GameTable } from './tables/types.js';
 
 export class ClubRuntime {
@@ -43,6 +44,7 @@ export class ClubRuntime {
       if (def.game === 'caribbean' || def.game === 'three-card') this.games.set(def.id, new StudTable(def, this));
       if (def.game === 'baccarat') this.games.set(def.id, new BaccaratTable(def, this));
       if (def.game === 'pai-gow') this.games.set(def.id, new PaiGowTable(def, this));
+      if (def.game === 'holdem') this.games.set(def.id, new HoldemTable(def, this));
     }
   }
 
@@ -144,7 +146,10 @@ export class ClubRuntime {
       }
       case 'unsit': {
         const s = this.seats.get(pid);
-        if (!s) return;
+        if (!s) {
+          for (const g of this.games.values()) g.leave?.(pid); // e.g. waiting for a bot's poker seat
+          return;
+        }
         if (this.bj.has(s.tableId)) this.bj.get(s.tableId)!.leave(pid);
         else this.games.get(s.tableId)?.leave?.(pid);
         return;
