@@ -6,6 +6,7 @@ import { fmt } from '../../shared/src/chips.js';
 import type { C2S, ClubInfo, FloorPlayer, PlayerSelf, S2C } from '../../shared/src/protocol.js';
 import type { Ledger, SeasonRow, SettleEvents } from './ledger.js';
 import { seasonEndsAt, seasonLabel } from '../../shared/src/season.js';
+import { moodFor, type Mood } from '../../shared/src/mood.js';
 import { buildProfile } from './stats.js';
 import { BlackjackTable } from './tables/blackjackTable.js';
 import { RouletteTable } from './tables/rouletteTable.js';
@@ -17,6 +18,8 @@ import type { GameTable } from './tables/types.js';
 export class ClubRuntime {
   private conns = new Map<string, WebSocket>();
   private pos = new Map<string, { x: number; y: number }>();
+  /** Mood each player last had on the floor, so a change in fortunes re-broadcasts their walk. */
+  private moods = new Map<string, Mood>();
   private seats = new Map<string, { tableId: string; seat: number }>();
   private watching = new Map<string, string | null>();
   private bj = new Map<string, BlackjackTable>();
@@ -177,6 +180,7 @@ export class ClubRuntime {
         this.toastPlayer(pid, left ? `Repaid ${fmt(res.repaid)}. You still owe ${fmt(left)}.` : `Loan repaid in full (${fmt(res.repaid)}). You’re debt-free.`, 'win');
         this.refreshPlayer(pid);
         this.broadcast({ t: 'leaderboard', rows: this.leaderboard() });
+        this.broadcastMoodChanges();
         return;
       }
       case 'ping':
@@ -300,6 +304,13 @@ export class ClubRuntime {
     }
     if (ev.winner) for (const p of this.ledger.players(this.code)) if (p.loan > 0) this.refreshPlayer(p.id);
     if (ev.eliminated.length || ev.loaned.length) this.broadcast({ t: 'players', players: this.floorPlayers() });
+    else this.broadcastMoodChanges();
+  }
+
+  /** Re-send the floor if anyone's fortunes changed how they walk. */
+  broadcastMoodChanges(): void {
+    const changed = this.ledger.players(this.code).some((p) => this.moods.get(p.id) !== moodFor(this.ledger.bankroll(p.id), p.loan, p.status));
+    if (changed) this.broadcast({ t: 'players', players: this.floorPlayers() });
   }
 
   // ---- views -------------------------------------------------------------------------------
@@ -326,7 +337,9 @@ export class ClubRuntime {
   floorPlayers(): FloorPlayer[] {
     return this.ledger.players(this.code).map((p) => {
       const pos = this.pos.get(p.id) ?? { x: p.x, y: p.y };
-      return { id: p.id, name: p.name, color: p.color, x: pos.x, y: pos.y, online: this.conns.has(p.id), status: p.status, seatedAt: this.seatedAt(p.id), team: p.team };
+      const mood = moodFor(this.ledger.bankroll(p.id), p.loan, p.status);
+      this.moods.set(p.id, mood);
+      return { id: p.id, name: p.name, color: p.color, x: pos.x, y: pos.y, online: this.conns.has(p.id), status: p.status, seatedAt: this.seatedAt(p.id), team: p.team, mood };
     });
   }
 

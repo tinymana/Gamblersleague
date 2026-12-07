@@ -9,6 +9,8 @@ import type { FloorPlayer } from '../../../shared/src/protocol.js';
 import { WHEEL_ORDER, colorOf } from '../../../shared/src/roulette.js';
 import { store } from '../store';
 import { tableArt } from '../tabletops';
+import type { Mood } from '../../../shared/src/mood.js';
+import avatarSheets from './avatarSheets.json';
 
 export const TW = 96;
 export const TH = 48;
@@ -18,7 +20,7 @@ const fromScreen = (sx: number, sy: number) => ({ x: (sx / (TW / 2) + sy / (TH /
 const RED = 0xff2d45;
 const BLUE = 0x2f8cff;
 const SILVER = 0xe9edf3;
-const SPEED = 4.5; // tiles per second
+const SPEED = 3.4; // tiles per second
 
 export interface FloorHooks {
   openTable(id: string): void;
@@ -29,50 +31,59 @@ export interface FloorHooks {
 interface Avatar {
   c: Phaser.GameObjects.Container;
   ring: Phaser.GameObjects.Graphics;
-  legL: Phaser.GameObjects.Graphics;
-  legR: Phaser.GameObjects.Graphics;
-  armL: Phaser.GameObjects.Graphics;
-  armR: Phaser.GameObjects.Graphics;
-  body: Phaser.GameObjects.Graphics;
-  head: Phaser.GameObjects.Graphics;
+  sprite: Phaser.GameObjects.Sprite;
   label: Phaser.GameObjects.Text;
-  look: Look;
+  model: AvatarModel;
+  mood: Mood;
   x: number;
   y: number;
   tx: number;
   ty: number;
+  /** Last drawn tile position, for facing. */
+  px: number;
+  py: number;
+  /** Walk-cycle position in frames. */
   phase: number;
-  /** Last horizontal screen direction, for facing. */
-  face: 1 | -1;
+  /** Facing, 0..7 = S SE E NE N NW W SW. */
+  dir: number;
 }
 
-interface Look {
-  skin: number;
-  hair: number;
-  hairStyle: 'short' | 'long' | 'bun' | 'curly' | 'bald' | 'slick';
-  outfit: 'suit' | 'dress';
-  suit: number;
-  shirt: number;
+/**
+ * Player bodies: the studio's Meshy player models, rigged to Mixamo and baked to 8-direction
+ * isometric sprite sheets by tools/avatars/bake.mjs, one sheet per walk style. Each sheet lands
+ * in avatarSheets.json; a second (female) model is just another entry there.
+ */
+interface SheetStyle {
+  url: string;
+  strideMetres: number;
 }
+interface AvatarModel {
+  name: string;
+  frameWidth: number;
+  frameHeight: number;
+  originY: number;
+  scale: number;
+  walkFrames: number;
+  cols: number;
+  styles: Record<string, SheetStyle>;
+}
+const AVATAR_MODELS: AvatarModel[] = Object.entries(avatarSheets as Record<string, Omit<AvatarModel, 'name'>>).map(([name, m]) => ({ name, ...m }));
+const sheetKey = (m: AvatarModel, mood: Mood) => `av-${m.name}-${m.styles[mood] ? mood : 'walk'}`;
 
-const SKINS = [0xf2d3bd, 0xe0b48f, 0xc68e64, 0x9c6644, 0x6f4a32, 0x4b3021];
-const HAIRS = [0x1b1612, 0x3b2a1e, 0x6b4a2b, 0xb98a4a, 0xd9c08a, 0x8c1f1f, 0x9aa0a8];
-const SUITS = [0x15171d, 0x1f2430, 0x2b1a1f, 0x0f1c33, 0x26282e];
+/** One floor tile edge in metres at the sprites' scale (52 px per metre on 96×48 tiles). */
+const TILE_METRES = TW / Math.SQRT2 / 52;
 
-/** A stable look from the player's id, so everyone sees the same person. */
-function lookFor(id: string): Look {
+/** A stable body from the player's id, so everyone sees the same person. */
+function modelFor(id: string): AvatarModel {
   let h = 2166136261;
   for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619) >>> 0;
-  const pick = <T,>(arr: readonly T[], shift: number) => arr[(h >>> shift) % arr.length];
-  const outfit = (h >>> 3) % 3 === 0 ? 'dress' : 'suit';
-  return {
-    skin: pick(SKINS, 0),
-    hair: pick(HAIRS, 5),
-    hairStyle: outfit === 'dress' ? pick(['long', 'bun', 'curly', 'long'] as const, 9) : pick(['short', 'slick', 'curly', 'bald', 'short'] as const, 9),
-    outfit,
-    suit: pick(SUITS, 13),
-    shirt: pick([0xf4f4f4, 0xe9e2d0, 0x111111, 0xd8dee8] as const, 17),
-  };
+  return AVATAR_MODELS[h % AVATAR_MODELS.length];
+}
+
+/** Facing index from a step on the tile grid: 0 S (toward the viewer), clockwise through SE, E … SW. */
+export function facing(dx: number, dy: number): number {
+  const right = dx - dy, toward = dx + dy;
+  return ((Math.round(Math.atan2(right, toward) / (Math.PI / 4)) % 8) + 8) % 8;
 }
 
 interface TableObj {
@@ -102,6 +113,9 @@ export class FloorScene extends Phaser.Scene {
   }
 
   preload() {
+    for (const m of AVATAR_MODELS) {
+      for (const [style, sheet] of Object.entries(m.styles)) this.load.spritesheet(`av-${m.name}-${style}`, sheet.url, { frameWidth: m.frameWidth, frameHeight: m.frameHeight });
+    }
     for (const def of TABLES) {
       const art = tableArt(def);
       if (art) this.load.image(`felt-${def.id}`, art.floorUrl);
@@ -416,122 +430,39 @@ export class FloorScene extends Phaser.Scene {
   // ---- players -----------------------------------------------------------------------------
 
   private makeAvatar(p: FloorPlayer): Avatar {
+    const model = modelFor(p.id);
     const c = this.add.container(0, 0);
-    const g = () => this.add.graphics();
-    // Limbs pivot at the hip / shoulder so they can swing.
-    const ring = g(), legL = g().setPosition(-5, -28), legR = g().setPosition(5, -28);
-    const armL = g().setPosition(-12, -52), armR = g().setPosition(12, -52);
-    const body = g(), head = g();
-    const label = this.add.text(0, -92, p.name, {
+    const ring = this.add.graphics();
+    const mood = p.mood ?? 'walk';
+    const sprite = this.add.sprite(0, 0, sheetKey(model, mood), model.walkFrames).setOrigin(0.5, model.originY).setScale(model.scale);
+    const label = this.add.text(0, -100, p.name, {
       fontFamily: 'Saira', fontSize: '14px', color: '#ffffff', fontStyle: 'bold', backgroundColor: 'rgba(5,6,8,0.8)', padding: { x: 6, y: 2 },
     }).setOrigin(0.5);
-    c.add([ring, legL, legR, armL, body, armR, head, label]);
-    return { c, ring, legL, legR, armL, armR, body, head, label, look: lookFor(p.id), x: p.x, y: p.y, tx: p.x, ty: p.y, phase: Math.random() * 10, face: 1 };
+    c.add([ring, sprite, label]);
+    return { c, ring, sprite, label, model, mood, x: p.x, y: p.y, tx: p.x, ty: p.y, px: p.x, py: p.y, phase: Math.random() * model.walkFrames, dir: 0 };
   }
 
   private paintAvatar(a: Avatar, p: FloorPlayer, isMe: boolean) {
     const spectator = p.status === 'spectator';
-    const L = a.look;
-    const grey = (c: number) => {
-      if (!spectator) return c;
-      const r = (c >> 16) & 255, gg = (c >> 8) & 255, b = c & 255;
-      const v = Math.round(r * 0.3 + gg * 0.59 + b * 0.11);
-      return (v << 16) | (v << 8) | v;
-    };
-    const suit = grey(L.suit), skin = grey(L.skin), hair = grey(L.hair), accent = grey(p.color), shirt = grey(L.shirt);
-
     a.ring.clear();
-    a.ring.fillStyle(0x000000, 0.5);
-    a.ring.fillEllipse(0, 0, 34, 13);
+    a.ring.fillStyle(0x000000, 0.45);
+    a.ring.fillEllipse(0, 0, 36, 14);
     if (p.team) {
       // Team ring on the floor: red or blue.
       a.ring.lineStyle(3, p.team === 'red' ? 0xff2d45 : 0x2f8cff, spectator ? 0.4 : 0.95);
-      a.ring.strokeEllipse(0, 0, 40, 17);
+      a.ring.strokeEllipse(0, 0, 42, 18);
     }
     if (isMe) {
       a.ring.lineStyle(3, 0xffffff, 0.9);
-      a.ring.strokeEllipse(0, 0, 48, 22);
+      a.ring.strokeEllipse(0, 0, 50, 23);
     }
-    // Legs (drawn downward from the hip pivot) with shoes.
-    for (const leg of [a.legL, a.legR]) {
-      leg.clear();
-      if (L.outfit === 'dress') {
-        leg.fillStyle(skin, 1);
-        leg.fillRoundedRect(-2.5, 4, 5, 22, 2);
-      } else {
-        leg.fillStyle(suit, 1);
-        leg.fillRoundedRect(-3.5, 0, 7, 25, 3);
-      }
-      leg.fillStyle(0x0a0a0a, 1);
-      leg.fillRoundedRect(-4, 23, 9, 5, 2);
+    const mood = p.mood ?? 'walk';
+    if (mood !== a.mood) {
+      a.mood = mood;
+      a.sprite.setTexture(sheetKey(a.model, mood), a.sprite.frame.name as unknown as number);
     }
-    // Arms (downward from the shoulder) with hands.
-    for (const arm of [a.armL, a.armR]) {
-      arm.clear();
-      arm.fillStyle(L.outfit === 'dress' ? skin : suit, 1);
-      arm.fillRoundedRect(-3, 0, 6, 21, 3);
-      arm.fillStyle(skin, 1);
-      arm.fillCircle(0, 22, 3.5);
-    }
-    // Torso.
-    const b = a.body;
-    b.clear();
-    if (L.outfit === 'dress') {
-      b.fillStyle(accent, 1);
-      b.fillRoundedRect(-10, -56, 20, 18, 6);
-      b.fillTriangle(-16, -24, 16, -24, 0, -46);
-      b.fillRect(-10, -42, 20, 14);
-      b.fillStyle(0x000000, 0.18);
-      b.fillRect(-10, -40, 20, 3);
-    } else {
-      b.fillStyle(suit, 1);
-      b.fillRoundedRect(-12, -56, 24, 30, 7);
-      b.fillStyle(shirt, 1);
-      b.fillTriangle(-5, -56, 5, -56, 0, -42);
-      b.fillStyle(accent, 1);
-      b.fillTriangle(-2, -52, 2, -52, 0, -40); // tie in the player's colour
-      b.fillRect(6, -50, 4, 2); // pocket square
-      b.fillStyle(0x000000, 0.25);
-      b.fillRect(-12, -30, 24, 3); // belt line
-    }
-    // Head: neck, face, eyes, hair.
-    const h = a.head;
-    h.clear();
-    h.fillStyle(skin, 1);
-    h.fillRect(-3, -60, 6, 5);
-    h.fillCircle(0, -68, 10);
-    h.fillStyle(0x15110e, 1);
-    h.fillCircle(-3.5 * a.face + 0.5 * a.face, -68, 1.4);
-    h.fillCircle(3.5 * a.face + 0.5 * a.face, -68, 1.4);
-    h.fillStyle(0x000000, 0.25);
-    h.fillRect(-2.5 + a.face, -63.5, 5, 1.2); // mouth
-    h.fillStyle(hair, 1);
-    switch (L.hairStyle) {
-      case 'short':
-        h.slice(0, -69, 10.5, Math.PI, 0, false); h.fillPath();
-        h.fillRect(-10.5, -71, 3, 5);
-        break;
-      case 'slick':
-        h.slice(0, -69, 10.8, Math.PI * 1.05, -0.05, false); h.fillPath();
-        h.fillTriangle(-11, -70, -4, -80, 6, -79);
-        break;
-      case 'curly':
-        for (const [x, y] of [[-8, -74], [-3, -78], [3, -78], [8, -74], [-10, -68], [10, -68]]) h.fillCircle(x, y, 4.5);
-        break;
-      case 'long':
-        h.slice(0, -69, 11, Math.PI, 0, false); h.fillPath();
-        h.fillRoundedRect(-12, -70, 5, 18, 2);
-        h.fillRoundedRect(7, -70, 5, 18, 2);
-        break;
-      case 'bun':
-        h.slice(0, -69, 10.5, Math.PI, 0, false); h.fillPath();
-        h.fillCircle(0, -81, 5);
-        break;
-      case 'bald':
-        h.fillStyle(0xffffff, 0.15);
-        h.fillCircle(-3, -73, 3);
-        break;
-    }
+    if (spectator) a.sprite.setTint(0x8a8a8a);
+    else a.sprite.clearTint();
     a.c.setAlpha(spectator ? 0.65 : 1);
     a.label.setText(spectator ? `${p.name} · spectating` : p.name);
     a.label.setBackgroundColor(p.team === 'red' ? 'rgba(126,15,34,0.9)' : p.team === 'blue' ? 'rgba(11,63,145,0.9)' : 'rgba(5,6,8,0.8)');
@@ -685,28 +616,24 @@ export class FloorScene extends Phaser.Scene {
         a.y += (a.ty - a.y) * Math.min(1, dt * 10);
       }
       const walking = id === meId ? dx !== 0 || dy !== 0 || this.path.length > 0 : Math.hypot(a.tx - a.x, a.ty - a.y) > 0.05;
-      a.phase += dt * (walking ? 11 : 2);
-      const p = iso(a.x, a.y);
-      const prevX = a.c.x;
-      a.c.setPosition(p.sx, p.sy - (walking ? Math.abs(Math.sin(a.phase)) * 2.5 : 0));
-      a.c.setDepth(p.sy + 40);
-      // Walk cycle: legs and arms swing in opposition; idle breathing otherwise.
-      const swing = walking ? Math.sin(a.phase) * 0.55 : 0;
-      a.legL.setRotation(swing);
-      a.legR.setRotation(-swing);
-      a.armL.setRotation(-swing * 0.8);
-      a.armR.setRotation(swing * 0.8);
-      a.body.setY(walking ? 0 : Math.sin(a.phase) * 0.6);
-      a.head.setY(walking ? 0 : Math.sin(a.phase) * 0.6);
-      const dirX = p.sx - prevX;
-      if (Math.abs(dirX) > 0.4) {
-        const f = dirX > 0 ? 1 : -1;
-        if (f !== a.face) {
-          a.face = f;
-          const fp = store.players.find((x) => x.id === id);
-          if (fp) this.paintAvatar(a, fp, id === meId);
-        }
+      // Face the way they're heading on the grid.
+      const stepX = a.x - a.px, stepY = a.y - a.py;
+      if (Math.abs(stepX) + Math.abs(stepY) > 0.004) a.dir = facing(stepX, stepY);
+      a.px = a.x;
+      a.py = a.y;
+      const m = a.model;
+      if (walking) {
+        // Cadence follows ground speed, a touch slower than true so the legs stay readable.
+        const stride = (m.styles[a.mood] ?? m.styles.walk).strideMetres;
+        const cyclesPerSec = ((SPEED * TILE_METRES) / stride) * 0.85;
+        a.phase = (a.phase + dt * cyclesPerSec * m.walkFrames) % m.walkFrames;
+        a.sprite.setFrame(a.dir * m.cols + Math.floor(a.phase));
+      } else {
+        a.sprite.setFrame(a.dir * m.cols + m.walkFrames);
       }
+      const p = iso(a.x, a.y);
+      a.c.setPosition(p.sx, p.sy);
+      a.c.setDepth(p.sy + 40);
     }
 
     const me = iso(this.me.x, this.me.y);

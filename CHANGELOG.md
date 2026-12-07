@@ -3,6 +3,12 @@
 Newest first. The website's Dev Notes read the top entries of this file
 (`## version — Date · Title`, then top-level bullets).
 
+## 0.3.1 — December 6, 2026 · Your golfer walks the floor
+
+- **Real player model**: every player on the floor is now the studio's Meshy golfer, animated with the Mixamo walk from ARENA 50 and turning in eight directions.
+- **Walk with your fortunes**: the more you're up, the happier you walk. Under 500 chips, owing the house loan or out for the season is a sad, head-down shuffle. Around even is a normal walk, 2,000 and up is a happy bounce, and High Rollers (100K+) strut. Everyone sees your walk change as your chips do.
+- Floor walking speed is a little calmer so the steps read naturally.
+
 ## 0.3.0 — December 6, 2026 · Red vs Blue and player cards
 
 - **Red vs Blue**: every player picks Team Red or Team Blue when they join (current players are asked on their next visit), and the choice is locked. Net table results count for your side on an all-time board: your club, this season, and league-wide totals. Team colours show on the floor rings and name tags.

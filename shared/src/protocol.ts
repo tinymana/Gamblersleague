@@ -1,3 +1,4 @@
+import type { Mood } from './mood.js';
 /** WebSocket message shapes shared by server and client. All chip amounts are integers. */
 import type { BjAction, BjOutcome } from './blackjack.js';
 import type { CardView } from './cards.js';
@@ -50,6 +51,8 @@ export interface FloorPlayer {
   status: PlayerStatus;
   seatedAt: string | null;
   team: Team | null;
+  /** Walk style from how they're doing: sad, walk, happy, strut. */
+  mood: Mood;
 }
 
 export interface ClubInfo {

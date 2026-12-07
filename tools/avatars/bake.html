@@ -1,0 +1,238 @@
+<!doctype html>
+<!-- Avatar sprite baker: rigs a static T-pose Meshy model to a Mixamo skeleton and renders
+     8-direction isometric walk sheets. Run with: node tools/avatars/bake.mjs (see that file). -->
+<html><body style="margin:0;background:#333">
+<script type="importmap">{"imports":{"three":"../../node_modules/three/build/three.module.js","three/addons/":"../../node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { FBXLoader } from 'three/addons/loaders/FBXLoader.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const q = new URLSearchParams(location.search);
+const MODE = q.get('mode') ?? 'check';
+const MODEL = q.get('model') ?? '../../art/models/golfer-male.glb';
+const ANIM = q.get('anim') ?? '../../art/animations';
+const WALK = q.get('walk') ?? 'Walking';
+const IDLE = q.get('idle') ?? 'mx_Idle';
+const log = (...a) => console.log('LOG', ...a.map((x) => (typeof x === 'string' ? x : JSON.stringify(x))));
+const out = {};
+
+// ---------- golfer mesh, feet on the ground, centred on the hips ----------
+const gltf = await new GLTFLoader().loadAsync(MODEL);
+gltf.scene.updateMatrixWorld(true);
+let srcMesh = null;
+gltf.scene.traverse((o) => { if (o.isMesh && !srcMesh) srcMesh = o; });
+const geo = srcMesh.geometry.clone();
+geo.applyMatrix4(srcMesh.matrixWorld);
+geo.computeBoundingBox();
+const bb = geo.boundingBox;
+const H = bb.max.y - bb.min.y;
+const pos = geo.attributes.position;
+// Centre x/z on the pelvis band.
+let cx = 0, cz = 0, n = 0;
+for (let i = 0; i < pos.count; i++) {
+  const t = (pos.getY(i) - bb.min.y) / H;
+  if (t > 0.5 && t < 0.58) { cx += pos.getX(i); cz += pos.getZ(i); n++; }
+}
+geo.translate(-cx / n, -bb.min.y, -cz / n);
+geo.computeBoundingBox();
+const mat = srcMesh.material;
+
+// Landmarks measured on the mesh (T-pose, faces +z): arm line height, fingertip reach.
+let reach = 0, armY = 0, armN = 0;
+for (let i = 0; i < pos.count; i++) {
+  const x = Math.abs(pos.getX(i)), y = pos.getY(i);
+  if (x > reach) reach = x;
+}
+for (let i = 0; i < pos.count; i++) {
+  const x = Math.abs(pos.getX(i));
+  if (x > reach * 0.7 && x < reach * 0.8) { armY += pos.getY(i); armN++; }
+}
+armY /= armN;
+log('mesh', { H, reach, armY });
+
+// ---------- skeleton from the walk FBX ----------
+const loader = new FBXLoader();
+const walkObj = await loader.loadAsync(`${ANIM}/${WALK}.fbx`);
+const idleObj = await loader.loadAsync(`${ANIM}/${IDLE}.fbx`);
+const root = walkObj;
+const bone = (name) => root.getObjectByName('mixamorig' + name);
+root.updateMatrixWorld(true);
+const wp = (name) => bone(name).getWorldPosition(new THREE.Vector3());
+const toeY = Math.min(wp('LeftToe_End').y, wp('RightToe_End').y);
+const skelH = wp('HeadTop_End').y - toeY;
+const s = H / skelH;
+root.scale.setScalar(s);
+root.position.y = -toeY * s;
+root.updateMatrixWorld(true);
+const leftSign = Math.sign(wp('LeftHand').x); // which side is the character's left
+const sk = { armY: wp('LeftArm').y, tip: Math.abs(wp('LeftHandMiddle4').x), hand: Math.abs(wp('LeftHand').x), upLegY: wp('LeftUpLeg').y, armX: Math.abs(wp('LeftArm').x) };
+log('skel', { skelH, s, leftSign, ...sk });
+
+// Fit: stretch the arm chain so fingertips meet the mesh's, and lift/drop the shoulders to the arm line.
+for (const side of ['Left', 'Right']) {
+  const arm = bone(side + 'Arm');
+  const reachNow = Math.abs(wp(side + 'HandMiddle4').x) - Math.abs(wp(side + 'Arm').x);
+  const want = reach - Math.abs(wp(side + 'Arm').x);
+  const k = want / reachNow;
+  for (const nm of ['ForeArm', 'Hand']) bone(side + nm).position.multiplyScalar(k);
+  bone(side + 'Hand').traverse((o) => { if (o !== bone(side + 'Hand')) o.position.multiplyScalar(k); });
+}
+root.updateMatrixWorld(true);
+const dy = (armY - wp('LeftArm').y) / s; // in skeleton units
+bone('Spine2').position.y += dy * 0.5;
+bone('Spine1').position.y += dy * 0.5;
+root.updateMatrixWorld(true);
+log('fitted', { armY: wp('LeftArm').y, tip: Math.abs(wp('LeftHandMiddle4').x) });
+
+// ---------- automatic skin weights ----------
+const SEG = {
+  Hips: 'Spine', Spine: 'Spine1', Spine1: 'Spine2', Spine2: 'Neck', Neck: 'Head', Head: 'HeadTop_End',
+};
+for (const S of ['Left', 'Right']) {
+  Object.assign(SEG, {
+    [S + 'Shoulder']: S + 'Arm', [S + 'Arm']: S + 'ForeArm', [S + 'ForeArm']: S + 'Hand', [S + 'Hand']: S + 'HandMiddle4',
+    [S + 'UpLeg']: S + 'Leg', [S + 'Leg']: S + 'Foot', [S + 'Foot']: S + 'ToeBase', [S + 'ToeBase']: S + 'Toe_End',
+  });
+}
+const bones = [];
+root.traverse((o) => { if (o.isBone) bones.push(o); });
+const idx = new Map(bones.map((b, i) => [b.name, i]));
+const segs = Object.entries(SEG).map(([a, b]) => {
+  const side = a.startsWith('Left') ? 1 : a.startsWith('Right') ? -1 : 0;
+  const limb = /Arm|Hand/.test(a) ? 'arm' : /Leg|Foot|Toe/.test(a) ? 'leg' : /Shoulder/.test(a) ? 'shoulder' : 'core';
+  return { name: a, i: idx.get('mixamorig' + a), a: wp(a), b: wp(b), side, limb };
+});
+const armX = Math.abs(wp('LeftArm').x), upLegY = wp('LeftUpLeg').y, hipX = Math.abs(wp('LeftUpLeg').x);
+const smooth = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+const tmp = new THREE.Vector3(), ab = new THREE.Vector3(), ap = new THREE.Vector3();
+const distSeg = (p, sgm) => {
+  ab.subVectors(sgm.b, sgm.a); ap.subVectors(p, sgm.a);
+  const t = Math.min(1, Math.max(0, ap.dot(ab) / ab.lengthSq()));
+  return tmp.copy(sgm.a).addScaledVector(ab, t).distanceTo(p);
+};
+const N = pos.count;
+const skinIndex = new Uint16Array(N * 4), skinWeight = new Float32Array(N * 4);
+const P = new THREE.Vector3();
+const SIG = 0.022 * H / 1.8;
+for (let v = 0; v < N; v++) {
+  P.fromBufferAttribute(pos, v);
+  const xs = P.x * leftSign; // + = character's left
+  const cand = [];
+  for (const sg of segs) {
+    let gate = 1;
+    if (sg.side !== 0) {
+      const sx = xs * sg.side; // + = this segment's side
+      if (sg.limb === 'leg') gate = smooth(-0.015, 0.015, sx) * smooth(upLegY + 0.12, upLegY - 0.02, P.y);
+      else if (sg.limb === 'arm') gate = smooth(armX - 0.07, armX + 0.02, sx);
+      else gate = smooth(0.0, 0.06, sx);
+    }
+    if (gate <= 0.001) continue;
+    cand.push({ i: sg.i, d: distSeg(P, sg), gate });
+  }
+  const dmin = Math.min(...cand.map((c) => c.d));
+  for (const c of cand) c.w = c.gate * Math.exp(-(c.d - dmin) / SIG);
+  cand.sort((a, b) => b.w - a.w);
+  const top = cand.slice(0, 4);
+  const sum = top.reduce((a, c) => a + c.w, 0) || 1;
+  top.forEach((c, k) => { skinIndex[v * 4 + k] = c.i; skinWeight[v * 4 + k] = c.w / sum; });
+}
+geo.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(skinIndex, 4));
+geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWeight, 4));
+
+const rest = bones.map((b) => [b, b.position.clone(), b.quaternion.clone()]);
+const restPose = () => { for (const [b, p, q2] of rest) { b.position.copy(p); b.quaternion.copy(q2); } root.updateMatrixWorld(true); };
+const skinned = new THREE.SkinnedMesh(geo, new THREE.MeshBasicMaterial({ map: mat.map, color: mat.color ?? 0xffffff }));
+const skeleton = new THREE.Skeleton(bones);
+skinned.bind(skeleton, new THREE.Matrix4());
+skinned.frustumCulled = false;
+
+// ---------- clips: walk in place ----------
+function inPlace(clip) {
+  const c = clip.clone();
+  const tr = c.tracks.find((t) => /Hips\.position$/.test(t.name));
+  const v = tr.values, T = tr.times, n2 = T.length;
+  const x0 = v[0], z0 = v[2], zEnd = v[(n2 - 1) * 3 + 2], dur = T[n2 - 1];
+  for (let i = 0; i < n2; i++) { v[i * 3] -= x0; v[i * 3 + 2] -= z0 + (zEnd - z0) * (T[i] / dur); }
+  return c;
+}
+const walkClip = inPlace(walkObj.animations[0]);
+const idleClip = inPlace(idleObj.animations[0]);
+const mixer = new THREE.AnimationMixer(root);
+const pose = (clip, t) => {
+  mixer.stopAllAction();
+  const a = mixer.clipAction(clip); a.reset().play();
+  mixer.setTime(t);
+  root.updateMatrixWorld(true);
+};
+
+// ---------- render ----------
+const scene = new THREE.Scene();
+scene.add(root, skinned);
+const FW = 144, FH = 224, FOOT = 190, PPM = 104, SS = 2; // frame size at 2x, foot line, px per metre
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.setPixelRatio(1);
+renderer.setClearColor(0x000000, 0);
+document.body.appendChild(renderer.domElement);
+const ELEV = Math.PI / 6;
+function camFor(w, h, foot, ppm, elev = ELEV) {
+  const cam = new THREE.OrthographicCamera(-w / 2 / ppm, w / 2 / ppm, foot / ppm, -(h - foot) / ppm, 0.1, 50);
+  cam.position.set(0, Math.sin(elev) * 10, Math.cos(elev) * 10);
+  cam.lookAt(0, 0, 0);
+  return cam;
+}
+
+if (MODE === 'check') {
+  // Big front/side views of the T-pose rest, then a few walk poses.
+  const shots = [];
+  const W = 420, Hh = 520;
+  renderer.setSize(W, Hh);
+  const cam = camFor(W, Hh, 490, 240, 0.0001);
+  scene.background = new THREE.Color(0x2a2f38);
+  const helper = new THREE.SkeletonHelper(root);
+  scene.add(helper);
+  const views = [['rest-front', null, 0], ['rest-side', null, Math.PI / 2]];
+  for (let k = 0; k < 4; k++) views.push([`walk-${k}`, walkClip, Math.PI / 2, (k / 4) * walkClip.duration]);
+  views.push(['walk-front', walkClip, 0, walkClip.duration * 0.25]);
+  views.push(['idle', idleClip, 0.6, 0]);
+  for (const [name, clip, yaw, t] of views) {
+    if (clip) pose(clip, t); else { mixer.stopAllAction(); restPose(); }
+    root.rotation.y = yaw; root.updateMatrixWorld(true);
+    renderer.render(scene, cam);
+    shots.push([name, renderer.domElement.toDataURL('image/png')]);
+  }
+  out.shots = shots;
+} else {
+  // Sprite atlas: 8 directions × (walk frames + idle) at 30° isometric elevation.
+  const WALK_FRAMES = +(q.get('frames') ?? 12);
+  const cols = WALK_FRAMES + 1;
+  renderer.setSize(FW * SS, FH * SS);
+  const cam = camFor(FW * SS, FH * SS, FOOT * SS, PPM * SS);
+  const atlas = document.createElement('canvas');
+  atlas.width = FW * cols; atlas.height = FH * 8;
+  const ctx = atlas.getContext('2d');
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  // Directions in screen terms: 0 S (toward viewer), 1 SE, 2 E, 3 NE, 4 N, 5 NW, 6 W, 7 SW.
+  for (let d = 0; d < 8; d++) {
+    const yaw = d * Math.PI / 4;
+    for (let f = 0; f < cols; f++) {
+      if (f < WALK_FRAMES) pose(walkClip, (f / WALK_FRAMES) * walkClip.duration);
+      else pose(idleClip, 0);
+      root.rotation.y = yaw; root.updateMatrixWorld(true);
+      renderer.render(scene, cam);
+      ctx.drawImage(renderer.domElement, f * FW, d * FH, FW, FH);
+    }
+  }
+  out.atlas = atlas.toDataURL('image/png');
+  out.meta = {
+    frameWidth: FW, frameHeight: FH, originX: 0.5, originY: FOOT / FH, scale: 0.5,
+    walkFrames: WALK_FRAMES, idleFrame: WALK_FRAMES, cols, rows: 8,
+    dirs: ['S', 'SE', 'E', 'NE', 'N', 'NW', 'W', 'SW'],
+    walkCycleSeconds: +walkClip.duration.toFixed(3),
+    strideMetres: +((walkObj.animations[0].tracks.find((t) => /Hips\.position$/.test(t.name)).values.slice(-1)[0] - walkObj.animations[0].tracks.find((t) => /Hips\.position$/.test(t.name)).values[2]) * s).toFixed(3),
+    pixelsPerMetre: PPM / 2,
+  };
+}
+window.out = out; window.ready = true;
+</script></body></html>

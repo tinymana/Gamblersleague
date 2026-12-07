@@ -1,0 +1,49 @@
+{
+  "golfer-male": {
+    "model": "art/models/golfer-male.glb",
+    "idle": "mx_Idle",
+    "frameWidth": 144,
+    "frameHeight": 224,
+    "originY": 0.8482142857142857,
+    "scale": 0.5,
+    "walkFrames": 12,
+    "cols": 13,
+    "dirs": [
+      "S",
+      "SE",
+      "E",
+      "NE",
+      "N",
+      "NW",
+      "W",
+      "SW"
+    ],
+    "pixelsPerMetre": 52,
+    "styles": {
+      "walk": {
+        "clip": "Walking",
+        "url": "assets/avatars/golfer-male/walk.webp",
+        "cycleSeconds": 0.967,
+        "strideMetres": 1.66
+      },
+      "happy": {
+        "clip": "Happy_Walk",
+        "url": "assets/avatars/golfer-male/happy.webp",
+        "cycleSeconds": 1.1,
+        "strideMetres": 1.878
+      },
+      "sad": {
+        "clip": "Sad_Walk",
+        "url": "assets/avatars/golfer-male/sad.webp",
+        "cycleSeconds": 1.467,
+        "strideMetres": 1.212
+      },
+      "strut": {
+        "clip": "Strut_Walking",
+        "url": "assets/avatars/golfer-male/strut.webp",
+        "cycleSeconds": 1.433,
+        "strideMetres": 1.423
+      }
+    }
+  }
+}
