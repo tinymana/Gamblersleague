@@ -1,0 +1,23 @@
+# Render Blueprint for the multiplayer server (WebSockets + SQLite).
+# The SQLite file needs a persistent disk, which Render offers on paid instances only.
+# On the free plan the disk is wiped on every deploy, restart and spin-down, so bankrolls reset.
+services:
+  - type: web
+    name: gamblers-league
+    runtime: node
+    plan: starter
+    region: oregon
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_VERSION
+        value: 22.13.0
+      - key: GL_DB
+        value: /var/data/league.db
+      - key: GL_ALLOWED_ORIGINS
+        value: https://tinymana.github.io
+    disk:
+      name: league-data
+      mountPath: /var/data
+      sizeGB: 1

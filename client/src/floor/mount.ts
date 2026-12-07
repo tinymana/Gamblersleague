@@ -1,0 +1,103 @@
+/** Mounts the Phaser floor, the HUD and the table panels. */
+import Phaser from 'phaser';
+import { FloorScene } from './FloorScene';
+import { Panels } from '../panels/panels';
+import { h, store } from '../store';
+import { chipSrc } from '../assets';
+import { LEAGUE, rankFor } from '../../../shared/src/config.js';
+import { fmt, fmtShort } from '../../../shared/src/chips.js';
+import type { Net } from '../net';
+
+export function mountFloor(root: HTMLElement, net: Net) {
+  const floorEl = h('div#floor', { 'aria-label': 'Casino floor. Use arrow keys or WASD to walk, tap a spot to walk there, tap a table or press E to open it.', role: 'application' });
+  root.append(floorEl);
+  const panels = new Panels(net);
+  // Test/debug handle used by tools/e2e.mjs (no game authority lives in the client).
+  (window as unknown as { __gl: unknown }).__gl = { panels, store };
+
+  const hooks = {
+    openTable: (id: string) => panels.openTable(id),
+    sendMove: (x: number, y: number) => net.send({ t: 'move', x, y }),
+    inputBlocked: () => panels.isOpen() || (document.activeElement instanceof HTMLInputElement),
+  };
+
+  void document.fonts.load('17px "Russo One"').finally(() => {
+    new Phaser.Game({
+      type: Phaser.AUTO,
+      parent: floorEl,
+      backgroundColor: '#040507',
+      scale: { mode: Phaser.Scale.RESIZE, width: '100%', height: '100%' },
+      render: { antialias: true },
+      input: { keyboard: { target: window } },
+      scene: [],
+      callbacks: {
+        postBoot: (game) => game.scene.add('floor', FloorScene, true, { hooks }),
+      },
+    });
+  });
+
+  // ---- HUD ---------------------------------------------------------------------------------
+  const clubName = h('div.name');
+  const clubCode = h('div.code');
+  const amount = h('div.amount', { 'aria-live': 'polite' });
+  const detail = h('div.detail');
+  const bar = h('div');
+  const rankLine = h('div.rank-line');
+  const lbBtn = h('button.icon-btn', { type: 'button', 'aria-label': 'Leaderboard', title: 'Leaderboard', onclick: () => panels.openLeaderboard() }, '🏆');
+  const menuBtn = h('button.icon-btn', { type: 'button', 'aria-label': 'Club and player menu', title: 'Menu', onclick: () => panels.openMenu() }, '☰');
+  root.append(
+    h('header.hud-top', null,
+      h('div.hud-club', null, h('div.mini-emblem', { 'aria-hidden': 'true' }, 'GL'), h('div', null, clubName, clubCode)),
+      h('section.hud-bank', { 'aria-label': 'Your bankroll' }, amount, h('div.progress', { 'aria-hidden': 'true' }, bar), rankLine, detail),
+      h('div.hud-actions', null, lbBtn, menuBtn),
+    ),
+  );
+  const hint = h('div.hint', null, 'Walk with WASD / arrows · click a spot to walk · click a table or press E to open it');
+  root.append(h('div.hud-bottom', null, hint));
+  const banner = h('div.banner', { role: 'status' });
+  banner.hidden = true;
+  root.append(banner);
+
+  const renderHud = () => {
+    const you = store.you;
+    const club = store.club;
+    if (!you || !club) return;
+    clubName.textContent = club.name;
+    clubCode.textContent = `CLUB ${club.code}`;
+    amount.innerHTML = '';
+    const src = chipSrc(you.bankroll >= 1_000_000 ? 1_000_000 : you.bankroll >= 1000 ? 1000 : 100);
+    if (src) amount.append(h('img', { src, alt: '' }));
+    amount.append(`${fmt(you.bankroll)}`, h('span.sr-only', null, ' chips'));
+    detail.textContent = `Wallet ${fmt(you.wallet)}${you.inPlay ? ` · ${fmt(you.inPlay)} in play` : ''} · goal ${fmt(LEAGUE.goal)}`;
+    const { rank, next } = rankFor(you.bankroll);
+    rankLine.innerHTML = '';
+    rankLine.append(h('span', null, h('span.wide-only', null, 'Rank '), h('b', null, rank.name)), h('span', null, next ? h('span', null, h('span.wide-only', null, `Next: ${next.name} at `), h('span.narrow-only', null, 'next '), fmtShort(next.min)) : 'Top rank'));
+    const lo = rank.min, hi = next?.min ?? LEAGUE.goal;
+    bar.style.width = `${Math.min(100, Math.max(2, ((you.bankroll - lo) / Math.max(1, hi - lo)) * 100))}%`;
+    // Banners: winner > spectator > offline.
+    banner.hidden = true;
+    banner.className = 'banner';
+    if (club.winner) {
+      banner.hidden = false;
+      banner.classList.add('winner');
+      banner.textContent = `🏆 ${club.winner.name} reached ${fmt(club.goal)} chips first — Season ${club.season} champion`;
+    } else if (you.status === 'spectator') {
+      banner.hidden = false;
+      banner.classList.add('spectator');
+      banner.textContent = 'Your bankroll hit zero — this season’s run is over. You’re spectating.';
+    }
+    if (store.status !== 'open') {
+      banner.hidden = false;
+      banner.className = 'banner offline';
+      banner.textContent = 'Connection lost — reconnecting…';
+    }
+  };
+  for (const k of ['you', 'club', 'status'] as const) store.on(k, renderHud);
+  renderHud();
+
+  // Keep-alive ping so idle hosts don't drop the socket.
+  setInterval(() => net.send({ t: 'ping' }), 20_000);
+
+  // Reconnect mid-hand: the server re-sends the table view; open it.
+  if (store.you?.seatedAt) panels.openTable(store.you.seatedAt);
+}

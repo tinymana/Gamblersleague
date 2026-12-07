@@ -1,0 +1,555 @@
+/**
+ * The shared casino floor: a compact isometric room drawn with Phaser graphics.
+ * Rendering only — positions and seating come from the server.
+ */
+import Phaser from 'phaser';
+import { TABLES, roomById, type TableDef } from '../../../shared/src/config.js';
+import { FLOOR, ZONES, approachTile, findPath, inBounds, isBlocked } from '../../../shared/src/floor.js';
+import type { FloorPlayer } from '../../../shared/src/protocol.js';
+import { WHEEL_ORDER, colorOf } from '../../../shared/src/roulette.js';
+import { store } from '../store';
+import { tableArt } from '../tabletops';
+
+export const TW = 96;
+export const TH = 48;
+export const iso = (x: number, y: number) => ({ sx: (x - y) * (TW / 2), sy: (x + y) * (TH / 2) });
+const fromScreen = (sx: number, sy: number) => ({ x: (sx / (TW / 2) + sy / (TH / 2)) / 2, y: (sy / (TH / 2) - sx / (TW / 2)) / 2 });
+
+const RED = 0xff2d45;
+const BLUE = 0x2f8cff;
+const SILVER = 0xe9edf3;
+const SPEED = 4.5; // tiles per second
+
+export interface FloorHooks {
+  openTable(id: string): void;
+  sendMove(x: number, y: number): void;
+  inputBlocked(): boolean;
+}
+
+interface Avatar {
+  c: Phaser.GameObjects.Container;
+  body: Phaser.GameObjects.Graphics;
+  label: Phaser.GameObjects.Text;
+  x: number;
+  y: number;
+  tx: number;
+  ty: number;
+  phase: number;
+}
+
+interface TableObj {
+  def: TableDef;
+  glow: Phaser.GameObjects.Graphics;
+  badge: Phaser.GameObjects.Text;
+}
+
+export class FloorScene extends Phaser.Scene {
+  private hooks!: FloorHooks;
+  private avatars = new Map<string, Avatar>();
+  private tableObjs: TableObj[] = [];
+  private me = { x: FLOOR.spawn.x, y: FLOOR.spawn.y };
+  private path: { x: number; y: number }[] = [];
+  private pathTarget: string | null = null;
+  private lastSent = { x: -1, y: -1, at: 0 };
+  private keys!: Record<string, Phaser.Input.Keyboard.Key>;
+  private unsubs: (() => void)[] = [];
+  private seatedAt: string | null = null;
+
+  constructor() {
+    super('floor');
+  }
+
+  init(data: { hooks: FloorHooks }) {
+    this.hooks = data.hooks;
+  }
+
+  preload() {
+    for (const def of TABLES) {
+      const art = tableArt(def);
+      if (art) this.load.image(`felt-${def.id}`, art.floorUrl);
+    }
+  }
+
+  /**
+   * Lay an overhead tabletop flat on the isometric floor: rotate 45° inside a container squashed
+   * to half height, which is exactly the tile projection.
+   */
+  private feltOnFloor(def: TableDef, depth: number, tilesWide: number): boolean {
+    const key = `felt-${def.id}`;
+    if (!this.textures.exists(key)) return false;
+    const p = iso(def.tile.x, def.tile.y);
+    const unit = TW / Math.SQRT2; // one tile edge in un-projected pixels
+    const tex = this.textures.get(key).getSourceImage() as HTMLImageElement;
+    const scale = (tilesWide * unit) / tex.width;
+    for (const [dy, shadow] of [[14, true], [0, false]] as const) {
+      const outer = this.add.container(p.sx, p.sy + dy).setScale(1, 0.5).setDepth(depth - (shadow ? 1 : 0));
+      const img = this.add.image(0, 0, key).setScale(scale).setRotation(Math.PI / 4);
+      if (shadow) img.setTint(0x000000).setAlpha(0.85);
+      else img.setAlpha(def.playable ? 1 : 0.6);
+      outer.add(img);
+    }
+    return true;
+  }
+
+  create() {
+    if (store.you) this.me = { x: store.you.x, y: store.you.y };
+    this.seatedAt = store.you?.seatedAt ?? null;
+    this.drawFloor();
+    for (const def of TABLES) this.drawTable(def);
+    this.syncPlayers();
+
+    const kb = this.input.keyboard!;
+    this.keys = kb.addKeys('W,A,S,D,UP,DOWN,LEFT,RIGHT,E,ENTER', false) as Record<string, Phaser.Input.Keyboard.Key>;
+    kb.on('keydown-E', () => this.interact());
+    kb.on('keydown-ENTER', () => this.interact());
+
+    this.input.on('pointerup', (p: Phaser.Input.Pointer) => {
+      if (this.hooks.inputBlocked()) return;
+      if (p.getDistance() > 12) return; // a drag, not a tap
+      const t = fromScreen(p.worldX, p.worldY);
+      const table = TABLES.find((d) => Math.abs(t.x - d.tile.x) <= 1.6 && Math.abs(t.y - d.tile.y) <= 1.6);
+      if (table) return this.walkToTable(table);
+      this.walkTo(Math.round(t.x), Math.round(t.y));
+    });
+
+    this.cameras.main.setBackgroundColor('#040507');
+    this.scale.on('resize', () => this.fitCamera());
+    this.fitCamera();
+    const me = iso(this.me.x, this.me.y);
+    this.cameras.main.centerOn(me.sx, me.sy);
+
+    this.unsubs.push(store.on('players', () => this.syncPlayers()));
+    this.unsubs.push(store.on('pos', () => this.syncPlayers()));
+    this.unsubs.push(store.on('tables', () => this.syncTables()));
+    this.unsubs.push(store.on('you', () => this.syncYou()));
+    this.events.once('shutdown', () => this.unsubs.forEach((u) => u()));
+    this.syncTables();
+  }
+
+  private fitCamera() {
+    const { width, height } = this.scale;
+    const z = Phaser.Math.Clamp(Math.min(width / 1300, height / 820) * 1.15, 0.5, 1.15);
+    this.cameras.main.setZoom(z);
+  }
+
+  // ---- drawing -----------------------------------------------------------------------------
+
+  private diamond(g: Phaser.GameObjects.Graphics, x: number, y: number, w = 1, h = 1) {
+    const a = iso(x - 0.5, y - 0.5), b = iso(x - 0.5 + w, y - 0.5), c = iso(x - 0.5 + w, y - 0.5 + h), d = iso(x - 0.5, y - 0.5 + h);
+    return [new Phaser.Math.Vector2(a.sx, a.sy), new Phaser.Math.Vector2(b.sx, b.sy), new Phaser.Math.Vector2(c.sx, c.sy), new Phaser.Math.Vector2(d.sx, d.sy)];
+  }
+
+  private drawFloor() {
+    const g = this.add.graphics().setDepth(-10000);
+    for (let x = 0; x < FLOOR.w; x++) {
+      for (let y = 0; y < FLOOR.h; y++) {
+        // Red light bleeds in from the left (x < y), blue from the right.
+        const lean = (x - y) / FLOOR.w;
+        const even = (x + y) % 2 === 0;
+        const shade = lean < -0.25 ? (even ? 0x170c11 : 0x120a0e) : lean > 0.25 ? (even ? 0x0c1220 : 0x0a0e19) : even ? 0x101219 : 0x0c0e13;
+        g.fillStyle(shade, 1);
+        g.fillPoints(this.diamond(g, x, y), true);
+        g.lineStyle(1, 0x1c2029, 0.8);
+        g.strokePoints(this.diamond(g, x, y), true);
+      }
+    }
+    // Outer neon edge: red on the left walls, blue on the right.
+    const nw = iso(-0.5, -0.5), ne = iso(FLOOR.w - 0.5, -0.5), se = iso(FLOOR.w - 0.5, FLOOR.h - 0.5), sw = iso(-0.5, FLOOR.h - 0.5);
+    const wall = this.add.graphics().setDepth(-9999);
+    wall.fillStyle(0x07080b, 1);
+    wall.fillPoints([new Phaser.Math.Vector2(nw.sx, nw.sy), new Phaser.Math.Vector2(nw.sx, nw.sy - 120), new Phaser.Math.Vector2(sw.sx, sw.sy - 120), new Phaser.Math.Vector2(sw.sx, sw.sy)], true);
+    wall.fillPoints([new Phaser.Math.Vector2(nw.sx, nw.sy), new Phaser.Math.Vector2(nw.sx, nw.sy - 120), new Phaser.Math.Vector2(ne.sx, ne.sy - 120), new Phaser.Math.Vector2(ne.sx, ne.sy)], true);
+    wall.lineStyle(4, RED, 0.9);
+    wall.lineBetween(nw.sx, nw.sy, sw.sx, sw.sy);
+    wall.lineBetween(nw.sx, nw.sy - 60, sw.sx, sw.sy - 60);
+    wall.lineStyle(4, BLUE, 0.9);
+    wall.lineBetween(nw.sx, nw.sy, ne.sx, ne.sy);
+    wall.lineBetween(nw.sx, nw.sy - 60, ne.sx, ne.sy - 60);
+    wall.lineStyle(2, 0x2a2f3a, 1);
+    wall.lineBetween(sw.sx, sw.sy, se.sx, se.sy);
+    wall.lineBetween(ne.sx, ne.sy, se.sx, se.sy);
+    // Wall banners with the GL mark.
+    for (const [x, y, col] of [[-0.5, 5, RED], [-0.5, 14, RED], [6, -0.5, BLUE], [17, -0.5, BLUE]] as const) {
+      const p = iso(x, y);
+      const b = this.add.graphics().setDepth(-9998);
+      b.fillStyle(col, 0.85);
+      b.fillRect(p.sx - 16, p.sy - 112, 32, 56);
+      b.fillTriangle(p.sx - 16, p.sy - 56, p.sx + 16, p.sy - 56, p.sx, p.sy - 44);
+      this.add.text(p.sx, p.sy - 88, 'GL', { fontFamily: 'Russo One', fontSize: '18px', color: '#ffffff', fontStyle: 'italic' }).setOrigin(0.5).setDepth(-9997);
+    }
+
+    // Zones: tinted outlines with floor lettering.
+    for (const z of ZONES) {
+      const zg = this.add.graphics().setDepth(-9990);
+      const col = z.tint === 'red' ? RED : z.tint === 'blue' ? BLUE : SILVER;
+      const pts = this.diamond(zg, z.x0 + 0.5, z.y0 + 0.5, z.x1 - z.x0, z.y1 - z.y0);
+      zg.fillStyle(col, z.id === 'pit-100' ? 0.06 : 0.035);
+      zg.fillPoints(pts, true);
+      zg.lineStyle(z.id === 'pit-100' || z.id === 'high-limit' ? 3 : 2, col, z.id === 'pit-100' || z.id === 'high-limit' ? 0.75 : 0.35);
+      zg.strokePoints(pts, true);
+      const lp = iso(z.x0 + 0.2, z.y1 + 0.3);
+      this.add.text(lp.sx, lp.sy, z.label, { fontFamily: 'Russo One', fontSize: '13px', color: z.tint === 'red' ? '#ff6b7c' : z.tint === 'blue' ? '#7fb6ff' : '#e9edf3' })
+        .setOrigin(0, 0.5).setAlpha(0.8).setDepth(-9989).setRotation(Math.atan2(TH, TW));
+    }
+    // Rank 100 Pit: velvet rope posts and a lock sign.
+    const pit = ZONES.find((z) => z.id === 'pit-100')!;
+    const c = iso((pit.x0 + pit.x1) / 2, (pit.y0 + pit.y1) / 2);
+    const room = roomById('pit-100');
+    this.add.text(c.sx, c.sy - 20, `🔒 ${room.name.toUpperCase()}\n${room.minBankroll.toLocaleString('en-US')}-CHIP BANKROLL`, {
+      fontFamily: 'Russo One', fontSize: '15px', color: '#e9edf3', align: 'center', backgroundColor: 'rgba(5,6,8,0.75)', padding: { x: 10, y: 6 },
+    }).setOrigin(0.5).setDepth(c.sy);
+  }
+
+  private drawTable(def: TableDef) {
+    const p = iso(def.tile.x, def.tile.y);
+    const g = this.add.graphics().setDepth(p.sy);
+    const leftSide = def.tile.x - def.tile.y < 3;
+    const neon = def.room === 'high-limit' ? BLUE : leftSide ? RED : BLUE;
+    const dim = def.playable ? 1 : 0.55;
+    const glow = this.add.graphics().setDepth(p.sy - 1);
+    const W = TW * 2.6, H = TH * 2.6;
+
+    const flat = def.game === 'big-six' ? 3.2 : 3.6;
+    const hasArt = this.feltOnFloor(def, p.sy, flat);
+
+    switch (hasArt && def.game !== 'big-six' && def.game !== 'keno' ? 'art' : def.game) {
+      case 'art':
+        break;
+      case 'big-six': {
+        // Betting mat on the floor (art) + upright wheel with alternating segments behind it.
+        if (!hasArt) {
+          g.fillStyle(0x08090c, 1);
+          g.fillEllipse(p.sx, p.sy + 10, W * 0.9, H * 0.9);
+          g.lineStyle(3, SILVER, 0.6);
+          g.strokeEllipse(p.sx, p.sy + 10, W * 0.9, H * 0.9);
+        }
+        g.fillStyle(0x1a1d25, 1);
+        g.fillRect(p.sx - 10, p.sy - 80, 20, 90);
+        const cy = p.sy - 150, r = 90;
+        const cols = [0xff2d45, 0x2f8cff, 0xe9edf3, 0xffc94d, 0x1fd1a0, 0xb36bff];
+        for (let i = 0; i < 54; i++) {
+          g.fillStyle(cols[i % cols.length], 0.9 * dim);
+          g.slice(p.sx, cy, r, (i / 54) * Math.PI * 2, ((i + 1) / 54) * Math.PI * 2, false);
+          g.fillPath();
+        }
+        g.lineStyle(6, SILVER, 1);
+        g.strokeCircle(p.sx, cy, r);
+        g.fillStyle(0x07080b, 1);
+        g.fillCircle(p.sx, cy, 34);
+        this.add.text(p.sx, cy, 'GL', { fontFamily: 'Russo One', fontSize: '26px', color: '#ffffff', fontStyle: 'italic' }).setOrigin(0.5).setDepth(p.sy + 1);
+        g.fillStyle(SILVER, 1);
+        g.fillTriangle(p.sx - 10, cy - r - 18, p.sx + 10, cy - r - 18, p.sx, cy - r + 4);
+        break;
+      }
+      case 'roulette':
+      case 'craps': {
+        // Long table: blue felt rectangle in iso.
+        const pts = this.diamond(g, def.tile.x, def.tile.y - 0.4, 2.2, 1.6).map((v) => new Phaser.Math.Vector2(v.x - TW * 0.55, v.y - TH * 0.1));
+        g.fillStyle(0x050608, 1);
+        g.fillPoints(pts.map((v) => new Phaser.Math.Vector2(v.x, v.y + 14)), true);
+        g.fillStyle(def.game === 'roulette' ? 0x0d2a5e : 0x0b3d2e, dim);
+        g.fillPoints(pts, true);
+        g.lineStyle(4, neon, 0.9 * dim);
+        g.strokePoints(pts, true);
+        if (def.game === 'roulette') {
+          const wx = p.sx + 46, wy = p.sy - 6;
+          for (let i = 0; i < WHEEL_ORDER.length; i++) {
+            const n = WHEEL_ORDER[i];
+            g.fillStyle(colorOf(n) === 'red' ? 0xb3132b : colorOf(n) === 'green' ? 0x0d6b3d : 0x111111, 1);
+            g.slice(wx, wy, 30, (i / 37) * Math.PI * 2, ((i + 1) / 37) * Math.PI * 2, false);
+            g.fillPath();
+          }
+          g.lineStyle(4, 0xb08a3e, 1);
+          g.strokeCircle(wx, wy, 31);
+          g.fillStyle(0x2a2f3a, 1);
+          g.fillCircle(wx, wy, 11);
+          // betting grid lines
+          g.lineStyle(1, 0xffffff, 0.25);
+          for (let i = 0; i < 6; i++) g.lineBetween(p.sx - 90 + i * 18, p.sy - 30 + i * 9, p.sx - 30 + i * 18, p.sy + 0 + i * 9);
+        } else {
+          g.lineStyle(2, 0xffffff, 0.35 * dim);
+          g.strokeEllipse(p.sx - 10, p.sy, 90, 40);
+        }
+        break;
+      }
+      case 'keno': {
+        g.setDepth(p.sy - 60); // screen stands behind the lounge mat
+        g.fillStyle(0x0b0d12, 1);
+        g.fillRect(p.sx - 110, p.sy - 140, 220, 120);
+        g.lineStyle(3, neon, 0.8 * dim);
+        g.strokeRect(p.sx - 110, p.sy - 140, 220, 120);
+        for (let i = 0; i < 80; i++) {
+          g.fillStyle(i % 7 === 0 ? neon : 0x2a2f3a, dim);
+          g.fillRect(p.sx - 100 + (i % 10) * 20, p.sy - 130 + Math.floor(i / 10) * 13, 16, 9);
+        }
+        if (!hasArt) {
+          g.fillStyle(0x111318, 1);
+          g.fillEllipse(p.sx, p.sy + 20, 150, 60);
+        }
+        break;
+      }
+      default: {
+        // Card tables: half-moon felt with a black rail.
+        g.fillStyle(0x020203, 1);
+        g.fillEllipse(p.sx, p.sy + 14, W, H);
+        g.fillStyle(0x15171d, 1);
+        g.fillEllipse(p.sx, p.sy, W, H);
+        const felt = def.game === 'holdem' ? 0x1a1d25 : def.room === 'high-limit' ? 0x0f2c5c : 0x5a0f1d;
+        g.fillStyle(felt, dim);
+        g.fillEllipse(p.sx, p.sy, W * 0.82, H * 0.8);
+        g.lineStyle(3, neon, 0.85 * dim);
+        g.strokeEllipse(p.sx, p.sy, W * 0.9, H * 0.88);
+        g.lineStyle(1, 0xffffff, 0.25 * dim);
+        g.strokeEllipse(p.sx, p.sy + 8, W * 0.55, H * 0.45);
+        if (def.game === 'blackjack') {
+          g.fillStyle(0xb08a3e, 0.9);
+          g.fillRect(p.sx - 28, p.sy - H * 0.3, 56, 12);
+        }
+      }
+    }
+
+    // Dealer NPC behind playable tables.
+    if (def.dealer && def.game !== 'roulette') {
+      const d = iso(def.tile.x - 1.1, def.tile.y - 1.1);
+      this.drawFigure(g, d.sx, d.sy, 0x0a0b0e, true);
+    } else if (def.dealer) {
+      const d = iso(def.tile.x + 1.3, def.tile.y - 1.3);
+      this.drawFigure(g, d.sx, d.sy, 0x0a0b0e, true);
+    }
+
+    // Signage banner.
+    const signY = def.game === 'big-six' ? p.sy - 300 : def.game === 'keno' ? p.sy - 170 : p.sy - 110;
+    const label = def.name.toUpperCase();
+    const sign = this.add.text(p.sx, signY, label, {
+      fontFamily: 'Russo One', fontSize: '17px', color: '#f1f4f8', fontStyle: 'italic', backgroundColor: 'rgba(5,6,8,0.85)', padding: { x: 12, y: 6 },
+    }).setOrigin(0.5).setDepth(p.sy + 2);
+    const sl = this.add.graphics().setDepth(p.sy + 3);
+    sl.fillStyle(neon, 1);
+    sl.fillRect(p.sx - sign.width / 2, signY + sign.height / 2 - 3, sign.width, 3);
+    const sub = def.playable
+      ? `${def.minBet.toLocaleString('en-US')}–${def.maxBet.toLocaleString('en-US')} · ${def.dealer ? `DEALER LV ${def.dealer.level}` : ''}`
+      : 'COMING SOON';
+    this.add.text(p.sx, signY + 24, sub, { fontFamily: 'Saira', fontSize: '12px', color: def.playable ? '#9aa3b2' : '#ffc94d', fontStyle: 'bold' })
+      .setOrigin(0.5).setDepth(p.sy + 2);
+    const badge = this.add.text(p.sx + sign.width / 2 + 6, signY, '', {
+      fontFamily: 'Saira', fontSize: '12px', color: '#33e29b', fontStyle: 'bold', backgroundColor: 'rgba(5,6,8,0.9)', padding: { x: 6, y: 3 },
+    }).setOrigin(0, 0.5).setDepth(p.sy + 3);
+    this.tableObjs.push({ def, glow, badge });
+  }
+
+  private drawFigure(g: Phaser.GameObjects.Graphics, x: number, y: number, color: number, dealer = false) {
+    g.fillStyle(0x000000, 0.45);
+    g.fillEllipse(x, y, 30, 12);
+    g.fillStyle(color, 1);
+    g.fillRoundedRect(x - 10, y - 38, 20, 34, 8);
+    if (dealer) {
+      g.fillStyle(0xffffff, 1);
+      g.fillTriangle(x - 4, y - 36, x + 4, y - 36, x, y - 26);
+      g.fillStyle(0xff2d45, 1);
+      g.fillRect(x - 3, y - 36, 6, 3);
+    }
+    g.fillStyle(0xd9b49a, 1);
+    g.fillCircle(x, y - 46, 9);
+    g.fillStyle(0x111111, 1);
+    g.fillRect(x - 9, y - 55, 18, 5);
+  }
+
+  // ---- players -----------------------------------------------------------------------------
+
+  private makeAvatar(p: FloorPlayer): Avatar {
+    const c = this.add.container(0, 0);
+    const body = this.add.graphics();
+    const label = this.add.text(0, -76, p.name, {
+      fontFamily: 'Saira', fontSize: '14px', color: '#ffffff', fontStyle: 'bold', backgroundColor: 'rgba(5,6,8,0.8)', padding: { x: 6, y: 2 },
+    }).setOrigin(0.5);
+    c.add([body, label]);
+    return { c, body, label, x: p.x, y: p.y, tx: p.x, ty: p.y, phase: Math.random() * 10 };
+  }
+
+  private paintAvatar(a: Avatar, p: FloorPlayer, isMe: boolean) {
+    const g = a.body;
+    g.clear();
+    const spectator = p.status === 'spectator';
+    if (isMe) {
+      g.lineStyle(3, 0xffffff, 0.9);
+      g.strokeEllipse(0, 0, 46, 22);
+    }
+    g.fillStyle(0x000000, 0.5);
+    g.fillEllipse(0, 0, 34, 14);
+    g.fillStyle(spectator ? 0x555a66 : 0x0c0d11, 1);
+    g.fillRoundedRect(-12, -44, 24, 40, 9);
+    g.fillStyle(spectator ? 0x777c88 : p.color, 1);
+    g.fillRect(-12, -30, 24, 6); // jersey band in the player's colour
+    g.fillRoundedRect(-12, -44, 24, 8, 4);
+    g.fillStyle(0xd9b49a, spectator ? 0.6 : 1);
+    g.fillCircle(0, -54, 10);
+    g.fillStyle(p.color, spectator ? 0.5 : 1);
+    g.fillRect(-10, -64, 20, 5);
+    a.c.setAlpha(spectator ? 0.6 : 1);
+    a.label.setText(spectator ? `${p.name} · spectating` : p.name);
+    a.label.setColor(isMe ? '#ffffff' : '#dfe4ea');
+  }
+
+  private syncPlayers() {
+    const meId = store.you?.id;
+    const seen = new Set<string>();
+    for (const p of store.players) {
+      if (!p.online) continue;
+      seen.add(p.id);
+      let a = this.avatars.get(p.id);
+      if (!a) {
+        a = this.makeAvatar(p);
+        if (p.id === meId) {
+          a.x = a.tx = this.me.x;
+          a.y = a.ty = this.me.y;
+        }
+        this.avatars.set(p.id, a);
+      }
+      this.paintAvatar(a, p, p.id === meId);
+      if (p.id === meId) {
+        const seatChanged = p.seatedAt !== this.seatedAt;
+        this.seatedAt = p.seatedAt;
+        if (seatChanged || p.seatedAt || Math.hypot(p.x - this.me.x, p.y - this.me.y) > 2.5) {
+          this.me = { x: p.x, y: p.y };
+          this.path = [];
+        }
+      } else {
+        a.tx = p.x;
+        a.ty = p.y;
+      }
+    }
+    for (const [id, a] of this.avatars) {
+      if (!seen.has(id)) {
+        a.c.destroy();
+        this.avatars.delete(id);
+      }
+    }
+  }
+
+  private syncYou() {
+    const you = store.you;
+    if (!you) return;
+    if (you.seatedAt !== this.seatedAt) this.syncPlayers();
+  }
+
+  private syncTables() {
+    for (const t of this.tableObjs) {
+      const s = store.tables.get(t.def.id);
+      const p = iso(t.def.tile.x, t.def.tile.y);
+      t.glow.clear();
+      if (s && (s.active || s.players > 0)) {
+        t.badge.setText(s.active ? `● LIVE · ${s.players}` : `${s.players} AT TABLE`);
+        t.badge.setVisible(true);
+        t.glow.fillStyle(t.def.tile.x - t.def.tile.y < 3 && t.def.room !== 'high-limit' ? RED : BLUE, s.active ? 0.22 : 0.1);
+        t.glow.fillEllipse(p.sx, p.sy + 6, TW * 3.4, TH * 3.4);
+      } else {
+        t.badge.setVisible(false);
+      }
+    }
+  }
+
+  // ---- movement ----------------------------------------------------------------------------
+
+  private walkTo(x: number, y: number, then: string | null = null) {
+    if (this.seatedAt || store.you?.seatedAt) return;
+    const path = findPath(this.me, { x, y });
+    if (!path) return;
+    this.path = path.slice(1);
+    this.pathTarget = then;
+    if (this.path.length === 0 && then) this.hooks.openTable(then);
+  }
+
+  walkToTable(def: TableDef) {
+    if (this.seatedAt) return this.hooks.openTable(def.id);
+    const near = Math.abs(this.me.x - def.tile.x) <= 2.6 && Math.abs(this.me.y - def.tile.y) <= 2.6;
+    if (near) return this.hooks.openTable(def.id);
+    const a = approachTile(def);
+    this.walkTo(a.x, a.y, def.id);
+    if (!this.path.length && !near) this.hooks.openTable(def.id);
+  }
+
+  private interact() {
+    if (this.hooks.inputBlocked()) return;
+    let best: TableDef | null = null;
+    let bestD = 3.2;
+    for (const d of TABLES) {
+      const dist = Math.hypot(this.me.x - d.tile.x, this.me.y - d.tile.y);
+      if (dist < bestD) {
+        bestD = dist;
+        best = d;
+      }
+    }
+    if (best) this.hooks.openTable(best.id);
+  }
+
+  update(_time: number, deltaMs: number) {
+    const dt = Math.min(0.05, deltaMs / 1000);
+    const blocked = this.hooks.inputBlocked();
+    // Keyboard: screen-up is (-1,-1) in tile space.
+    let dx = 0, dy = 0;
+    if (!blocked && !this.seatedAt) {
+      const k = this.keys;
+      if (k.W.isDown || k.UP.isDown) { dx -= 1; dy -= 1; }
+      if (k.S.isDown || k.DOWN.isDown) { dx += 1; dy += 1; }
+      if (k.A.isDown || k.LEFT.isDown) { dx -= 1; dy += 1; }
+      if (k.D.isDown || k.RIGHT.isDown) { dx += 1; dy -= 1; }
+    }
+    if (dx || dy) {
+      this.path = [];
+      const len = Math.hypot(dx, dy);
+      const step = (SPEED * dt) / len;
+      const nx = this.me.x + dx * step, ny = this.me.y + dy * step;
+      if (inBounds(nx, ny) && !isBlocked(nx, ny)) this.me = { x: nx, y: ny };
+      else if (inBounds(nx, this.me.y) && !isBlocked(nx, this.me.y)) this.me = { x: nx, y: this.me.y };
+      else if (inBounds(this.me.x, ny) && !isBlocked(this.me.x, ny)) this.me = { x: this.me.x, y: ny };
+    } else if (this.path.length) {
+      const next = this.path[0];
+      const ddx = next.x - this.me.x, ddy = next.y - this.me.y;
+      const dist = Math.hypot(ddx, ddy);
+      const step = SPEED * dt;
+      if (dist <= step) {
+        this.me = { x: next.x, y: next.y };
+        this.path.shift();
+        if (!this.path.length && this.pathTarget) {
+          const id = this.pathTarget;
+          this.pathTarget = null;
+          this.hooks.openTable(id);
+        }
+      } else {
+        this.me = { x: this.me.x + (ddx / dist) * step, y: this.me.y + (ddy / dist) * step };
+      }
+    }
+
+    const now = performance.now();
+    const moved = Math.abs(this.me.x - this.lastSent.x) + Math.abs(this.me.y - this.lastSent.y) > 0.01;
+    if (moved && now - this.lastSent.at > 100 && !this.seatedAt) {
+      this.lastSent = { x: this.me.x, y: this.me.y, at: now };
+      this.hooks.sendMove(Math.round(this.me.x * 100) / 100, Math.round(this.me.y * 100) / 100);
+    }
+
+    const meId = store.you?.id;
+    for (const [id, a] of this.avatars) {
+      if (id === meId) {
+        a.x = this.me.x;
+        a.y = this.me.y;
+      } else {
+        a.x += (a.tx - a.x) * Math.min(1, dt * 10);
+        a.y += (a.ty - a.y) * Math.min(1, dt * 10);
+      }
+      const walking = id === meId ? dx !== 0 || dy !== 0 || this.path.length > 0 : Math.hypot(a.tx - a.x, a.ty - a.y) > 0.05;
+      a.phase += dt * 12;
+      const p = iso(a.x, a.y);
+      a.c.setPosition(p.sx, p.sy - (walking ? Math.abs(Math.sin(a.phase)) * 4 : 0));
+      a.c.setDepth(p.sy + 40);
+    }
+
+    const me = iso(this.me.x, this.me.y);
+    const cam = this.cameras.main;
+    cam.scrollX += (me.sx - cam.width / 2 - cam.scrollX) * Math.min(1, dt * 5);
+    cam.scrollY += (me.sy - 60 - cam.height / 2 - cam.scrollY) * Math.min(1, dt * 5);
+
+    // Pulse active tables.
+    const pulse = 0.75 + Math.sin(now / 400) * 0.25;
+    for (const t of this.tableObjs) t.glow.setAlpha(pulse);
+  }
+}

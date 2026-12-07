@@ -1,0 +1,140 @@
+{
+  "game": "The Gambler’s League",
+  "cardSize": {
+    "width": 320,
+    "height": 448
+  },
+  "chipSize": {
+    "width": 256,
+    "height": 256
+  },
+  "cardBack": "cards/back.png",
+  "cards": {
+    "A_spades": "cards/spades-a.png",
+    "2_spades": "cards/spades-2.png",
+    "3_spades": "cards/spades-3.png",
+    "4_spades": "cards/spades-4.png",
+    "5_spades": "cards/spades-5.png",
+    "6_spades": "cards/spades-6.png",
+    "7_spades": "cards/spades-7.png",
+    "8_spades": "cards/spades-8.png",
+    "9_spades": "cards/spades-9.png",
+    "10_spades": "cards/spades-10.png",
+    "J_spades": "cards/spades-j.png",
+    "Q_spades": "cards/spades-q.png",
+    "K_spades": "cards/spades-k.png",
+    "A_hearts": "cards/hearts-a.png",
+    "2_hearts": "cards/hearts-2.png",
+    "3_hearts": "cards/hearts-3.png",
+    "4_hearts": "cards/hearts-4.png",
+    "5_hearts": "cards/hearts-5.png",
+    "6_hearts": "cards/hearts-6.png",
+    "7_hearts": "cards/hearts-7.png",
+    "8_hearts": "cards/hearts-8.png",
+    "9_hearts": "cards/hearts-9.png",
+    "10_hearts": "cards/hearts-10.png",
+    "J_hearts": "cards/hearts-j.png",
+    "Q_hearts": "cards/hearts-q.png",
+    "K_hearts": "cards/hearts-k.png",
+    "A_clubs": "cards/clubs-a.png",
+    "2_clubs": "cards/clubs-2.png",
+    "3_clubs": "cards/clubs-3.png",
+    "4_clubs": "cards/clubs-4.png",
+    "5_clubs": "cards/clubs-5.png",
+    "6_clubs": "cards/clubs-6.png",
+    "7_clubs": "cards/clubs-7.png",
+    "8_clubs": "cards/clubs-8.png",
+    "9_clubs": "cards/clubs-9.png",
+    "10_clubs": "cards/clubs-10.png",
+    "J_clubs": "cards/clubs-j.png",
+    "Q_clubs": "cards/clubs-q.png",
+    "K_clubs": "cards/clubs-k.png",
+    "A_diamonds": "cards/diamonds-a.png",
+    "2_diamonds": "cards/diamonds-2.png",
+    "3_diamonds": "cards/diamonds-3.png",
+    "4_diamonds": "cards/diamonds-4.png",
+    "5_diamonds": "cards/diamonds-5.png",
+    "6_diamonds": "cards/diamonds-6.png",
+    "7_diamonds": "cards/diamonds-7.png",
+    "8_diamonds": "cards/diamonds-8.png",
+    "9_diamonds": "cards/diamonds-9.png",
+    "10_diamonds": "cards/diamonds-10.png",
+    "J_diamonds": "cards/diamonds-j.png",
+    "Q_diamonds": "cards/diamonds-q.png",
+    "K_diamonds": "cards/diamonds-k.png"
+  },
+  "chips": {
+    "1": {
+      "label": "$1",
+      "file": "chips/chip-1.png"
+    },
+    "5": {
+      "label": "$5",
+      "file": "chips/chip-5.png"
+    },
+    "10": {
+      "label": "$10",
+      "file": "chips/chip-10.png"
+    },
+    "50": {
+      "label": "$50",
+      "file": "chips/chip-50.png"
+    },
+    "100": {
+      "label": "$100",
+      "file": "chips/chip-100.png"
+    },
+    "500": {
+      "label": "$500",
+      "file": "chips/chip-500.png"
+    },
+    "1000": {
+      "label": "$1K",
+      "file": "chips/chip-1000.png"
+    },
+    "5000": {
+      "label": "$5K",
+      "file": "chips/chip-5000.png"
+    },
+    "10000": {
+      "label": "$10K",
+      "file": "chips/chip-10000.png"
+    },
+    "50000": {
+      "label": "$50K",
+      "file": "chips/chip-50000.png"
+    },
+    "100000": {
+      "label": "$100K",
+      "file": "chips/chip-100000.png"
+    },
+    "500000": {
+      "label": "$500K",
+      "file": "chips/chip-500000.png"
+    },
+    "1000000": {
+      "label": "$1M",
+      "file": "chips/chip-1000000.png"
+    },
+    "5000000": {
+      "label": "$5M",
+      "file": "chips/chip-5000000.png"
+    },
+    "10000000": {
+      "label": "$10M",
+      "file": "chips/chip-10000000.png"
+    },
+    "50000000": {
+      "label": "$50M",
+      "file": "chips/chip-50000000.png"
+    },
+    "100000000": {
+      "label": "$100M",
+      "file": "chips/chip-100000000.png"
+    },
+    "500000000": {
+      "label": "$500M",
+      "file": "chips/chip-500000000.png"
+    }
+  }
+}

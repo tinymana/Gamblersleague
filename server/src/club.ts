@@ -1,0 +1,277 @@
+/** One club's live state: connections, floor positions, seating and tables. */
+import type { WebSocket } from 'ws';
+import { FLOOR, inBounds, isBlocked, seatTile } from '../../shared/src/floor.js';
+import { LEAGUE, TABLES, tableById } from '../../shared/src/config.js';
+import { fmt } from '../../shared/src/chips.js';
+import type { C2S, ClubInfo, FloorPlayer, PlayerSelf, S2C } from '../../shared/src/protocol.js';
+import type { Ledger, SettleEvents } from './ledger.js';
+import { BlackjackTable } from './tables/blackjackTable.js';
+import { RouletteTable } from './tables/rouletteTable.js';
+
+export class ClubRuntime {
+  private conns = new Map<string, WebSocket>();
+  private pos = new Map<string, { x: number; y: number }>();
+  private seats = new Map<string, { tableId: string; seat: number }>();
+  private watching = new Map<string, string | null>();
+  private bj = new Map<string, BlackjackTable>();
+  private rl = new Map<string, RouletteTable>();
+  private summaryTimer: NodeJS.Timeout | null = null;
+
+  constructor(readonly code: string, readonly ledger: Ledger) {
+    for (const def of TABLES) {
+      if (!def.playable) continue;
+      if (def.game === 'blackjack') this.bj.set(def.id, new BlackjackTable(def, this));
+      if (def.game === 'roulette') this.rl.set(def.id, new RouletteTable(def, this));
+    }
+  }
+
+  get online(): number {
+    return this.conns.size;
+  }
+
+  // ---- connection lifecycle ----------------------------------------------------------------
+
+  attach(pid: string, ws: WebSocket, token: string): void {
+    const old = this.conns.get(pid);
+    if (old && old !== ws) {
+      this.sendTo(old, { t: 'error', text: 'Signed in on another tab or device.', fatal: true, code: 'replaced' });
+      old.close();
+    }
+    this.conns.set(pid, ws);
+    const p = this.ledger.player(pid)!;
+    if (!this.pos.has(pid)) this.pos.set(pid, { x: p.x, y: p.y });
+    this.sendTo(ws, {
+      t: 'welcome',
+      token,
+      you: this.self(pid),
+      club: this.clubInfo(),
+      players: this.floorPlayers(),
+      tables: this.summaries(),
+      leaderboard: this.leaderboard(),
+    });
+    // Reconnecting mid-hand: show the table straight away.
+    const seat = this.seats.get(pid);
+    if (seat) this.watch(pid, seat.tableId);
+    this.broadcast({ t: 'players', players: this.floorPlayers() });
+  }
+
+  detach(pid: string, ws: WebSocket): void {
+    if (this.conns.get(pid) !== ws) return;
+    this.conns.delete(pid);
+    const p = this.pos.get(pid);
+    if (p && !this.seats.has(pid)) this.ledger.savePosition(pid, p.x, p.y);
+    const w = this.watching.get(pid);
+    if (w && this.rl.has(w)) this.rl.get(w)!.leave(pid);
+    this.watching.delete(pid);
+    this.broadcast({ t: 'players', players: this.floorPlayers() });
+  }
+
+  handle(pid: string, msg: C2S): void {
+    const err = (text: string | null) => {
+      if (text) this.send(pid, { t: 'error', text });
+    };
+    switch (msg.t) {
+      case 'move': {
+        if (this.seats.has(pid)) return;
+        const x = Number(msg.x), y = Number(msg.y);
+        if (!Number.isFinite(x) || !Number.isFinite(y) || !inBounds(x, y) || isBlocked(x, y)) return;
+        this.pos.set(pid, { x, y });
+        this.broadcast({ t: 'pos', id: pid, x, y }, pid);
+        return;
+      }
+      case 'watch':
+        return this.watch(pid, msg.tableId);
+      case 'bj.sit': {
+        const t = this.bj.get(msg.tableId);
+        if (!t) return err('That table isn’t open yet.');
+        return err(t.sit(pid));
+      }
+      case 'bj.leave': {
+        const s = this.seats.get(pid);
+        if (s) this.bj.get(s.tableId)?.leave(pid);
+        return;
+      }
+      case 'bj.bet':
+      case 'bj.deal':
+      case 'bj.act': {
+        const t = this.myBj(pid);
+        if (!t) return err('Take a seat first.');
+        if (msg.t === 'bj.bet') return err(t.bet(pid, Number(msg.amount)));
+        if (msg.t === 'bj.deal') return err(t.readyUp(pid));
+        if (!['hit', 'stand', 'double', 'split'].includes(msg.action)) return;
+        return err(t.act(pid, msg.action));
+      }
+      case 'rl.bet': {
+        const tableId = this.watching.get(pid);
+        const t = tableId ? this.rl.get(tableId) : undefined;
+        if (!t) return err('Open the roulette table first.');
+        return err(t.bet(pid, String(msg.kind), Array.isArray(msg.numbers) ? msg.numbers : [], Number(msg.amount)));
+      }
+      case 'rl.clear': {
+        const tableId = this.watching.get(pid);
+        const t = tableId ? this.rl.get(tableId) : undefined;
+        return err(t ? t.clear(pid) : null);
+      }
+      case 'ping':
+        return this.send(pid, { t: 'pong' });
+    }
+  }
+
+  private myBj(pid: string): BlackjackTable | undefined {
+    const s = this.seats.get(pid);
+    return s ? this.bj.get(s.tableId) : undefined;
+  }
+
+  private watch(pid: string, tableId: string | null): void {
+    const prev = this.watching.get(pid);
+    if (prev && prev !== tableId && this.rl.has(prev)) this.rl.get(prev)!.leave(pid);
+    this.watching.set(pid, tableId);
+    if (!tableId) return;
+    if (this.rl.has(tableId)) this.rl.get(tableId)!.join(pid);
+    else this.sendTableView(pid, tableId);
+  }
+
+  // ---- seating hooks (called by tables) ----------------------------------------------------
+
+  seatedAt(pid: string): string | null {
+    return this.seats.get(pid)?.tableId ?? null;
+  }
+
+  onSeated(pid: string, tableId: string, seat: number): void {
+    this.seats.set(pid, { tableId, seat });
+    this.watching.set(pid, tableId);
+    const def = tableById(tableId)!;
+    const tile = seatTile(def, seat);
+    this.pos.set(pid, tile);
+    this.ledger.savePosition(pid, tile.x, tile.y);
+    this.broadcast({ t: 'players', players: this.floorPlayers() });
+    this.refreshPlayer(pid);
+  }
+
+  onUnseated(pid: string): void {
+    const s = this.seats.get(pid);
+    this.seats.delete(pid);
+    if (s) {
+      const def = tableById(s.tableId)!;
+      const stand = { x: def.tile.x, y: def.tile.y + 3 };
+      this.pos.set(pid, stand);
+      this.ledger.savePosition(pid, stand.x, stand.y);
+    }
+    this.broadcast({ t: 'players', players: this.floorPlayers() });
+  }
+
+  // ---- outbound ----------------------------------------------------------------------------
+
+  private sendTo(ws: WebSocket, msg: S2C): void {
+    if (ws.readyState === ws.OPEN) ws.send(JSON.stringify(msg));
+  }
+
+  send(pid: string, msg: S2C): void {
+    const ws = this.conns.get(pid);
+    if (ws) this.sendTo(ws, msg);
+  }
+
+  broadcast(msg: S2C, except?: string): void {
+    const data = JSON.stringify(msg);
+    for (const [pid, ws] of this.conns) if (pid !== except && ws.readyState === ws.OPEN) ws.send(data);
+  }
+
+  private sendTableView(pid: string, tableId: string): void {
+    const b = this.bj.get(tableId);
+    if (b) return this.send(pid, { t: 'bj', state: b.view(pid) });
+    const r = this.rl.get(tableId);
+    if (r) return this.send(pid, { t: 'rl', state: r.view(pid) });
+  }
+
+  /** Send a table's state to everyone looking at it, and refresh floor summaries soon. */
+  pushTable(tableId: string): void {
+    for (const pid of this.conns.keys()) {
+      if (this.watching.get(pid) === tableId || this.seats.get(pid)?.tableId === tableId) this.sendTableView(pid, tableId);
+    }
+    if (!this.summaryTimer) {
+      this.summaryTimer = setTimeout(() => {
+        this.summaryTimer = null;
+        this.broadcast({ t: 'tables', tables: this.summaries() });
+      }, 200);
+    }
+  }
+
+  toastPlayer(pid: string, text: string, tone: 'info' | 'win' | 'loss' | 'warn'): void {
+    this.send(pid, { t: 'toast', text, tone });
+  }
+
+  toastTable(tableId: string, text: string, tone: 'info' | 'win' | 'loss' | 'warn'): void {
+    for (const pid of this.conns.keys()) if (this.watching.get(pid) === tableId) this.toastPlayer(pid, text, tone);
+  }
+
+  refreshPlayer(pid: string): void {
+    this.send(pid, { t: 'you', you: this.self(pid) });
+  }
+
+  /** After any settlement: balances, leaderboard, eliminations, and the billion finish. */
+  afterSettlement(ev: SettleEvents): void {
+    if (!ev.settled) return;
+    for (const pid of ev.players) this.refreshPlayer(pid);
+    this.broadcast({ t: 'leaderboard', rows: this.leaderboard() });
+    for (const pid of ev.eliminated) {
+      this.broadcast({ t: 'toast', text: `${this.nameOf(pid)} is out of chips. Their run is over — they’re spectating now.`, tone: 'warn' }, pid);
+      this.toastPlayer(pid, 'Your bankroll hit zero. This season’s run is over — you can still walk the floor and watch.', 'loss');
+    }
+    if (ev.winner) {
+      this.broadcast({ t: 'club', club: this.clubInfo() });
+      this.broadcast({ t: 'toast', text: `🏆 ${this.nameOf(ev.winner)} is the first to ${fmt(LEAGUE.goal)} chips!`, tone: 'win' });
+    }
+    if (ev.eliminated.length) this.broadcast({ t: 'players', players: this.floorPlayers() });
+  }
+
+  // ---- views -------------------------------------------------------------------------------
+
+  nameOf(pid: string): string {
+    return this.ledger.player(pid)?.name ?? 'Someone';
+  }
+
+  colorOf(pid: string): number {
+    return this.ledger.player(pid)?.color ?? 0xffffff;
+  }
+
+  self(pid: string): PlayerSelf {
+    const p = this.ledger.player(pid)!;
+    const inPlay = this.ledger.inPlay(pid);
+    const pos = this.pos.get(pid) ?? { x: p.x, y: p.y };
+    return {
+      id: p.id, name: p.name, color: p.color, wallet: p.wallet, inPlay, bankroll: p.wallet + inPlay,
+      status: p.status, x: pos.x, y: pos.y, seatedAt: this.seatedAt(pid),
+    };
+  }
+
+  floorPlayers(): FloorPlayer[] {
+    return this.ledger.players(this.code).map((p) => {
+      const pos = this.pos.get(p.id) ?? { x: p.x, y: p.y };
+      return { id: p.id, name: p.name, color: p.color, x: pos.x, y: pos.y, online: this.conns.has(p.id), status: p.status, seatedAt: this.seatedAt(p.id) };
+    });
+  }
+
+  clubInfo(): ClubInfo {
+    const c = this.ledger.club(this.code)!;
+    return {
+      code: c.code, name: c.name, season: c.season, seasonName: LEAGUE.season.name, goal: LEAGUE.goal,
+      winner: c.winner_id ? { id: c.winner_id, name: this.nameOf(c.winner_id), at: c.winner_at! } : null,
+    };
+  }
+
+  leaderboard() {
+    return this.ledger.leaderboard(this.code).map((r) => ({ ...r, online: this.conns.has(r.id) }));
+  }
+
+  summaries() {
+    return [...this.bj.values(), ...this.rl.values()].map((t) => t.summary());
+  }
+
+  shutdown(): void {
+    for (const t of this.bj.values()) t.shutdown();
+    for (const t of this.rl.values()) t.shutdown();
+    for (const [pid, p] of this.pos) if (!this.seats.has(pid)) this.ledger.savePosition(pid, p.x, p.y);
+  }
+}
+
+export const SPAWN = FLOOR.spawn;

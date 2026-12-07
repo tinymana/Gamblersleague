@@ -1,0 +1,78 @@
+/**
+ * Tabletop art (overhead 1440×900 felts in blue, black and red). Each theme shares slugs and
+ * anchor coordinates, so a table can switch felt without moving any overlay.
+ */
+import type { Felt, TableDef } from '../../shared/src/config.js';
+
+export const ART_W = 1440;
+export const ART_H = 900;
+const BASE = './assets/tabletops/';
+
+export type Zone = { shape: 'rect'; bounds: [number, number, number, number] } | { shape: 'circle'; center: [number, number]; radius: number };
+
+interface ThemeManifest {
+  tables: Record<string, { title: string; family: string; image: string; floorImage: string; width: number; height: number; zones: Record<string, Zone> }>;
+}
+
+const manifests = new Map<Felt, ThemeManifest>();
+
+export async function loadTabletops(): Promise<void> {
+  await Promise.all(
+    (['blue', 'black', 'red'] as Felt[]).map(async (felt) => {
+      try {
+        const res = await fetch(`${BASE}${felt}/manifest.json`);
+        if (res.ok) manifests.set(felt, await res.json());
+      } catch {
+        /* falls back to drawn tables */
+      }
+    }),
+  );
+}
+
+export type FeltChoice = Felt | 'auto';
+export const feltChoice = (): FeltChoice => {
+  try {
+    return (localStorage.getItem('gl.felt') as FeltChoice) || 'auto';
+  } catch {
+    return 'auto';
+  }
+};
+export const setFeltChoice = (f: FeltChoice) => {
+  try {
+    localStorage.setItem('gl.felt', f);
+  } catch {}
+};
+
+export const feltFor = (def: TableDef): Felt => {
+  const c = feltChoice();
+  return c === 'auto' ? def.felt : c;
+};
+
+export function tableArt(def: TableDef, felt: Felt = feltFor(def)) {
+  const t = manifests.get(felt)?.tables[def.art];
+  if (!t) return null;
+  return { url: `${BASE}${felt}/${t.image}`, floorUrl: `${BASE}${felt}/${t.floorImage}`, zones: t.zones };
+}
+
+/** Centre of a zone as a percentage of the art, for absolutely positioned overlays. */
+export function zoneCenter(z: Zone): { x: number; y: number } {
+  if (z.shape === 'circle') return { x: (z.center[0] / ART_W) * 100, y: (z.center[1] / ART_H) * 100 };
+  const [x0, y0, x1, y1] = z.bounds;
+  return { x: ((x0 + x1) / 2 / ART_W) * 100, y: ((y0 + y1) / 2 / ART_H) * 100 };
+}
+
+/** Rect zone as CSS percentages. */
+export function zoneBox(z: Zone): { left: string; top: string; width: string; height: string } {
+  if (z.shape === 'circle') {
+    const [cx, cy] = z.center;
+    return pct(cx - z.radius, cy - z.radius, cx + z.radius, cy + z.radius);
+  }
+  return pct(...z.bounds);
+}
+
+const pct = (x0: number, y0: number, x1: number, y1: number) => ({
+  left: `${(x0 / ART_W) * 100}%`,
+  top: `${(y0 / ART_H) * 100}%`,
+  width: `${((x1 - x0) / ART_W) * 100}%`,
+  height: `${((y1 - y0) / ART_H) * 100}%`,
+});

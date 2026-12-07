@@ -1,0 +1,80 @@
+# The Gambler’s League
+
+A web-first multiplayer casino RPG for a private group of up to eight friends. **Season 1: Race to a Billion.** Everyone starts with 1,000 chips. Walk a shared isometric casino floor, sit at real tables, climb bankroll ranks, and be the first to hold 1,000,000,000 chips. Hit zero and your run is over.
+
+All chips are fictional and earned only by playing. There are no purchases, no cash value, no cash-outs and no real-money wagering. Dollar signs on chip art are display labels.
+
+A Tiny Mana Studios game.
+
+## Status: first playable slice (0.1.0)
+
+| Area | State |
+| --- | --- |
+| Title screen | Approved Neon Championship art. Press Start works with Enter, Space, click or tap. |
+| Clubs and identity | Create a club or join one by its six-letter code (max 8 players). The player key is stored on the device; reconnects and other devices resume the same player. |
+| Casino floor | Shared isometric floor (Phaser): walk with WASD, arrows, click or tap. Friends walk and sit at seats. Live tables glow and show a LIVE badge. Tabletop art is projected onto each table. |
+| Blackjack | Playable. 5 seats share an NPC dealer. Six decks, S17, 3:2, double, one split, 20 s timers. Two tables: House Blackjack (5–500) and High Limit (100–10,000, needs a 10,000 bankroll). |
+| Roulette | Playable. Single zero, shared timed spins, every inside and outside bet, played on the felt art. Phones get a large touch board. |
+| Season | Ranks by bankroll, room gates, top-ten leaderboard, spectator mode at zero, once-only billion finish. |
+| Other tables | Shown on the floor as **Coming soon** with their rules panels: Hold’em, Big Six, baccarat, Three Card Poker, craps and keno. |
+
+**Not built yet:** live Hold’em, gear, Luck, NPC rival challenges, Vera “The Ledger” Vale, the remaining house games, craps, keno, the Big Six event, poker variants, blackjack insurance and surrender, and seasons after Season 1 (reset tooling). See [docs/ROADMAP.md](docs/ROADMAP.md).
+
+## Run it locally
+
+Requires Node 22.13 or newer (the server uses the built-in `node:sqlite`).
+
+```bash
+npm install
+npm run dev          # server on :8787 + client on http://localhost:5173 (hot reload)
+```
+
+Open two browser windows (or a normal and a private window) to play as two friends.
+
+Single-process mode, as on a host:
+
+```bash
+npm run build && npm start      # serves the built client and the WebSocket on http://localhost:8787
+```
+
+| Command | What it does |
+| --- | --- |
+| `npm test` | Rule and ledger tests (blackjack totals, pushes, payouts; roulette bets and payouts; double-spend, once-only settlement, restart refunds, elimination, billion finish) |
+| `npm run typecheck` | TypeScript check for shared, server and client |
+| `npm run e2e` | Two desktop browser sessions + an iPhone viewport against a fresh server, with screenshots (needs `npm run build` and Chrome; `CHROME_PATH` to override) |
+| `npm run site` | Builds the website into `_site/` with the game under `play/` |
+| `npm run site:serve` | Serves `_site/` on http://localhost:4180 |
+
+## Configuration
+
+Server environment variables:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `PORT` | `8787` | HTTP + WebSocket port (WebSocket path `/ws`) |
+| `GL_DB` | `data/league.db` | SQLite file. Needs persistent storage. |
+| `GL_STATIC` | `client/dist` | Built client to serve, if present |
+| `GL_ALLOWED_ORIGINS` | *(all)* | Comma-separated origins allowed to open a WebSocket |
+
+Client: the server address resolves as `?server=` in the URL (remembered), then `VITE_SERVER_URL` at build time, then the same origin. Game tuning lives in [`shared/src/config.ts`](shared/src/config.ts): starting bankroll, goal, ranks, room thresholds, tables, stakes, dealers, felts and timers.
+
+## Deploy
+
+- **Website and game**: GitHub Pages via `.github/workflows/pages.yml`. In the repo set **Settings → Pages → Source: GitHub Actions**, and add the repository variable `GL_SERVER_URL` (e.g. `wss://gamblers-league.onrender.com`). Optional `GL_CNAME` sets a custom domain.
+- **Multiplayer server**: any single Node instance with a persistent disk. `render.yaml` is a Render Blueprint (Starter plan + 1 GB disk at `/var/data`). On Render’s free plan the disk is wiped on deploys and spin-downs, which would reset every bankroll.
+
+## Project layout
+
+```
+shared/src   Rules and data shared by server and client: cards, chips, blackjack, roulette,
+             floor layout, league config, WebSocket protocol
+server/src   Authoritative server: clubs, identity, ledger (SQLite), blackjack + roulette tables
+client/src   Title, join, Phaser floor, HUD, table panels (DOM over the tabletop art)
+client/public/assets/pack        Cards + chips asset pack (manifest-driven)
+client/public/assets/tabletops   Tabletops in blue/black/red felt (WebP, manifest-driven)
+site/        Public landing page and dev notes (built from CHANGELOG.md)
+tools/       Dev runner, e2e test, site builder, tabletop converter
+docs/        Architecture, rules, roadmap, asset notes
+```
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) for how state, privacy and the ledger work, and [docs/ASSETS.md](docs/ASSETS.md) for where art goes.

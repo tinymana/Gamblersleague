@@ -1,0 +1,505 @@
+/** Overlay panels: table inspect, blackjack, roulette, leaderboard and the club menu. */
+import { cardEl, chipButton, chipSrc, chipStackEl } from '../assets';
+import { h, hex, store, toast } from '../store';
+import type { Net } from '../net';
+import { feltChoice, setFeltChoice, tableArt, zoneBox, zoneCenter, type FeltChoice } from '../tabletops';
+import { loadToken, saveToken } from '../net';
+import { LEAGUE, rankFor, roomById, tableById, type TableDef } from '../../../shared/src/config.js';
+import { DENOMINATIONS, fmt } from '../../../shared/src/chips.js';
+import type { BjAction } from '../../../shared/src/blackjack.js';
+import { BET_LABEL, INSIDE_SIZE, OUTSIDE_KINDS, colorOf, payoutMultiple, type InsideKind, type OutsideKind } from '../../../shared/src/roulette.js';
+import { RouletteWheel } from './wheel';
+
+type View = { kind: 'inspect' | 'bj' | 'rl'; tableId: string } | { kind: 'leaderboard' } | { kind: 'menu' };
+
+const OUTCOME_TEXT = { blackjack: 'Blackjack!', win: 'Win', push: 'Push', lose: 'Lose', bust: 'Bust' } as const;
+const OUTSIDE_ZONE: Record<OutsideKind, string> = {
+  red: 'red', black: 'black', odd: 'odd', even: 'even', low: 'low', high: 'high',
+  'dozen-1': 'dozen_1', 'dozen-2': 'dozen_2', 'dozen-3': 'dozen_3', 'column-1': 'column_1', 'column-2': 'column_2', 'column-3': 'column_3',
+};
+
+export class Panels {
+  private scrim: HTMLDivElement | null = null;
+  private view: View | null = null;
+  private body: HTMLElement | null = null;
+  // Local UI state that survives re-renders.
+  private bjBet = 0;
+  private bjChip = 5;
+  private rlChip = 5;
+  private rlKind: InsideKind | 'straight' = 'straight';
+  private rlSel: number[] = [];
+  private seenCards = new Map<string, number>();
+  private timerTotals = new Map<string, number>();
+  private wheel: RouletteWheel | null = null;
+  private raf = 0;
+
+  constructor(private net: Net) {
+    for (const k of ['bj', 'rl', 'you', 'tables', 'leaderboard', 'players', 'club'] as const) store.on(k, () => this.render());
+    window.addEventListener('keydown', (e) => this.onKey(e));
+  }
+
+  isOpen(): boolean {
+    return !!this.scrim;
+  }
+
+  // ---- open / close ------------------------------------------------------------------------
+
+  openTable(id: string): void {
+    const def = tableById(id);
+    if (!def) return;
+    if (def.playable && def.game === 'blackjack' && store.you?.seatedAt === id) return this.show({ kind: 'bj', tableId: id });
+    this.show({ kind: 'inspect', tableId: id });
+  }
+
+  openLeaderboard(): void {
+    this.show({ kind: 'leaderboard' });
+  }
+
+  openMenu(): void {
+    this.show({ kind: 'menu' });
+  }
+
+  private show(view: View): void {
+    const prevTable = this.view && 'tableId' in this.view ? this.view.tableId : null;
+    const nextTable = 'tableId' in view && (view.kind === 'bj' || view.kind === 'rl') ? view.tableId : null;
+    if (prevTable !== nextTable) {
+      this.seenCards.clear();
+      this.rlSel = [];
+    }
+    this.view = view;
+    if (!this.scrim) {
+      this.scrim = h('div.scrim', { onclick: (e: Event) => e.target === this.scrim && this.close() }) as HTMLDivElement;
+      document.body.append(this.scrim);
+    }
+    if (nextTable) this.net.send({ t: 'watch', tableId: nextTable });
+    this.render(true);
+    this.tick();
+  }
+
+  close(): void {
+    if (!this.scrim) return;
+    const v = this.view;
+    if (v && 'tableId' in v && v.kind !== 'inspect' && store.you?.seatedAt !== v.tableId) this.net.send({ t: 'watch', tableId: null });
+    this.scrim.remove();
+    this.scrim = null;
+    this.view = null;
+    this.wheel = null;
+    cancelAnimationFrame(this.raf);
+    (document.querySelector('#floor canvas') as HTMLElement | null)?.focus?.();
+  }
+
+  private onKey(e: KeyboardEvent): void {
+    if (!this.scrim) return;
+    if (e.key === 'Escape') return this.close();
+    if (document.activeElement instanceof HTMLInputElement) return;
+    if (this.view?.kind === 'bj') {
+      const map: Record<string, BjAction> = { h: 'hit', s: 'stand', d: 'double', p: 'split' };
+      const a = map[e.key.toLowerCase()];
+      const st = store.bj.get(this.view.tableId);
+      if (a && st?.legal.includes(a)) this.net.send({ t: 'bj.act', action: a });
+    }
+  }
+
+  // ---- render ------------------------------------------------------------------------------
+
+  private render(force = false): void {
+    if (!this.scrim || !this.view) return;
+    const v = this.view;
+    // Seat changes move between inspect and the live table.
+    if (v.kind === 'inspect' && store.you?.seatedAt === v.tableId) this.view = { kind: 'bj', tableId: v.tableId };
+    const scroll = this.body?.parentElement?.scrollTop ?? 0;
+    const sheet = this.renderView(this.view);
+    if (!sheet) return;
+    this.scrim.replaceChildren(sheet);
+    if (!force) sheet.scrollTop = scroll;
+    if (force) (sheet.querySelector('[data-autofocus]') as HTMLElement | null ?? sheet.querySelector('button'))?.focus({ preventScroll: true });
+  }
+
+  private renderView(v: View): HTMLElement | null {
+    switch (v.kind) {
+      case 'inspect': return this.inspect(tableById(v.tableId)!);
+      case 'bj': return this.blackjack(tableById(v.tableId)!);
+      case 'rl': return this.roulette(tableById(v.tableId)!);
+      case 'leaderboard': return this.leaderboard();
+      case 'menu': return this.menu();
+    }
+  }
+
+  private sheet(title: string | HTMLElement, meta: string, content: HTMLElement[], opts: { narrow?: boolean; extra?: HTMLElement[] } = {}): HTMLElement {
+    const head = h('div.sheet-head', null,
+      h('div', null, typeof title === 'string' ? h('h2.silver', { id: 'sheet-title' }, title) : title, h('div.meta', null, meta)),
+      h('div.spacer'),
+      ...(opts.extra ?? []),
+      h('button.icon-btn', { type: 'button', 'aria-label': 'Close', onclick: () => this.close() }, '✕'),
+    );
+    this.body = h('div.sheet-body', null, ...content);
+    return h('section.sheet', { class: opts.narrow ? 'narrow' : '', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sheet-title' }, head, this.body);
+  }
+
+  // ---- inspect -----------------------------------------------------------------------------
+
+  private inspect(def: TableDef): HTMLElement {
+    const you = store.you!;
+    const summary = store.tables.get(def.id);
+    const room = roomById(def.room);
+    const locked = you.bankroll < room.minBankroll;
+    const spectator = you.status === 'spectator';
+    const art = tableArt(def);
+    const facts = h('dl.facts');
+    const fact = (k: string, v: string | HTMLElement) => facts.append(h('dt', null, k), h('dd', null, v));
+    fact('Area', def.area);
+    fact('Room', h('span', null, room.name, room.minBankroll ? h('span', { class: locked ? 'lock' : '' }, ` · needs ${fmt(room.minBankroll)} bankroll${locked ? ' 🔒' : ' ✓'}`) : ' · open to everyone'));
+    if (def.playable) {
+      fact('Stakes', def.game === 'roulette' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per bet · ${fmt(def.maxTotal ?? def.maxBet)} per spin` : `${fmt(def.minBet)}–${fmt(def.maxBet)} per hand`);
+      fact('Buy-in', 'None — bets come straight from your wallet');
+      fact('Seats', def.game === 'roulette' ? `Open rail · ${summary?.players ?? 0} at the table` : `${def.seats - (summary?.players ?? 0)} of ${def.seats} open`);
+    }
+    if (def.dealer) fact('Dealer', `${def.dealer.name} · Level ${def.dealer.level} — ${def.dealer.personality}`);
+    fact('Luck', LEAGUE.luck.enabled ? `Up to +${LEAGUE.luck.capPct}% bonus chance` : 'No Luck effect yet — gear and Luck arrive in League Play. Outcomes use standard odds.');
+
+    const actions = h('div.actions-row');
+    if (!def.playable) {
+      actions.append(h('span.tag.soon', null, 'Coming soon'));
+    } else if (def.game === 'blackjack') {
+      const seatedHere = you.seatedAt === def.id;
+      const full = (summary?.players ?? 0) >= def.seats;
+      if (!seatedHere) {
+        actions.append(h('button.btn.primary', {
+          type: 'button', 'data-autofocus': true, disabled: spectator || locked || full || !!you.seatedAt,
+          onclick: () => this.net.send({ t: 'bj.sit', tableId: def.id }),
+        }, 'Sit down'));
+      }
+      actions.append(h('button.btn', { type: 'button', onclick: () => this.show({ kind: 'bj', tableId: def.id }) }, 'Watch'));
+      if (spectator) actions.append(h('span.meta', null, 'Spectators can watch but not sit.'));
+      else if (locked) actions.append(h('span.lock', null, `Reach a ${fmt(room.minBankroll)} bankroll to sit here.`));
+      else if (you.seatedAt && !seatedHere) actions.append(h('span.meta', null, 'Leave your other table first.'));
+    } else if (def.game === 'roulette') {
+      actions.append(h('button.btn.primary', { type: 'button', 'data-autofocus': true, onclick: () => this.show({ kind: 'rl', tableId: def.id }) }, spectator || locked ? 'Watch the wheel' : 'Join table'));
+    }
+
+    return this.sheet(def.name, `${def.area}${summary?.active ? ' · live now' : ''}`, [
+      art ? h('div.stage.inspect-art', { style: { backgroundImage: `url(${art.url})` }, role: 'img', 'aria-label': `${def.name} table layout` }) : h('div'),
+      h('div.cols', { style: { marginTop: '14px' } },
+        h('div.box', null, h('h3', null, 'Table'), facts),
+        h('div.box', null, h('h3', null, 'Rules'), h('ul', null, ...def.rules.map((r) => h('li', null, r))),
+          def.payouts.length ? h('h3', { style: { marginTop: '12px' } }, 'Payouts') : null,
+          def.payouts.length ? h('ul', null, ...def.payouts.map((r) => h('li', null, r))) : null),
+      ),
+      actions,
+    ], { extra: [h('span.tag', { class: def.playable ? (summary?.active ? 'live' : '') : 'soon' }, def.playable ? (summary?.active ? 'Live' : 'Open') : 'Soon')] });
+  }
+
+  // ---- blackjack ---------------------------------------------------------------------------
+
+  private cardsFor(key: string, cards: Parameters<typeof cardEl>[0][], small = false): HTMLElement {
+    const seen = this.seenCards.get(key) ?? 0;
+    const wrap = h('div.cards', { role: 'group' });
+    cards.forEach((c, i) => {
+      const el = cardEl(c, { small, delay: i >= seen ? (i - seen) * 120 : 0 });
+      if (i < seen) el.style.animation = 'none';
+      wrap.append(el);
+    });
+    this.seenCards.set(key, cards.length);
+    return wrap;
+  }
+
+  private blackjack(def: TableDef): HTMLElement {
+    const st = store.bj.get(def.id);
+    const you = store.you!;
+    const seated = you.seatedAt === def.id;
+    const art = tableArt(def);
+    if (!st) return this.sheet(def.name, 'Loading table…', [h('p', null, 'Taking a look…')]);
+    if (st.phase === 'betting' && st.round !== Number(this.seenCards.get('round') ?? -1)) {
+      this.seenCards.clear();
+      this.seenCards.set('round', st.round);
+    }
+    const mySeat = st.seats.find((s) => s.playerId === you.id);
+    const myTurn = st.turn?.playerId === you.id;
+
+    // Stage: the felt with overlays on its anchors.
+    const stage = h('div.stage.bj-stage', { style: art ? { backgroundImage: `url(${art.url})` } : {} });
+    if (!art) stage.classList.add('no-art');
+    const dz = art?.zones.dealer_card_1;
+    const dealerPos = dz ? zoneBox(dz) : { left: '44%', top: '24%', width: '5%', height: '11%' };
+    stage.append(
+      h('div.dealer-spot', { style: { left: dealerPos.left, top: dealerPos.top } },
+        st.dealer.cards.length ? this.cardsFor('dealer', st.dealer.cards) : null,
+        st.dealer.total != null ? h('span.total-pill', { 'aria-label': `Dealer shows ${st.dealer.total}` }, st.dealer.total) : null,
+      ),
+      h('div.dealer-tag', null, def.dealer ? `${def.dealer.name} · Lv ${def.dealer.level}` : 'Dealer'),
+    );
+    st.seats.forEach((s, i) => {
+      const z = art?.zones[`seat_${i + 1}_bet`];
+      const c = z ? zoneCenter(z) : { x: 18 + i * 16, y: 58 + (i === 2 ? 8 : i % 4 === 0 ? 0 : 4) };
+      const isTurn = st.turn?.playerId === s.playerId && !!s.playerId;
+      const stake = s.hands.length ? s.hands.reduce((a, hd) => a + hd.bet, 0) : s.bet;
+      const spot = h('div.seat-spot', { style: { left: `${c.x}%`, top: `${c.y}%` }, class: `${s.playerId === you.id ? 'me' : ''} ${isTurn ? 'turn' : ''} ${s.playerId ? 'filled' : ''}` },
+        h('div.bet-ring'),
+        stake ? chipStackEl(stake, { max: 6 }) : null,
+        h('div.seat-name', null, s.playerId ? h('i', { style: { background: hex(s.color ?? 0xffffff) } }) : null, s.name ?? 'Open seat', s.ready && st.phase === 'betting' ? ' ✓' : ''),
+      );
+      const handsWrap = h('div.seat-hands');
+      s.hands.forEach((hd, hi) => {
+        const active = isTurn && st.turn?.hand === hi;
+        handsWrap.append(h('div.hand', { class: active ? 'active' : '', 'aria-label': `${s.name} hand ${hi + 1}: ${hd.total}` },
+          this.cardsFor(`s${i}h${hi}`, hd.cards, true),
+          h('span.total-pill', null, hd.soft && hd.total < 21 && !hd.outcome ? `${hd.total - 10}/${hd.total}` : hd.total),
+          hd.outcome ? h('span.outcome', { class: hd.outcome }, OUTCOME_TEXT[hd.outcome]) : null,
+        ));
+      });
+      spot.prepend(handsWrap);
+      stage.append(spot);
+    });
+    const left = store.msLeft(def.id, st.msLeft);
+    const timerKey = `${def.id}:${st.phase}:${st.round}:${st.turn?.playerId ?? ''}:${st.turn?.hand ?? ''}`;
+    if (left != null && !this.timerTotals.has(timerKey)) this.timerTotals.set(timerKey, Math.max(left, 1));
+    const statusText = st.phase === 'betting'
+      ? st.message
+      : st.phase === 'player'
+        ? myTurn ? 'Your turn' : `${st.seats.find((s) => s.playerId === st.turn?.playerId)?.name ?? 'Player'} to act`
+        : st.phase === 'dealer' ? 'Dealer plays' : st.message;
+    const status = (cls: string) => h(`div.felt-status.${cls}` as 'div', { 'aria-live': cls === 'on-felt' ? 'polite' : 'off' },
+      h('div.felt-msg', { class: myTurn ? 'my-turn' : '' }, statusText),
+      left != null ? h('div.timer', { 'data-key': timerKey, 'data-table': def.id, 'aria-hidden': 'true' }, h('div')) : null,
+    );
+    stage.append(status('on-felt'));
+
+    // Controls: your hand large + actions.
+    const controls = h('div.controls');
+    if (mySeat && mySeat.hands.length) {
+      controls.append(h('div.my-hand', null, h('h3', null, 'Your hand'),
+        h('div.my-hand-row', null, ...mySeat.hands.map((hd, hi) => h('div.hand', { class: myTurn && st.turn?.hand === hi ? 'active' : '' },
+          this.cardsFor(`me${hi}`, hd.cards),
+          h('div', null, h('span.total-pill.big', null, hd.soft && hd.total < 21 && !hd.outcome ? `Soft ${hd.total}` : `${hd.total}`), ' ',
+            hd.outcome ? h('span.outcome', { class: hd.outcome }, OUTCOME_TEXT[hd.outcome]) : null,
+            h('span.meta', null, ` · bet ${fmt(hd.bet)}${hd.doubled ? ' (doubled)' : ''}`)),
+        ))),
+      ));
+    }
+    if (seated && st.phase === 'player' && myTurn) {
+      const btn = (a: BjAction, label: string, key: string, cls: string) =>
+        h(`button.btn.${cls}` as 'button', { type: 'button', disabled: !st.legal.includes(a), onclick: () => this.net.send({ t: 'bj.act', action: a }), 'aria-keyshortcuts': key, 'data-autofocus': a === 'hit' }, label, h('kbd', null, key));
+      controls.append(h('div.decision', null, btn('hit', 'Hit', 'H', 'red'), btn('stand', 'Stand', 'S', 'blue'), btn('double', 'Double', 'D', ''), btn('split', 'Split', 'P', '')));
+    }
+    if (seated && st.phase === 'betting') {
+      if (this.bjBet === 0 && mySeat?.bet) this.bjBet = mySeat.bet;
+      const chips = DENOMINATIONS.filter((d) => d <= def.maxBet && d >= Math.min(def.minBet, 5)).slice(-6);
+      if (!chips.includes(this.bjChip as never)) this.bjChip = chips[0];
+      const add = (n: number) => {
+        this.bjBet = Math.min(def.maxBet, Math.min(you.wallet + (mySeat?.bet ?? 0), this.bjBet + n));
+        this.render();
+      };
+      controls.append(
+        h('div.bet-builder', null,
+          h('div.chip-row', { role: 'group', 'aria-label': 'Add chips to your bet' }, ...chips.map((d) => chipButton(d, false, () => add(d)))),
+          h('div', { 'aria-live': 'polite' }, h('div.meta', null, 'Your bet'), this.bjBet ? chipStackEl(this.bjBet) : h('span.meta', null, `Tap chips · ${fmt(def.minBet)} min`)),
+        ),
+        h('div.actions-row', { style: { marginTop: '0' } },
+          h('button.btn', { type: 'button', onclick: () => { this.bjBet = 0; this.net.send({ t: 'bj.bet', amount: 0 }); this.render(); } }, 'Clear'),
+          h('button.btn.blue', { type: 'button', disabled: this.bjBet < def.minBet || this.bjBet === mySeat?.bet, onclick: () => this.net.send({ t: 'bj.bet', amount: this.bjBet }) }, mySeat?.bet ? 'Update bet' : 'Place bet'),
+          h('button.btn.primary', { type: 'button', disabled: !mySeat?.bet || mySeat.ready, 'data-autofocus': !!mySeat?.bet, onclick: () => this.net.send({ t: 'bj.deal' }) }, mySeat?.ready ? 'Ready ✓' : 'Deal'),
+        ),
+      );
+    } else if (st.phase !== 'betting') {
+      this.bjBet = 0;
+    }
+    if (!seated) {
+      const room = roomById(def.room);
+      const can = you.status === 'active' && you.bankroll >= room.minBankroll && !you.seatedAt && st.seats.some((s) => !s.playerId);
+      controls.append(h('div.actions-row', null,
+        h('span.meta', null, 'You’re watching this table.'),
+        can ? h('button.btn.primary', { type: 'button', onclick: () => this.net.send({ t: 'bj.sit', tableId: def.id }) }, 'Sit down') : null));
+    }
+    const head = seated ? [h('button.btn.small', { type: 'button', onclick: () => { this.net.send({ t: 'bj.leave' }); if (st.phase === 'betting') this.close(); else toast('You’ll leave the seat after this hand.', 'info'); } }, 'Leave seat')] : [];
+    return this.sheet(def.name, `${fmt(def.minBet)}–${fmt(def.maxBet)} · 3:2 blackjack · dealer stands on 17 · ${roomById(def.room).name}`, [stage, status('strip'), controls], { extra: head });
+  }
+
+  // ---- roulette ----------------------------------------------------------------------------
+
+  private placeRl(kind: string, numbers: number[]) {
+    this.net.send({ t: 'rl.bet', kind, numbers, amount: this.rlChip });
+  }
+
+  private tapNumber(n: number) {
+    if (this.rlKind === 'straight') return this.placeRl('straight', [n]);
+    const need = INSIDE_SIZE[this.rlKind];
+    this.rlSel = this.rlSel.includes(n) ? this.rlSel.filter((x) => x !== n) : [...this.rlSel, n];
+    if (this.rlSel.length >= need) {
+      this.placeRl(this.rlKind, this.rlSel);
+      this.rlSel = [];
+    }
+    this.render();
+  }
+
+  private roulette(def: TableDef): HTMLElement {
+    const st = store.rl.get(def.id);
+    const you = store.you!;
+    if (!st) return this.sheet(def.name, 'Loading table…', [h('p', null, 'Taking a look…')]);
+    const art = tableArt(def);
+    const canBet = you.status === 'active' && you.bankroll >= roomById(def.room).minBankroll;
+    const open = st.phase === 'betting' || st.phase === 'idle';
+    const left = store.msLeft(def.id, st.msLeft);
+    const timerKey = `${def.id}:${st.phase}:${st.spin}`;
+    if (left != null && !this.timerTotals.has(timerKey)) this.timerTotals.set(timerKey, Math.max(left, 1));
+
+    // Wheel + status
+    if (!this.wheel) this.wheel = new RouletteWheel();
+    this.wheel.update(st);
+    const status = st.phase === 'betting' ? 'Place your bets' : st.phase === 'spinning' ? 'No more bets' : st.phase === 'result' && st.result != null ? `${st.result} ${colorOf(st.result).toUpperCase()}` : 'Waiting for players';
+    const net = st.myReturn != null ? st.myReturn - st.myTotal : null;
+    const top = h('div.rl-top', null,
+      h('div.wheel-wrap', null, this.wheel.canvas, st.phase === 'result' && st.result != null ? h('div.wheel-result', null, h('span', { class: colorOf(st.result) }, st.result)) : null),
+      h('div', null,
+        h('div.rl-status', { 'aria-live': 'polite' }, status),
+        left != null ? h('div.timer', { 'data-key': timerKey, 'data-table': def.id, style: { margin: '8px 0' } }, h('div')) : null,
+        net != null ? h('div', { class: net > 0 ? 'win-text' : net < 0 ? 'loss-text' : '' }, net > 0 ? `You won ${fmt(net)}` : net < 0 ? `You lost ${fmt(-net)}` : 'Even') : null,
+        h('div.meta', { style: { marginTop: '6px' } }, 'Last spins'),
+        h('div.history', { 'aria-label': `Last spins: ${st.history.join(', ') || 'none yet'}` }, ...st.history.map((n) => h('span.num-pill', { class: colorOf(n) }, n))),
+        h('div.players-list', { style: { marginTop: '10px' } }, ...st.players.map((p) => h('span.chip-person', null, h('i', { style: { background: hex(p.color) } }), p.name, p.total ? ` · ${fmt(p.total)}` : ''))),
+      ),
+    );
+
+    // Stage with clickable zones on the felt art (wide screens).
+    const covered = new Map<number, number>();
+    for (const b of st.myBets) if (b.numbers.length <= 6) for (const n of b.numbers) covered.set(n, (covered.get(n) ?? 0) + b.amount);
+    const stage = h('div.stage.rl-stage', { style: art ? { backgroundImage: `url(${art.url})` } : {} });
+    if (art) {
+      for (let n = 0; n <= 36; n++) {
+        const z = art.zones[`number_${n}`];
+        if (!z) continue;
+        stage.append(h('button.hot', {
+          type: 'button', style: zoneBox(z), 'aria-label': `${n} ${colorOf(n)}`, disabled: !canBet || !open,
+          class: `${this.rlSel.includes(n) ? 'sel' : ''} ${st.phase === 'result' && st.result === n ? 'hit' : ''}`,
+          onclick: () => this.tapNumber(n),
+        }));
+      }
+      for (const k of OUTSIDE_KINDS) {
+        const z = art.zones[OUTSIDE_ZONE[k]];
+        if (!z) continue;
+        stage.append(h('button.hot', { type: 'button', style: zoneBox(z), 'aria-label': `${BET_LABEL[k]}, pays ${payoutMultiple(k)} to 1`, disabled: !canBet || !open, onclick: () => this.placeRl(k, []) }));
+      }
+      // Chip markers for my bets.
+      for (const b of st.myBets) {
+        const zones = b.numbers.length <= 6 ? b.numbers.map((n) => art.zones[`number_${n}`]).filter(Boolean) : [art.zones[OUTSIDE_ZONE[b.kind as OutsideKind]]];
+        if (!zones.length) continue;
+        const cs = zones.map(zoneCenter);
+        const x = cs.reduce((a, c) => a + c.x, 0) / cs.length, y = cs.reduce((a, c) => a + c.y, 0) / cs.length;
+        const src = chipSrc(DENOMINATIONS.filter((d) => d <= b.amount).at(-1) ?? 1);
+        stage.append(h('div.rl-marker', { style: { left: `${x}%`, top: `${y}%` }, class: b.payout ? 'won' : '', 'aria-hidden': 'true' }, src ? h('img', { src, alt: '' }) : null, h('span', null, fmt(b.amount))));
+      }
+    }
+
+    // Compact board for phones (and when art is missing).
+    const board = h('div.board', { role: 'group', 'aria-label': 'Roulette numbers' });
+    board.append(h('button.cell.zero.green', { type: 'button', disabled: !canBet || !open, onclick: () => this.tapNumber(0), class: this.rlSel.includes(0) ? 'sel' : '' }, '0', covered.get(0) ? h('span.marker', null, fmt(covered.get(0)!)) : null));
+    for (let n = 1; n <= 36; n++) {
+      const cell = h('button.cell.num', {
+        type: 'button', disabled: !canBet || !open, class: `${colorOf(n)} ${this.rlSel.includes(n) ? 'sel' : ''} ${st.phase === 'result' && st.result === n ? 'hit' : ''}`,
+        style: { '--r': String(Math.floor((n - 1) / 3)), '--c': String((n - 1) % 3) } as unknown as Record<string, string>,
+        onclick: () => this.tapNumber(n), 'aria-label': `${n} ${colorOf(n)}`,
+      }, n, covered.get(n) ? h('span.marker', null, fmt(covered.get(n)!)) : null);
+      cell.style.setProperty('--r', String(Math.floor((n - 1) / 3)));
+      cell.style.setProperty('--c', String((n - 1) % 3));
+      board.append(cell);
+    }
+    for (const c of [1, 2, 3]) {
+      const k = `column-${c}` as OutsideKind;
+      const el = h('button.cell.colbet', { type: 'button', disabled: !canBet || !open, onclick: () => this.placeRl(k, []), 'aria-label': `Column ${c}, pays 2 to 1` }, '2:1');
+      el.style.setProperty('--c', String(c - 1));
+      board.append(el);
+    }
+    const outside = h('div.outside', null, ...(['dozen-1', 'dozen-2', 'dozen-3', 'low', 'even', 'red', 'black', 'odd', 'high'] as OutsideKind[]).map((k) =>
+      h('button.cell', { type: 'button', class: `${k.startsWith('dozen') ? 'wide' : ''} ${k === 'red' ? 'red' : k === 'black' ? 'black' : ''}`, disabled: !canBet || !open, onclick: () => this.placeRl(k, []) }, BET_LABEL[k])));
+    const compact = h('div.rl-compact', null, board, outside);
+    if (!art) compact.classList.add('always');
+
+    const kinds: (InsideKind)[] = ['straight', 'split', 'street', 'trio', 'corner', 'first-four', 'six-line'];
+    const chips = DENOMINATIONS.filter((d) => d >= def.minBet && d <= def.maxBet).slice(0, 7);
+    if (!chips.includes(this.rlChip as never)) this.rlChip = chips[1] ?? chips[0];
+    const kindHelp = this.rlKind === 'straight' ? 'Tap a number to bet on it.' : `Tap ${INSIDE_SIZE[this.rlKind]} neighbouring numbers for a ${BET_LABEL[this.rlKind]} (${payoutMultiple(this.rlKind)}:1).${this.rlSel.length ? ` Picked: ${this.rlSel.join(', ')}` : ''}`;
+    const picker = canBet ? h('div.rl-picker', null,
+        h('div.chip-row', { role: 'group', 'aria-label': 'Chip value' }, ...chips.map((d) => chipButton(d, d === this.rlChip, () => { this.rlChip = d; this.render(); })), h('span.meta', null, `Chip: ${fmt(this.rlChip)}`)),
+        h('div.bet-kinds', { role: 'group', 'aria-label': 'Inside bet type' }, ...kinds.map((k) => h('button', { type: 'button', 'aria-pressed': String(this.rlKind === k), onclick: () => { this.rlKind = k; this.rlSel = []; this.render(); } }, `${BET_LABEL[k]} ${payoutMultiple(k)}:1`))),
+        h('div.meta', null, kindHelp),
+      ) : h('p.meta', null, you.status === 'spectator' ? 'Spectating — you can watch every spin.' : 'Your bankroll is below this room’s threshold.');
+    const controls = h('div.controls', null,
+      h('div.box', null, h('h3', null, `Your bets · ${fmt(st.myTotal)} of ${fmt(def.maxTotal ?? def.maxBet)}`),
+        st.myBets.length ? h('div.mybets', null, ...st.myBets.map((b) => h('div.row', null, h('span', null, b.label), h('span', null, chipStackEl(b.amount, { max: 4 }), b.payout != null ? h('b', { class: b.payout ? 'win-text' : 'loss-text' }, b.payout ? ` +${fmt(b.payout - b.amount)}` : ' lost') : null)))) : h('div.meta', null, open ? 'No bets yet this spin.' : 'No bets on this spin.'),
+        st.myBets.length && open ? h('button.btn.small', { type: 'button', style: { marginTop: '8px' }, onclick: () => this.net.send({ t: 'rl.clear' }) }, 'Clear my bets') : null,
+      ),
+    );
+    return this.sheet(def.name, `Single zero · ${fmt(def.minBet)}–${fmt(def.maxBet)} per bet · shared spin every ${LEAGUE.timers.rouletteBetMs / 1000}s`, [top, picker, art ? stage : h('div'), compact, controls]);
+  }
+
+  // ---- leaderboard & menu ------------------------------------------------------------------
+
+  private leaderboard(): HTMLElement {
+    const me = store.you?.id;
+    const club = store.club!;
+    const rows = store.leaderboard.map((r, i) => h('tr', { class: r.id === me ? 'me' : '' },
+      h('td.pos', null, i + 1),
+      h('td', null, r.name, r.online ? ' ●' : '', r.status === 'spectator' ? h('span.meta', null, ' · out') : null),
+      h('td', null, rankFor(r.bankroll).rank.name),
+      h('td.num', null, fmt(r.bankroll)),
+    ));
+    return this.sheet('Leaderboard', `${club.name} · Season ${club.season}: ${club.seasonName} · first to ${fmt(club.goal)}`, [
+      club.winner ? h('div.box', { style: { borderColor: 'var(--gold)', marginBottom: '12px' } }, `🏆 ${club.winner.name} reached ${fmt(club.goal)} first (${new Date(club.winner.at).toLocaleString()}).`) : h('div'),
+      h('table.lb', null, h('thead', null, h('tr', null, h('th', null, '#'), h('th', null, 'Player'), h('th', null, 'Rank'), h('th', { style: { textAlign: 'right' } }, 'Bankroll'))), h('tbody', null, ...rows)),
+      h('p.meta', null, 'Bankroll = wallet + chips currently in play. ● = online now.'),
+    ], { narrow: true });
+  }
+
+  private menu(): HTMLElement {
+    const club = store.club!;
+    const you = store.you!;
+    const token = loadToken(this.net.url) ?? '';
+    const invite = `${location.origin}${location.pathname}?club=${club.code}${new URLSearchParams(location.search).get('server') ? `&server=${encodeURIComponent(new URLSearchParams(location.search).get('server')!)}` : ''}`;
+    const copy = async (text: string, what: string) => {
+      try {
+        await navigator.clipboard.writeText(text);
+        toast(`${what} copied.`, 'info');
+      } catch {
+        prompt(`Copy ${what.toLowerCase()}:`, text);
+      }
+    };
+    const keyBox = h('code', { style: { wordBreak: 'break-all', fontSize: '13px' } }, '••••••••••••');
+    const felt = h('div.bet-kinds', { role: 'radiogroup', 'aria-label': 'Table felt' }, ...(['auto', 'blue', 'black', 'red'] as FeltChoice[]).map((f) =>
+      h('button', { type: 'button', role: 'radio', 'aria-pressed': String(feltChoice() === f), 'aria-checked': String(feltChoice() === f), onclick: () => { setFeltChoice(f); location.reload(); } }, f === 'auto' ? 'Table default' : `${f[0].toUpperCase()}${f.slice(1)} felt`)));
+    return this.sheet(club.name, `Club code ${club.code} · ${store.players.length}/${LEAGUE.maxPlayersPerClub} players`, [
+      h('div.box', null, h('h3', null, 'Invite friends'), h('p', { style: { margin: '0 0 10px' } }, 'Share the code ', h('b', { class: 'silver' }, club.code), ' or the link. Up to eight players per club.'),
+        h('div.actions-row', { style: { marginTop: 0 } }, h('button.btn.small', { type: 'button', onclick: () => copy(club.code, 'Club code') }, 'Copy code'), h('button.btn.small', { type: 'button', onclick: () => copy(invite, 'Invite link') }, 'Copy invite link'))),
+      h('div.box', { style: { marginTop: '12px' } }, h('h3', null, `You: ${you.name}`),
+        h('p', { style: { margin: '0 0 8px', fontSize: '14px' } }, 'Your player key signs you in on another phone or computer. Keep it private — anyone with it plays as you.'),
+        keyBox,
+        h('div.actions-row', { style: { marginTop: '8px' } },
+          h('button.btn.small', { type: 'button', onclick: () => (keyBox.textContent = token) }, 'Show key'),
+          h('button.btn.small', { type: 'button', onclick: () => copy(token, 'Player key') }, 'Copy key'),
+          h('button.btn.small.ghost', { type: 'button', onclick: () => { if (confirm('Sign out on this device? You’ll need your player key to come back as yourself.')) { saveToken(this.net.url, null); location.href = location.pathname; } } }, 'Sign out'))),
+      h('div.box', { style: { marginTop: '12px' } }, h('h3', null, 'Table felt'), felt, h('p.meta', null, 'Applies to every table on this device.')),
+      h('div.box', { style: { marginTop: '12px' } }, h('h3', null, 'How the season works'), h('ul', null,
+        h('li', null, `Everyone starts with ${fmt(LEAGUE.startingBankroll)} chips. First verified ${fmt(LEAGUE.goal)}-chip bankroll wins the season.`),
+        h('li', null, `Ranks and rooms unlock at bankroll thresholds (${LEAGUE.rooms.filter((r) => r.minBankroll).map((r) => `${r.name} ${fmt(r.minBankroll)}`).join(', ')}). Drop below and you lose access, not your gear.`),
+        h('li', null, 'If your bankroll hits zero with nothing left in play, your run is over and you spectate for the rest of the season.'),
+        h('li', null, 'Chips are fictional and earned only by playing. No purchases, no cash value, no cash-outs.'),
+      )),
+    ], { narrow: true });
+  }
+
+  // ---- animation loop (timers + wheel) -----------------------------------------------------
+
+  private tick = (): void => {
+    cancelAnimationFrame(this.raf);
+    if (!this.scrim) return;
+    for (const el of this.scrim.querySelectorAll<HTMLElement>('.timer')) {
+      const key = el.dataset.key!;
+      const tableId = el.dataset.table!;
+      const st = store.bj.get(tableId) ?? store.rl.get(tableId);
+      const left = st ? store.msLeft(tableId, st.msLeft) : null;
+      const total = this.timerTotals.get(key) ?? 1;
+      const bar = el.firstElementChild as HTMLElement;
+      bar.style.transform = `scaleX(${left == null ? 0 : Math.max(0, Math.min(1, left / total))})`;
+    }
+    this.wheel?.frame();
+    this.raf = requestAnimationFrame(this.tick);
+  };
+}
