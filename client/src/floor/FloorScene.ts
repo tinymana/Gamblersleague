@@ -10,7 +10,7 @@ import { DEALER_VOICE } from '../../../shared/src/voiceLines.js';
 import { moodFor } from '../../../shared/src/mood.js';
 import type { FloorPlayer } from '../../../shared/src/protocol.js';
 import { WHEEL_ORDER, colorOf } from '../../../shared/src/roulette.js';
-import { store } from '../store';
+import { store, toast } from '../store';
 import { audio } from '../audio';
 import { tableArt } from '../tabletops';
 import avatarSheets from './avatarSheets.json';
@@ -30,6 +30,8 @@ export interface FloorHooks {
   openTable(id: string): void;
   sendMove(x: number, y: number): void;
   inputBlocked(): boolean;
+  /** Stand up from your seat (now, or after the hand in progress). */
+  leaveSeat(): void;
 }
 
 interface Avatar {
@@ -137,6 +139,9 @@ export class FloorScene extends Phaser.Scene {
   private unsubs: (() => void)[] = [];
   private seatedAt: string | null = null;
   private loadingSheets = new Set<string>();
+  /** Where to walk once you've stood up (you tapped the floor while seated). */
+  private pendingWalk: { x: number; y: number; then: string | null } | null = null;
+  private leaveAskedAt = 0;
 
   constructor() {
     super('floor');
@@ -573,6 +578,12 @@ export class FloorScene extends Phaser.Scene {
           this.me = { x: p.x, y: p.y };
           this.path = [];
         }
+        // Stood up with somewhere to go: go there once the server has placed you by the table.
+        if (seatChanged && !p.seatedAt && this.pendingWalk) {
+          const t = this.pendingWalk;
+          this.pendingWalk = null;
+          this.time.delayedCall(500, () => { if (!this.seatedAt && !store.you?.seatedAt) this.walkTo(t.x, t.y, t.then); });
+        }
       } else {
         a.tx = p.x;
         a.ty = p.y;
@@ -636,8 +647,28 @@ export class FloorScene extends Phaser.Scene {
 
   // ---- movement ----------------------------------------------------------------------------
 
+  /**
+   * You tapped the floor (or another table) while seated: stand up, then walk there. Mid-hand you
+   * stand up when the hand ends (the walk starts then).
+   */
+  private standThenWalk(target: { x: number; y: number; then: string | null } | null) {
+    this.pendingWalk = target;
+    const now = Date.now();
+    if (now - this.leaveAskedAt < 2_000) return;
+    this.leaveAskedAt = now;
+    const tableId = this.seatedAt ?? store.you?.seatedAt ?? null;
+    this.hooks.leaveSeat();
+    setTimeout(() => {
+      if (store.you?.seatedAt && store.you.seatedAt === tableId) {
+        const name = tableById(tableId!)?.name ?? 'the table';
+        toast(`You’ll stand up from ${name} when this hand ends${this.pendingWalk ? ', then walk there' : ''}.`, 'info');
+      }
+    }, 900);
+  }
+
   private walkTo(x: number, y: number, then: string | null = null) {
-    if (this.seatedAt || store.you?.seatedAt) return;
+    if (this.seatedAt || store.you?.seatedAt) return this.standThenWalk({ x, y, then });
+    this.pendingWalk = null;
     const path = findPath(this.me, { x, y });
     if (!path) return;
     this.path = path.slice(1);
@@ -646,7 +677,12 @@ export class FloorScene extends Phaser.Scene {
   }
 
   walkToTable(def: TableDef) {
-    if (this.seatedAt) return this.hooks.openTable(def.id);
+    const seat = this.seatedAt ?? store.you?.seatedAt ?? null;
+    if (seat === def.id) return this.hooks.openTable(def.id); // your own table: back to it
+    if (seat) {
+      const a = approachTile(def);
+      return this.standThenWalk({ x: a.x, y: a.y, then: def.id });
+    }
     const near = Math.abs(this.me.x - def.tile.x) <= 2.6 && Math.abs(this.me.y - def.tile.y) <= 2.6;
     if (near) return this.hooks.openTable(def.id);
     const a = approachTile(def);
@@ -673,6 +709,10 @@ export class FloorScene extends Phaser.Scene {
     const blocked = this.hooks.inputBlocked();
     // Keyboard: screen-up is (-1,-1) in tile space.
     let dx = 0, dy = 0;
+    const k0 = this.keys;
+    if (!blocked && this.seatedAt && (k0.W.isDown || k0.UP.isDown || k0.S.isDown || k0.DOWN.isDown || k0.A.isDown || k0.LEFT.isDown || k0.D.isDown || k0.RIGHT.isDown)) {
+      this.standThenWalk(null); // walking keys while seated: stand up first
+    }
     if (!blocked && !this.seatedAt) {
       const k = this.keys;
       if (k.W.isDown || k.UP.isDown) { dx -= 1; dy -= 1; }

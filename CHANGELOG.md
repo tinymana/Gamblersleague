@@ -3,6 +3,10 @@
 Newest first. The website's Dev Notes read the top entries of this file
 (`## version — Date · Title`, then top-level bullets).
 
+## 0.12.1 — December 7, 2026 · Walking away from a table
+
+- **Fixed:** after leaving a table (or closing it while still seated), tapping the floor did nothing. Now tapping the floor or another table while you're seated stands you up and walks you there. In the middle of a hand, a message says you'll stand up when the hand ends, and you walk off as soon as it does. The walking keys stand you up too, and tapping your own table takes you back to it.
+
 ## 0.12.0 — December 7, 2026 · Luck, gear, milestones and Dominique
 
 - **Luck is live.** At blackjack, every winning hand has a chance, equal to your Luck %, of a bonus worth 10% of your stake, paid by the house. Luck never changes the cards. It's capped at 15% and shown on every table's info card before you sit.

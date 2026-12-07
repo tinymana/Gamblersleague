@@ -54,6 +54,7 @@ export function mountFloor(root: HTMLElement, net: Net) {
     openTable: (id: string) => panels.openTable(id),
     sendMove: (x: number, y: number) => net.send({ t: 'move', x, y }),
     inputBlocked: () => panels.isOpen() || (document.activeElement instanceof HTMLInputElement),
+    leaveSeat: () => net.send({ t: 'unsit' }),
   };
 
   void document.fonts.load('17px "Russo One"').finally(() => {
