@@ -5,6 +5,7 @@
  * Env: PORT (8787), GL_DB (data/league.db), GL_STATIC (client/dist if present),
  *      GL_ALLOWED_ORIGINS (comma list; empty = allow all).
  */
+import { League } from './league.js';
 import { createServer } from 'node:http';
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, normalize, resolve } from 'node:path';
@@ -34,6 +35,8 @@ function checkSeasons(): void {
   const key = seasonKey(Date.now(), LEAGUE.season.timeZone);
   for (const code of ledger.clubsDueForRollover(key)) {
     try {
+      // Teammates play out the time they're owed before the books close.
+      league.run(code);
       const row = ledger.rolloverSeason(code, key);
       if (!row) continue;
       console.log(`club ${code}: season ${row.season} (${row.season_key}) ended — champion ${row.champion_name ?? 'none'}`);
@@ -43,8 +46,28 @@ function checkSeasons(): void {
     }
   }
 }
+const league = new League(ledger);
 checkSeasons();
 setInterval(checkSeasons, 30_000);
+
+/** League teammates play their sessions whether or not anyone from the club is online. */
+function runTeammates(): void {
+  const season = new Map<string, number>();
+  for (const r of ledger.db.prepare("SELECT DISTINCT t.club_code AS code FROM teammates t JOIN clubs c ON c.code = t.club_code AND c.season = t.season WHERE t.status = 'active' AND t.table_id IS NOT NULL").all() as { code: string }[]) season.set(r.code, 1);
+  for (const code of season.keys()) {
+    try {
+      const played = league.run(code);
+      if (!played.length) continue;
+      const c = clubs.get(code);
+      if (c) c.teammatesPlayed(played);
+      else ledger.checkTeamBillion(code);
+    } catch (e) {
+      console.error(`teammates failed for ${code}`, e);
+    }
+  }
+}
+setInterval(runTeammates, 60_000);
+setTimeout(runTeammates, 5_000);
 const runtime = (code: string) => {
   let c = clubs.get(code);
   if (!c) clubs.set(code, (c = new ClubRuntime(code, ledger)));

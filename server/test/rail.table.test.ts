@@ -11,6 +11,7 @@ const { openDb } = await import('../src/db.js');
 const { Ledger } = await import('../src/ledger.js');
 const { CrapsTable, SicBoTable } = await import('../src/tables/diceTables.js');
 const { KenoTable, WheelTable } = await import('../src/tables/drawTables.js');
+const { BingoTable } = await import('../src/tables/bingoTable.js');
 const { LEAGUE, tableById } = await import('../../shared/src/config.js');
 const { WHEEL_SEGMENTS } = await import('../../shared/src/draws.js');
 
@@ -162,6 +163,26 @@ describe('keno', () => {
     expect(five).toMatchObject({ hits: 5, payout: 6000 }); // 600× for five of five
     expect(v.myBets.filter((b) => b.spot === 'pick-1').every((b) => b.payout === 0)).toBe(true);
     expect(wallet(s, s.a.id)).toBe(1000 - 14 + 6000);
+    expect(s.balanced()).toBe(true);
+  });
+});
+
+describe('bingo', () => {
+  it('cards are dealt on purchase, 30 balls come out, lines pay', () => {
+    const s = setup();
+    const t = new BingoTable(tableById('bingo-1')!, s.runtime);
+    t.join(s.a.id);
+    for (let i = 0; i < 4; i++) expect(t.handle(s.a.id, op('bingo-1', { op: 'bet', amount: 10 }))).toBeNull();
+    expect(t.handle(s.a.id, op('bingo-1', { op: 'bet', amount: 10 }))).toMatch(/Up to 4 cards/);
+    const cards = t.view(s.a.id).myBets;
+    expect(cards.every((c) => c.numbers!.length === 25 && c.numbers![12] === 0)).toBe(true);
+    vi.advanceTimersByTime(LEAGUE.timers.bingoBetMs + LEAGUE.timers.bingoBallMs * 31 + 10);
+    const v = t.view(s.a.id);
+    expect(v.phase).toBe('result');
+    expect(v.drawn).toHaveLength(30);
+    const paid = v.myBets.reduce((a, b) => a + b.payout!, 0);
+    expect(wallet(s, s.a.id)).toBe(1000 - 40 + paid);
+    expect(v.myBets.every((b) => typeof b.hits === 'number')).toBe(true);
     expect(s.balanced()).toBe(true);
   });
 });

@@ -2,6 +2,7 @@
 import { tableById } from '../../../shared/src/config.js';
 import { startCutsceneTriggers } from '../cutsceneTriggers';
 import { startSfxTriggers } from '../sfxTriggers';
+import { startVoiceTriggers } from '../voiceTriggers';
 import { cutsceneHooks, playCutscene, type CutsceneId } from '../cutscenes';
 import { audio, type Sfx, type Sting, type Track } from '../audio';
 import type { View } from '../panels/panels';
@@ -21,6 +22,7 @@ export function mountFloor(root: HTMLElement, net: Net) {
   const panels = new Panels(net);
   startCutsceneTriggers();
   startSfxTriggers();
+  startVoiceTriggers();
   // Music follows where you are: the floor, or the kind of table you have open.
   const trackFor = (view: View | null): Track => {
     if (!view || !('tableId' in view)) return 'floor';

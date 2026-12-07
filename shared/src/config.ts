@@ -22,7 +22,7 @@ export type GameKind =
   | 'holdem' | 'baccarat' | 'three-card' | 'caribbean' | 'pai-gow'
   | 'omaha-low' | 'follow-the-queen' | 'baseball' | 'midnight-baseball'
   | 'slots'
-  | 'craps' | 'keno' | 'big-six' | 'sic-bo';
+  | 'craps' | 'keno' | 'big-six' | 'sic-bo' | 'bingo';
 
 export interface DealerDef {
   name: string;
@@ -153,6 +153,9 @@ export const LEAGUE = {
     kenoBetMs: 25_000,
     kenoBallMs: 350,
     kenoResultMs: 7_000,
+    bingoBetMs: 25_000,
+    bingoBallMs: 450,
+    bingoResultMs: 7_000,
   },
   /** Live poker: bots fill seats until a table has this many players, and only while a person is seated. */
   poker: { fillTo: 4 },
@@ -377,6 +380,17 @@ export const TABLES: TableDef[] = [
       'Total 4 or 17 60:1 · 5 or 16 30:1 · 6 or 15 17:1 · 7 or 14 12:1 · 8 or 13 8:1 · 9–12 6:1.',
       'Single: one die 1:1 · two dice 2:1 · three dice 3:1.',
     ],
+  },
+  {
+    id: 'bingo-1', game: 'bingo', art: 'bingo', felt: 'blue', name: 'Bingo Hall', area: 'Keno Lounge', room: 'floor',
+    tile: { x: 21, y: 3 }, playable: true, seats: 8, minBet: 1, maxBet: 100, maxTotal: 400,
+    dealer: { name: 'Gloria “Eyes Down” Pike', level: 1, personality: 'Calls every ball with a nickname. Legs eleven.' },
+    rules: [
+      'A game every 25 seconds: 30 balls out of 75, called one at a time.',
+      'Buy up to four cards a game; each card is dealt at random when you buy it. The centre is a free space.',
+      'Lines count across, down and both diagonals. Four corners pays a bonus on top.',
+    ],
+    payouts: ['One line 3× · two lines 18× · three or more 120× (the total paid back for your card).', 'Four corners: +8× on top of any lines.'],
   },
   {
     id: 'keno-1', game: 'keno', art: 'keno', felt: 'blue', name: 'Keno Lounge', area: 'Keno Lounge', room: 'floor',

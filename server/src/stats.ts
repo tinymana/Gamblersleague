@@ -186,15 +186,17 @@ function extraFor(game: string, ds: WagerDetail[], bets: number): StatLine[] {
       { label: 'Hands against friends', value: fmt(count(hd, (d) => d.vsPeople > 0)) },
     ];
   }
-  if (game === 'craps' || game === 'sic-bo' || game === 'big-six' || game === 'keno') {
-    const rd = ds.filter((d): d is Extract<WagerDetail, { g: 'craps' | 'sic-bo' | 'big-six' | 'keno' }> => d.g === game);
-    const label = (spot: string) => (game === 'craps' ? CRAPS_LABEL[spot as CrapsBet] : game === 'sic-bo' ? SICBO_LABEL(spot) : game === 'big-six' ? WHEEL_LABEL[spot as WheelSpot] : `Pick ${spot.split('-')[1]}`) ?? spot;
+  if (game === 'craps' || game === 'sic-bo' || game === 'big-six' || game === 'keno' || game === 'bingo') {
+    const rd = ds.filter((d): d is Extract<WagerDetail, { g: 'craps' | 'sic-bo' | 'big-six' | 'keno' | 'bingo' }> => d.g === game);
+    const label = (spot: string) => (game === 'craps' ? CRAPS_LABEL[spot as CrapsBet] : game === 'sic-bo' ? SICBO_LABEL(spot) : game === 'big-six' ? WHEEL_LABEL[spot as WheelSpot] : game === 'bingo' ? 'Bingo card' : `Pick ${spot.split('-')[1]}`) ?? spot;
     const lines: StatLine[] = [
       { label: game === 'keno' ? 'Tickets played' : 'Bets placed', value: fmt(rd.length) },
       { label: game === 'keno' ? 'Tickets that paid' : 'Bets that won', value: pct(count(rd, (d) => d.hit), rd.length) },
       { label: game === 'keno' ? 'Favourite ticket' : 'Favourite bet', value: ((k) => (k ? label(k) : '—'))(mostCommon(rd.map((d) => d.spot))) },
     ];
-    if (game === 'keno') {
+    if (game === 'bingo') {
+      lines.push({ label: 'Most lines on a card', value: fmt(rd.reduce((a, d) => Math.max(a, d.hits ?? 0), 0)) });
+    } else if (game === 'keno') {
       const best = rd.reduce<(typeof rd)[number] | null>((a, d) => (!a || (d.hits ?? 0) > (a.hits ?? 0) ? d : a), null);
       lines.push({ label: 'Best catch', value: best ? `${best.hits} of ${best.picks}` : '—' });
     } else lines.push({ label: game === 'big-six' ? 'Most common stop' : 'Most common roll', value: ((k) => (k ? (game === 'big-six' ? label(k) : k) : '—'))(mostCommon(rd.map((d) => d.result))) });

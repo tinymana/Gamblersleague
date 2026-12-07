@@ -67,7 +67,7 @@ const seenByA = await A.evaluate(() => window.__gl.store.players.filter((p) => p
 check(seenByA.includes('Bob'), `Alice sees Bob on the floor (${seenByA})`);
 // Bob walks: press D for a moment and check Alice receives the new position
 const before = await A.evaluate(() => window.__gl.store.players.find((p) => p.name === 'Bob'));
-await B.keyboard.down('KeyW'); await wait(1500); await B.keyboard.up('KeyW'); await wait(500);
+await B.keyboard.down('KeyW'); await wait(3000); await B.keyboard.up('KeyW'); await wait(500);
 const after = await A.evaluate(() => window.__gl.store.players.find((p) => p.name === 'Bob'));
 check(Math.hypot(after.x - before.x, after.y - before.y) > 0.3, `Bob's walk shows up for Alice (${before.x},${before.y} → ${after.x.toFixed(2)},${after.y.toFixed(2)})`);
 await shot(A, '02-floor-alice');
@@ -283,6 +283,10 @@ await railRound(A, 'keno-1', 'Keno', async (p) => {
   for (const n of [7, 17, 27, 42]) await p.click(`.keno-stage .rail-hot[aria-label^="Number ${n}"]`);
   await p.click('.controls button:has-text("Play ticket")');
 }, (r) => `20 balls drawn, your Pick 4 caught ${r.myBets[0].hits}`);
+await railRound(A, 'bingo-1', 'Bingo', async (p) => {
+  await p.click('.controls button:has-text("Buy a card")'); await wait(300);
+  await p.click('.controls button:has-text("Buy a card")');
+}, (r) => `30 balls called, lines ${r.myBets.map((b) => b.hits).join('/')}`);
 check((await you(A)).inPlay === 0, 'nothing left riding after the rail games');
 await A.evaluate(() => window.__gl.panels.close()); await wait(300);
 
@@ -294,6 +298,24 @@ const board = await A.evaluate(() => window.__gl.store.teams);
 const aliceNet = board.members.find((m) => m.name === 'Alice')?.net;
 check(board.club.red === aliceNet && board.club.blue === board.members.filter((m) => m.team === 'blue').reduce((x, m) => x + m.net, 0), `Red vs Blue all-time: Red ${board.club.red}, Blue ${board.club.blue}`);
 await shot(A, '28-red-vs-blue');
+
+// ---- the League: 8 a side, draft and assign teammates ---------------------------------------
+{
+  await A.evaluate(() => window.__gl.panels.openLeaderboard('league')); await A.waitForSelector('.league-race');
+  const open0 = await A.evaluate(() => document.querySelectorAll('.open-slot').length);
+  check(open0 === 7, `League: Team Red has Alice plus 7 open spots (${open0})`);
+  await A.click('.pool-card button:not([disabled]) >> nth=0'); await wait(500);
+  await A.click('.pool-card button:not([disabled]) >> nth=0'); await wait(500);
+  await A.selectOption('select.mate-table >> nth=0', 'holdem-1'); await wait(600);
+  const roster = await A.evaluate(() => window.__gl.store.teams.roster.filter((r) => r.team === 'red').map((r) => ({ id: r.id, table: r.tableId, fit: r.fit })));
+  check(roster.length === 2 && roster[0].table === 'holdem-1' && roster[0].fit > 1, `League: drafted ${roster.map((r) => r.id).join(', ')}; ${roster[0].id} sent to Hold’em (expects ${(roster[0].fit * 100).toFixed(1)}% back)`);
+  const seenByBob = await B.evaluate(() => window.__gl.store.teams.roster.length);
+  check(seenByBob === 2, 'League: Bob sees Red’s roster too');
+  const month = await A.evaluate(() => window.__gl.store.teams.month);
+  check(month && month.goal === 1e9 && month.mates.red === 2 && month.worth.red > 0, `League: the billion race counts players and teammates (Red worth ${month?.worth.red})`);
+  await shot(A, '28c-league');
+  await A.evaluate(() => window.__gl.panels.close()); await wait(300);
+}
 
 // ---- people, team shirts and house loans ------------------------------------------------------
 {
@@ -320,7 +342,7 @@ await A.click('.lb .name-link:has-text("Alice")');
 await A.waitForSelector('.stat-grid'); await wait(300);
 const prof = await A.evaluate(() => window.__gl.store.profile);
 const gamesPlayed = prof.games.map((g) => g.label);
-check(['Blackjack', 'Roulette', 'Three Card Poker', 'Caribbean Stud', 'Punto Banco', 'Pai Gow Poker', 'Craps', 'Sic Bo', 'Big Six Money Wheel', 'Keno'].every((g) => gamesPlayed.includes(g)), `player card covers every game played (${gamesPlayed.join(', ')})`);
+check(['Blackjack', 'Roulette', 'Three Card Poker', 'Caribbean Stud', 'Punto Banco', 'Pai Gow Poker', 'Craps', 'Sic Bo', 'Big Six Money Wheel', 'Keno', 'Bingo'].every((g) => gamesPlayed.includes(g)), `player card covers every game played (${gamesPlayed.join(', ')})`);
 check(prof.overall.net === prof.games.reduce((x, g) => x + g.net, 0) && prof.overall.net === (await you(A)).bankroll - 1000, `player card net (${prof.overall.net}) matches the bankroll change`);
 await shot(A, '29-player-card');
 await A.evaluate(() => document.querySelectorAll('.game-stats')[0]?.scrollIntoView()); await wait(200); await shot(A, '30-player-card-games');

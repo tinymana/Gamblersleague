@@ -128,3 +128,7 @@ The creative director's ElevenLabs effects have leading silence trimmed. They're
 | steps | 4 | footsteps on carpet, each made into a 6.5 s loop | while your avatar walks |
 | ambience-poker | — | quiet card room, take 4, seamless 28 s loop | at the poker tables, instead of the floor loop |
 | ambience-floor | — | distant busy casino, take 4, made into a seamless 28 s loop | under the music, on the effects volume |
+
+## Teammate portraits
+
+The CD's 32 league teammate portraits (16 per team, Neon Championship set), resized from 619 px PNGs to 256 px WebP (about 9 KB each) in `client/public/assets/teammates/red-01.webp` … `blue-16.webp`. `shared/src/teammates.ts` gives each one a placeholder name, a style line, ratings and favourite games; the sixteen archetypes are mirrored on both teams so neither side starts stronger.

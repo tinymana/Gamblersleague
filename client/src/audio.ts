@@ -18,12 +18,12 @@ const SFX_TAKES: Record<Sfx, number> = {
 /** Minimum gap between two plays of the same effect; long effects shouldn't pile up. */
 const SFX_GAP: Partial<Record<Sfx, number>> = { crowd: 4000, 'jackpot-alarm': 5000, badge: 3000, 'slot-win': 2500, 'coin-pour': 2000, neon: 2000, rise: 800, buzz: 400, coins: 600, 'win-chime': 300, groan: 3000, womp: 3000, rope: 2000, tick: 700 };
 
-interface Settings { music: number; sfx: number; muted: boolean }
+interface Settings { music: number; sfx: number; voices: number; muted: boolean }
 const KEY = 'gl:audio';
 const BASE = 'assets/audio/music/';
 
 function load(): Settings {
-  try { return { music: 0.7, sfx: 0.8, muted: false, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; } catch { return { music: 0.7, sfx: 0.8, muted: false }; }
+  try { return { music: 0.7, sfx: 0.8, voices: 0.9, muted: false, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }; } catch { return { music: 0.7, sfx: 0.8, voices: 0.9, muted: false }; }
 }
 
 interface Playing { track: Track; el: HTMLAudioElement; gain: GainNode | null }
@@ -34,6 +34,7 @@ class AudioEngine {
   private musicBus: GainNode | null = null;
   private duckBus: GainNode | null = null;
   private stingBus: GainNode | null = null;
+  private voiceBus: GainNode | null = null;
   private current: Playing | null = null;
   private base: Track | null = null;
   private override: Track | null = null;
@@ -68,6 +69,8 @@ class AudioEngine {
         this.stingBus = this.ctx.createGain();
         this.musicBus.connect(this.duckBus).connect(this.ctx.destination);
         this.stingBus.connect(this.ctx.destination);
+        this.voiceBus = this.ctx.createGain();
+        this.voiceBus.connect(this.ctx.destination);
         this.applyVolumes();
       }
       void this.ctx?.resume();
@@ -186,7 +189,7 @@ class AudioEngine {
     let buf = this.buffers.get(file);
     if (!buf) {
       const ctx = this.ctx!;
-      buf = fetch(`assets/audio/sfx/${file}.mp3`).then((r) => r.arrayBuffer()).then((a) => ctx.decodeAudioData(a)).catch(() => null);
+      buf = fetch(`assets/audio/sfx/${file}.mp3`).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.arrayBuffer(); }).then((a) => ctx.decodeAudioData(a)).catch(() => null);
       this.buffers.set(file, buf);
     }
     return buf;
@@ -209,6 +212,48 @@ class AudioEngine {
       src.start(this.ctx.currentTime + (opts.delayMs ?? 0) / 1000);
       this.sfxPlayed++;
     });
+  }
+
+  // ---- voices: dealers, the announcer, teammates ---------------------------------------------
+
+  private voiceQueue: { file: string; at: number; maxWait: number }[] = [];
+  private voicePlaying = false;
+  /** Voice lines queued so far (for tests). */
+  voicesQueued = 0;
+
+  /**
+   * Say a line (assets/audio/voices/<slot>/<id>.mp3). One voice at a time; a line that has waited
+   * longer than `maxWait` is dropped (a ball call that's already stale). Missing files are skipped.
+   */
+  voice(slot: string, id: string, opts: { maxWait?: number; priority?: boolean } = {}): void {
+    if (!this.unlocked || this.settings.muted || this.settings.voices === 0 || !this.ctx || !this.voiceBus) return;
+    const item = { file: `../voices/${slot}/${id}`, at: performance.now(), maxWait: opts.maxWait ?? 2500 };
+    if (opts.priority) this.voiceQueue.unshift(item);
+    else this.voiceQueue.push(item);
+    if (this.voiceQueue.length > 8) this.voiceQueue.splice(opts.priority ? 1 : 0, 1);
+    this.voicesQueued++;
+    if (!this.voicePlaying) void this.nextVoice();
+  }
+
+  private async nextVoice(): Promise<void> {
+    const ctx = this.ctx, bus = this.voiceBus;
+    if (!ctx || !bus) return;
+    let item = this.voiceQueue.shift();
+    while (item && performance.now() - item.at > item.maxWait) item = this.voiceQueue.shift();
+    if (!item) {
+      this.voicePlaying = false;
+      if (this.duckBus) this.duckBus.gain.setTargetAtTime(1, ctx.currentTime, 0.4);
+      return;
+    }
+    this.voicePlaying = true;
+    const buf = await this.load(item.file);
+    if (!buf) return void this.nextVoice();
+    if (this.duckBus) this.duckBus.gain.setTargetAtTime(0.5, ctx.currentTime, 0.08);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(bus);
+    src.onended = () => void this.nextVoice();
+    src.start();
   }
 
   /** A short musical hit over the music, which ducks underneath it. */
@@ -247,6 +292,7 @@ class AudioEngine {
 
   private applyVolumes(): void {
     if (!this.ctx || !this.musicBus || !this.stingBus) return;
+    this.voiceBus?.gain.setTargetAtTime(this.settings.muted ? 0 : this.settings.voices, this.ctx.currentTime, 0.05);
     const t = this.ctx.currentTime;
     this.musicBus.gain.setTargetAtTime(this.settings.muted ? 0 : this.settings.music * 0.8, t, 0.05);
     this.stingBus.gain.setTargetAtTime(this.settings.muted ? 0 : this.settings.sfx, t, 0.05);

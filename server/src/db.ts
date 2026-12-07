@@ -122,6 +122,43 @@ function migrate(db: DB): void {
     at INTEGER NOT NULL,
     PRIMARY KEY (club_code, season, player_id)
   )`);
+  // League teammates: each team's drafted roster for a season, their bankroll and table.
+  db.exec(`CREATE TABLE IF NOT EXISTS teammates (
+    club_code TEXT NOT NULL,
+    season INTEGER NOT NULL,
+    npc_id TEXT NOT NULL,
+    team TEXT NOT NULL,
+    table_id TEXT,
+    bankroll INTEGER NOT NULL CHECK (bankroll >= 0),
+    loan INTEGER NOT NULL DEFAULT 0,
+    sessions INTEGER NOT NULL DEFAULT 0,
+    status TEXT NOT NULL DEFAULT 'active',
+    drafted_by TEXT,
+    drafted_at INTEGER NOT NULL,
+    last_run INTEGER NOT NULL,
+    PRIMARY KEY (club_code, season, npc_id)
+  )`);
+  db.exec(`CREATE TABLE IF NOT EXISTS teammate_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    club_code TEXT NOT NULL,
+    season INTEGER NOT NULL,
+    npc_id TEXT NOT NULL,
+    team TEXT NOT NULL,
+    table_id TEXT NOT NULL,
+    sessions INTEGER NOT NULL,
+    rounds INTEGER NOT NULL,
+    net INTEGER NOT NULL,
+    at INTEGER NOT NULL
+  )`);
+  db.exec('CREATE INDEX IF NOT EXISTS teammate_log_club ON teammate_log (club_code, season, at)');
+  const clubCols2 = new Set((db.prepare('PRAGMA table_info(clubs)').all() as { name: string }[]).map((c) => c.name));
+  if (!clubCols2.has('winner_team')) db.exec('ALTER TABLE clubs ADD COLUMN winner_team TEXT');
+  if (!clubCols2.has('winner_team_at')) db.exec('ALTER TABLE clubs ADD COLUMN winner_team_at INTEGER');
+  const seasonCols = new Set((db.prepare('PRAGMA table_info(seasons)').all() as { name: string }[]).map((c) => c.name));
+  if (!seasonCols.has('team_winner')) db.exec('ALTER TABLE seasons ADD COLUMN team_winner TEXT');
+  if (!seasonCols.has('team_billion')) db.exec('ALTER TABLE seasons ADD COLUMN team_billion INTEGER NOT NULL DEFAULT 0');
+  if (!seasonCols.has('red_earned')) db.exec('ALTER TABLE seasons ADD COLUMN red_earned INTEGER');
+  if (!seasonCols.has('blue_earned')) db.exec('ALTER TABLE seasons ADD COLUMN blue_earned INTEGER');
 }
 
 /** Run fn inside one IMMEDIATE transaction; rolls back on throw. */

@@ -54,7 +54,7 @@ export abstract class RailTable implements GameTable {
   private deadline: number | null = null;
 
   /** Ledger game id and analytics key. */
-  protected abstract readonly game: 'craps' | 'sic-bo' | 'big-six' | 'keno';
+  protected abstract readonly game: 'craps' | 'sic-bo' | 'big-six' | 'keno' | 'bingo';
   protected abstract timing(): RailTiming;
   /** Validate and place a bet (call `put`). Returns an error message, or null. */
   protected abstract bet(pid: string, op: GameOp): string | null;

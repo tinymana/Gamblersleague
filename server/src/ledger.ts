@@ -48,6 +48,9 @@ export interface ClubRow {
   winner_at: number | null;
   /** Calendar month of the current season, e.g. "2026-12". */
   season_key: string | null;
+  /** First team whose combined net worth reached a billion this season (it wins the month). */
+  winner_team: Team | null;
+  winner_team_at: number | null;
 }
 
 export interface Standing {
@@ -69,6 +72,11 @@ export interface SeasonRow {
   billion_id: string | null;
   standings: string;
   ended_at: number;
+  /** The month's winning team: first to a billion, otherwise the team that earned more (null on a tie). */
+  team_winner?: Team | null;
+  team_billion?: number;
+  red_earned?: number | null;
+  blue_earned?: number | null;
 }
 
 export interface SettleEvents {
@@ -258,6 +266,13 @@ export class Ledger {
   private teamSum(where: string, debtWhere: string, ...args: (string | number)[]): TeamTotals {
     const rows = this.db.prepare(`SELECT w.team AS team, COALESCE(SUM(w.payout - w.amount), 0) AS net FROM wagers w
       JOIN rounds r ON r.id = w.round_id WHERE w.status = 'settled' AND w.team IS NOT NULL ${where} GROUP BY w.team`).all(...args) as { team: Team; net: number }[];
+    // League teammates' sessions count for their team too.
+    const mates = this.db.prepare(`SELECT team, COALESCE(SUM(net), 0) AS net FROM teammate_log t WHERE 1 = 1 ${debtWhere.replaceAll('d.', 't.')} GROUP BY team`).all(...args) as { team: Team; net: number }[];
+    for (const m of mates) {
+      const r = rows.find((x) => x.team === m.team);
+      if (r) r.net += m.net;
+      else rows.push({ ...m });
+    }
     const debts = this.db.prepare(`SELECT team, COALESCE(SUM(amount), 0) AS owed FROM team_debts d WHERE 1 = 1 ${debtWhere} GROUP BY team`).all(...args) as { team: Team; owed: number }[];
     const out: TeamTotals = { red: 0, blue: 0 };
     for (const r of rows) out[r.team] = r.net;
@@ -275,6 +290,41 @@ export class Ledger {
   /** What one player has cost their team in unpaid loans, all-time. */
   playerDebt(playerId: string): number {
     return (this.db.prepare('SELECT COALESCE(SUM(amount), 0) AS s FROM team_debts WHERE player_id = ?').get(playerId) as { s: number }).s;
+  }
+
+  /**
+   * This month, per team: combined net worth (players plus teammates) for the billion race, and what
+   * each team has earned (table results, teammates' sessions, less loans still owed).
+   */
+  teamSeason(code: string): { worth: TeamTotals; earned: TeamTotals; players: TeamTotals; mates: TeamTotals } {
+    const club = this.club(code)!;
+    const worth: TeamTotals = { red: 0, blue: 0 }, earned: TeamTotals = { red: 0, blue: 0 }, players: TeamTotals = { red: 0, blue: 0 }, mates: TeamTotals = { red: 0, blue: 0 };
+    for (const p of this.players(code)) {
+      if (!p.team) continue;
+      worth[p.team] += p.wallet + this.inPlay(p.id) - p.loan;
+      earned[p.team] -= p.loan;
+      players[p.team]++;
+    }
+    for (const m of this.db.prepare('SELECT team, bankroll, loan FROM teammates WHERE club_code = ? AND season = ?').all(code, club.season) as { team: Team; bankroll: number; loan: number }[]) {
+      worth[m.team] += m.bankroll - m.loan;
+      earned[m.team] -= m.loan;
+      mates[m.team]++;
+    }
+    const table = this.teamSum('AND r.club_code = ? AND r.season = ?', 'AND d.club_code = ? AND d.season = ?', code, club.season);
+    earned.red += table.red;
+    earned.blue += table.blue;
+    return { worth, earned, players, mates };
+  }
+
+  /** Records the first team to a billion this season. Returns the team when this call recorded it. */
+  checkTeamBillion(code: string): Team | null {
+    const club = this.club(code);
+    if (!club || club.winner_team) return null;
+    const { worth } = this.teamSeason(code);
+    const team: Team | null = worth.red >= LEAGUE.goal ? 'red' : worth.blue >= LEAGUE.goal ? 'blue' : null;
+    if (!team) return null;
+    const res = this.db.prepare('UPDATE clubs SET winner_team = ?, winner_team_at = ? WHERE code = ? AND winner_team IS NULL').run(team, now(), code);
+    return Number(res.changes) === 1 ? team : null;
   }
 
   /** Red vs Blue: net table results per team (club all-time, club this season, league-wide all-time). */
@@ -492,14 +542,22 @@ export class Ledger {
         .map((p) => ({ id: p.id, name: p.name, net: p.wallet + this.inPlay(p.id) - p.loan, loan: p.loan, defaulted: p.loan > 0, status: p.status }))
         .sort((a, b) => b.net - a.net);
       const champ = standings[0] ?? null;
+      // The month's team result: first to a billion, otherwise whoever earned more (unpaid loans count against).
+      const earned = this.teamSeason(code).earned;
+      const teamWinner: Team | null = club.winner_team ?? (earned.red > earned.blue ? 'red' : earned.blue > earned.red ? 'blue' : null);
       const row: SeasonRow = {
         club_code: code, season: club.season, season_key: club.season_key ?? newKey,
         champion_id: champ?.id ?? null, champion_name: champ?.name ?? null, champion_net: champ?.net ?? null,
         billion_id: club.winner_id, standings: JSON.stringify(standings), ended_at: now(),
+        team_winner: teamWinner, team_billion: club.winner_team ? 1 : 0, red_earned: earned.red, blue_earned: earned.blue,
       };
-      const ins = this.db.prepare('INSERT OR IGNORE INTO seasons (club_code, season, season_key, champion_id, champion_name, champion_net, billion_id, standings, ended_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
-        .run(row.club_code, row.season, row.season_key, row.champion_id, row.champion_name, row.champion_net, row.billion_id, row.standings, row.ended_at);
+      const ins = this.db.prepare('INSERT OR IGNORE INTO seasons (club_code, season, season_key, champion_id, champion_name, champion_net, billion_id, standings, ended_at, team_winner, team_billion, red_earned, blue_earned) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)')
+        .run(row.club_code, row.season, row.season_key, row.champion_id, row.champion_name, row.champion_net, row.billion_id, row.standings, row.ended_at, row.team_winner ?? null, row.team_billion ?? 0, row.red_earned ?? null, row.blue_earned ?? null);
       if (Number(ins.changes) !== 1) return null;
+      // Teammates' unpaid house loans come off their team too.
+      for (const m of this.db.prepare('SELECT npc_id, team, loan FROM teammates WHERE club_code = ? AND season = ? AND loan > 0').all(code, club.season) as { npc_id: string; team: Team; loan: number }[]) {
+        this.db.prepare('INSERT OR IGNORE INTO team_debts (club_code, season, player_id, team, amount, at) VALUES (?, ?, ?, ?, ?, ?)').run(code, club.season, `npc:${m.npc_id}`, m.team, m.loan, now());
+      }
       // Unpaid loans are written off against the borrower's team, for good.
       for (const p of players) {
         if (p.loan > 0 && p.team) {
@@ -512,7 +570,7 @@ export class Ledger {
         this.db.prepare('INSERT INTO ledger (player_id, delta, kind, ref, balance_after, idem, at) VALUES (?, ?, ?, ?, ?, ?, ?)')
           .run(p.id, delta, 'season-reset', `season-${club.season + 1}`, LEAGUE.startingBankroll, `season:${code}:${club.season + 1}:${p.id}`, now());
       }
-      this.db.prepare('UPDATE clubs SET season = season + 1, season_key = ?, winner_id = NULL, winner_at = NULL WHERE code = ?').run(newKey, code);
+      this.db.prepare('UPDATE clubs SET season = season + 1, season_key = ?, winner_id = NULL, winner_at = NULL, winner_team = NULL, winner_team_at = NULL WHERE code = ?').run(newKey, code);
       return row;
     });
   }

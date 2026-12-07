@@ -3,6 +3,18 @@
 Newest first. The website's Dev Notes read the top entries of this file
 (`## version — Date · Title`, then top-level bullets).
 
+## 0.9.0 — December 7, 2026 · The League and the Bingo Hall
+
+- **The League: Red vs Blue, 8 a side.** Real players fill their team's spots; anyone on the team drafts the rest from the team's 16 teammates (the CD's portraits). The roster is set for the month. A real player joining a full team takes over the latest pick's spot, and that pick's results still count.
+- **Teammates have stats:** a rating for live poker, blackjack, table cards, dice, wheels and slots & keno, a Luck rating, and the games they love (♥).
+  - Send a teammate to a table and they play a session there every 15 minutes, from their own 1,000-chip season bankroll, whether or not anyone is online.
+  - They face that table's house odds, shifted by their rating: a specialist edges past the house at their games, and a poker shark sent to roulette loses faster and plays fewer rounds. Luck adds a little edge and more swing. Real players always get standard odds.
+  - The table menu shows each teammate's expected return at every table, so building the right team for the right tables matters.
+  - A broke teammate borrows 1,000 from the house; anything still owed at month end comes off their team, like a player's loan.
+- **Winning the month:** the first team whose combined net worth (players plus teammates) reaches a billion wins. If neither team gets there, the team that earned more that month wins. The month-end announcement names the winning team, and the League tab tracks the race live.
+- **Voices, ready for your recordings:** a line bank of 565 lines (the house announcer, six dealer voices and eight teammate voices, cast from your 15 ElevenLabs voices) and a Mac recording script. Dealers call the game at the table you're watching (roulette numbers, the stickman, keno hits, bingo balls, the wheel), the announcer covers jackpots, the billion race and month end, and your teammates react to being drafted, moved and how their sessions go. There's a Voices slider in the menu; lines that aren't recorded yet are skipped.
+- **Bingo Hall** in the Keno Lounge: 30 balls from 75 every 25 seconds, up to four cards a game, lines across, down and diagonal plus a four-corners bonus. Your first card is daubed on the felt.
+
 ## 0.8.0 — December 7, 2026 · The Dice Pit, Keno Lounge and Big Six
 
 - **Craps** in the Dice Pit. One shared game: the dice roll every 12 seconds while anyone's at the table.

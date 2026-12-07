@@ -20,6 +20,29 @@ export interface TeamBoard {
   /** Loans left unpaid at season end, written off against each team (this club, all-time). */
   debts: Record<Team, number>;
   members: { id: string; name: string; team: Team; net: number }[];
+  /** This month: the billion race (combined net worth) and what each team has earned. */
+  month?: { worth: Record<Team, number>; earned: Record<Team, number>; players: Record<Team, number>; mates: Record<Team, number>; winner: Team | null; goal: number };
+  /** Both teams' drafted teammates this month. */
+  roster?: TeammateView[];
+}
+
+/** A drafted league teammate (their profile and stats come from shared/src/teammates.ts). */
+export interface TeammateView {
+  id: string;
+  team: Team;
+  /** 'released' when a real player took over their spot; their results still count. */
+  status: 'active' | 'released';
+  tableId: string | null;
+  bankroll: number;
+  loan: number;
+  sessions: number;
+  /** Season result so far (net worth minus their 1,000 start). */
+  net: number;
+  /** Expected return per chip at their current table (1 = break even). */
+  fit: number | null;
+  draftedBy: string | null;
+  last: { tableId: string; sessions: number; net: number; at: number } | null;
+  nextAt: number | null;
 }
 
 export type PlayerStatus = 'active' | 'spectator';
@@ -373,7 +396,8 @@ export interface CrapsView extends RailBase {
   call: string;
 }
 export interface KenoView extends RailBase { kind: 'keno'; drawn: number[]; last: number[] }
-export type RailView = SicBoView | WheelView | CrapsView | KenoView;
+export interface BingoView extends RailBase { kind: 'bingo'; drawn: number[]; last: number[] }
+export type RailView = SicBoView | WheelView | CrapsView | KenoView | BingoView;
 
 export type GameView = StudView | BacView | PgView | HoldemView | SlotView | RailView;
 
@@ -382,6 +406,8 @@ export type C2S =
   | { t: 'create'; club: string; name: string; team?: Team; avatar?: AvatarId }
   | { t: 'join'; code: string; name: string; team?: Team; avatar?: AvatarId }
   | { t: 'team'; team: Team }
+  | { t: 'team.draft'; npcId: string }
+  | { t: 'team.assign'; npcId: string; tableId: string | null }
   | { t: 'avatar'; avatar: AvatarId }
   | { t: 'profile'; playerId: string; scope: 'season' | 'all' }
   | { t: 'move'; x: number; y: number }

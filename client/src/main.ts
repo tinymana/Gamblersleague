@@ -70,6 +70,7 @@ function startSession() {
       if (!floorStarted) void enterFloor();
     } else if (msg.t === 'toast') {
       toast(msg.text, msg.tone);
+      document.dispatchEvent(new CustomEvent('gl-toast', { detail: { text: msg.text, tone: msg.tone } }));
       if (msg.tone === 'win' && /jackpot/i.test(msg.text)) audio.sfx('crowd', { volume: 0.45 }); // someone hit the League Jackpot
     } else if (msg.t === 'error') {
       if (msg.code === 'bad-token') {

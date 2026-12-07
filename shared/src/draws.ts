@@ -33,7 +33,7 @@ export function validKenoTicket(spots: unknown): spots is number[] {
 // ---- bingo ---------------------------------------------------------------------------------
 
 export const BINGO_BALLS = 30;
-/** Total-return multiples. Four corners is a bonus on top of lines. Return ≈ 86%. */
+/** Total-return multiples. Four corners is a bonus on top of lines. Return ≈ 88% (simulated). */
 export const BINGO_PAYS = { lines: [0, 3, 18, 120] as number[], corners: 8 };
 
 /** A 75-ball card: card[col][row], columns B(1–15) I(16–30) N(31–45) G(46–60) O(61–75); centre is free (0). */

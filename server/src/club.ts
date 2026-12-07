@@ -1,9 +1,11 @@
 /** One club's live state: connections, floor positions, seating and tables. */
+import { League } from './league.js';
+import { teammateById } from '../../shared/src/teammates.js';
 import type { WebSocket } from 'ws';
 import { FLOOR, inBounds, isBlocked, seatTile } from '../../shared/src/floor.js';
 import { LEAGUE, TABLES, tableById } from '../../shared/src/config.js';
 import { fmt } from '../../shared/src/chips.js';
-import type { C2S, ClubInfo, FloorPlayer, PlayerSelf, S2C } from '../../shared/src/protocol.js';
+import type { C2S, ClubInfo, FloorPlayer, PlayerSelf, S2C, TeamBoard } from '../../shared/src/protocol.js';
 import type { Ledger, SeasonRow, SettleEvents } from './ledger.js';
 import { seasonEndsAt, seasonLabel } from '../../shared/src/season.js';
 import { moodFor, type Mood } from '../../shared/src/mood.js';
@@ -17,6 +19,7 @@ import { StudTable } from './tables/studTable.js';
 import { HoldemTable } from './tables/holdemTable.js';
 import { CrapsTable, SicBoTable } from './tables/diceTables.js';
 import { KenoTable, WheelTable } from './tables/drawTables.js';
+import { BingoTable } from './tables/bingoTable.js';
 import { SlotTable } from './tables/slotTable.js';
 import type { GameTable } from './tables/types.js';
 
@@ -32,8 +35,30 @@ export class ClubRuntime {
   private rl = new Map<string, RouletteTable>();
   private summaryTimer: NodeJS.Timeout | null = null;
 
+  readonly league: League;
+
   constructor(readonly code: string, readonly ledger: Ledger) {
+    this.league = new League(ledger);
     this.buildTables();
+  }
+
+  /** Red vs Blue: legacy totals, this month's race and both rosters. */
+  teamBoard(): TeamBoard {
+    const m = this.ledger.teamSeason(this.code);
+    return { ...this.ledger.teamBoard(this.code), month: { ...m, winner: this.ledger.club(this.code)!.winner_team, goal: LEAGUE.goal }, roster: this.league.view(this.code) };
+  }
+
+  /** After teammates play or a settlement: the first team to a billion wins the month. */
+  checkTeamBillion(): void {
+    const team = this.ledger.checkTeamBillion(this.code);
+    if (team) this.broadcast({ t: 'toast', text: `🏆 Team ${team === 'red' ? 'Red' : 'Blue'} is worth a billion combined. They win the month!`, tone: 'win' });
+  }
+
+  /** Teammates played sessions (from the server's minute timer). */
+  teammatesPlayed(results: { npcId: string; sessions: number; net: number }[]): void {
+    if (!results.length) return;
+    this.checkTeamBillion();
+    this.broadcast({ t: 'teams', board: this.teamBoard() });
   }
 
   private buildTables(): void {
@@ -53,6 +78,7 @@ export class ClubRuntime {
       if (def.game === 'sic-bo') this.games.set(def.id, new SicBoTable(def, this));
       if (def.game === 'big-six') this.games.set(def.id, new WheelTable(def, this));
       if (def.game === 'keno') this.games.set(def.id, new KenoTable(def, this));
+      if (def.game === 'bingo') this.games.set(def.id, new BingoTable(def, this));
     }
   }
 
@@ -80,7 +106,7 @@ export class ClubRuntime {
       tables: this.summaries(),
       leaderboard: this.leaderboard(),
     });
-    this.sendTo(ws, { t: 'teams', board: this.ledger.teamBoard(this.code) });
+    this.sendTo(ws, { t: 'teams', board: this.teamBoard() });
     this.sendTo(ws, { t: 'jackpot', jackpot: this.jackpotView() });
     // Reconnecting mid-hand: show the table straight away.
     const seat = this.seats.get(pid);
@@ -177,14 +203,30 @@ export class ClubRuntime {
         this.broadcast({ t: 'players', players: this.floorPlayers() });
         return;
       }
+      case 'team.draft': {
+        const e = this.league.draft(this.code, pid, String(msg.npcId));
+        if (e) return err(e);
+        const t = teammateById(String(msg.npcId))!;
+        this.broadcast({ t: 'toast', text: `${this.nameOf(pid)} drafted ${t.name} for Team ${t.team === 'red' ? 'Red' : 'Blue'}.`, tone: 'info' });
+        this.broadcast({ t: 'teams', board: this.teamBoard() });
+        return;
+      }
+      case 'team.assign': {
+        const e = this.league.assign(this.code, pid, String(msg.npcId), msg.tableId ? String(msg.tableId) : null);
+        if (e) return err(e);
+        this.broadcast({ t: 'teams', board: this.teamBoard() });
+        return;
+      }
       case 'team': {
         if (msg.team !== 'red' && msg.team !== 'blue') return err('Pick Red or Blue.');
         if (!this.ledger.setTeam(pid, msg.team)) return err('Your side is already chosen for good.');
+        const bumped = this.league.makeRoom(this.code, msg.team);
+        if (bumped) this.broadcast({ t: 'toast', text: `${this.nameOf(pid)} joins Team ${msg.team === 'red' ? 'Red' : 'Blue'} and takes ${teammateById(bumped)?.name ?? 'a teammate'}’s spot. Their results still count.`, tone: 'info' });
         this.toastPlayer(pid, `Welcome to Team ${msg.team === 'red' ? 'Red' : 'Blue'}. Every chip you win counts for your side.`, 'win');
         this.refreshPlayer(pid);
         this.broadcast({ t: 'players', players: this.floorPlayers() });
         this.broadcast({ t: 'leaderboard', rows: this.leaderboard() });
-        this.broadcast({ t: 'teams', board: this.ledger.teamBoard(this.code) });
+        this.broadcast({ t: 'teams', board: this.teamBoard() });
         return;
       }
       case 'profile': {
@@ -332,7 +374,8 @@ export class ClubRuntime {
     if (!ev.settled) return;
     for (const pid of ev.players) this.refreshPlayer(pid);
     this.broadcast({ t: 'leaderboard', rows: this.leaderboard() });
-    this.broadcast({ t: 'teams', board: this.ledger.teamBoard(this.code) });
+    this.checkTeamBillion();
+    this.broadcast({ t: 'teams', board: this.teamBoard() });
     for (const pid of ev.loaned) {
       this.broadcast({ t: 'toast', text: `${this.nameOf(pid)} went bust and took the house loan.`, tone: 'warn' }, pid);
       this.toastPlayer(pid, `You’re out of chips — the house fronts you a ${fmt(LEAGUE.loan.amount)}-chip loan. Repay it from the menu before the month ends, or it comes off your team’s legacy.`, 'warn');
@@ -423,7 +466,9 @@ export class ClubRuntime {
     this.broadcast({ t: 'leaderboard', rows: this.leaderboard() });
     for (const pid of this.conns.keys()) this.refreshPlayer(pid);
     const champ = row.champion_name ? `${row.champion_name} wins ${seasonLabel(row.season_key)} with ${fmt(row.champion_net ?? 0)} chips! ` : '';
-    this.broadcast({ t: 'toast', text: `🏆 ${champ}Season ${info.season} (${info.seasonLabel}) starts now — everyone is back to ${fmt(LEAGUE.startingBankroll)} chips.`, tone: 'win' });
+    const tw = row.team_winner ? `Team ${row.team_winner === 'red' ? 'Red' : 'Blue'} takes the month${row.team_billion ? ' with a billion' : ` (${fmt(row.team_winner === 'red' ? row.red_earned ?? 0 : row.blue_earned ?? 0)} earned to ${fmt(row.team_winner === 'red' ? row.blue_earned ?? 0 : row.red_earned ?? 0)})`}. ` : '';
+    this.broadcast({ t: 'teams', board: this.teamBoard() });
+    this.broadcast({ t: 'toast', text: `🏆 ${tw}${champ}Season ${info.season} (${info.seasonLabel}) starts now — everyone is back to ${fmt(LEAGUE.startingBankroll)} chips.`, tone: 'win' });
   }
 
   shutdown(): void {

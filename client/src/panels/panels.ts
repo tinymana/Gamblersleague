@@ -15,9 +15,11 @@ import { holdemScreen } from './poker';
 import { slotScreen } from './slots';
 import { crapsScreen, kenoScreen, sicBoScreen, wheelScreen } from './rail';
 import { closeSpinPopup, spinPopup } from './spinPopup';
+import { bingoScreen } from './bingo';
+import { leagueScreen } from './league';
 
 /** Open-rail games: walk up and bet, no seat. */
-const RAIL_GAMES = new Set<string>(['craps', 'sic-bo', 'big-six', 'keno']);
+const RAIL_GAMES = new Set<string>(['craps', 'sic-bo', 'big-six', 'keno', 'bingo']);
 import { audio } from '../audio';
 import { CUTSCENE_LIST, playCutscene, type CutsceneId } from '../cutscenes';
 import { CUTSCENES_OFF_KEY, cutscenesOff } from '../cutsceneTriggers';
@@ -26,7 +28,7 @@ import { baccaratScreen, houseUi, paiGowScreen, studScreen, type HouseCtx } from
 
 export type View =
   | { kind: 'inspect' | 'bj' | 'rl' | 'game'; tableId: string }
-  | { kind: 'leaderboard'; tab: 'season' | 'teams' }
+  | { kind: 'leaderboard'; tab: 'season' | 'teams' | 'league' }
   | { kind: 'profile'; playerId: string; scope: 'season' | 'all' }
   | { kind: 'team' }
   | { kind: 'menu' };
@@ -67,7 +69,12 @@ export class Panels implements HouseCtx {
   private raf = 0;
 
   constructor(readonly net: Net) {
-    for (const k of ['bj', 'rl', 'game', 'you', 'tables', 'leaderboard', 'players', 'club', 'teams', 'profile', 'jackpot'] as const) store.on(k, () => { if (this.view && LISTENS[this.view.kind].includes(k)) this.render(false, true); });
+    for (const k of ['bj', 'rl', 'game', 'you', 'tables', 'leaderboard', 'players', 'club', 'teams', 'profile', 'jackpot'] as const) store.on(k, () => {
+      if (!this.view || !LISTENS[this.view.kind].includes(k)) return;
+      // The League tab ignores floor movement and doesn't redraw while a table menu is open.
+      if (this.view.kind === 'leaderboard' && this.view.tab === 'league' && (k === 'players' || document.activeElement?.matches('select.mate-table'))) return;
+      this.render(false, true);
+    });
     window.addEventListener('keydown', (e) => this.onKey(e));
   }
 
@@ -84,7 +91,7 @@ export class Panels implements HouseCtx {
     this.show({ kind: 'inspect', tableId: id });
   }
 
-  openLeaderboard(tab: 'season' | 'teams' = 'season'): void {
+  openLeaderboard(tab: 'season' | 'teams' | 'league' = 'season'): void {
     this.show({ kind: 'leaderboard', tab });
   }
 
@@ -199,9 +206,10 @@ export class Panels implements HouseCtx {
         if (st.kind === 'sic-bo') return sicBoScreen(this, def, st);
         if (st.kind === 'big-six') return wheelScreen(this, def, st);
         if (st.kind === 'keno') return kenoScreen(this, def, st);
+        if (st.kind === 'bingo') return bingoScreen(this, def, st);
         return paiGowScreen(this, def, st);
       }
-      case 'leaderboard': return v.tab === 'teams' ? this.teamsBoard() : this.leaderboard();
+      case 'leaderboard': return v.tab === 'teams' ? this.teamsBoard() : v.tab === 'league' ? this.league() : this.leaderboard();
       case 'profile': return this.profile(v.playerId, v.scope);
       case 'team': return this.teamPick();
       case 'menu': return this.menu();
@@ -243,7 +251,7 @@ export class Panels implements HouseCtx {
       fact('Stakes', def.poker ? (def.poker.variant === 'holdem' ? `Blinds ${fmt(def.blinds!.sb)}/${fmt(def.blinds!.bb)} · no limit`
         : def.poker.variant === 'omaha-low' ? `Fixed limit ${fmt(def.poker.limit!.small)}/${fmt(def.poker.limit!.big)} · blinds ${fmt(def.blinds!.sb)}/${fmt(def.blinds!.bb)}`
         : def.poker.variant === 'midnight-baseball' ? `Fixed limit ${fmt(def.poker.limit!.small)} · ante ${fmt(def.poker.ante!)}`
-        : `Fixed limit ${fmt(def.poker.limit!.small)}/${fmt(def.poker.limit!.big)} · ante ${fmt(def.poker.ante!)}, bring-in ${fmt(def.poker.bringIn!)}`) : def.game === 'roulette' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per bet · ${fmt(def.maxTotal ?? def.maxBet)} per spin` : def.game === 'baccarat' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per spot · ${fmt(def.maxTotal ?? def.maxBet)} per coup` : def.game === 'keno' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} a ticket · up to 5 tickets a draw` : RAIL_GAMES.has(def.game) ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per bet · ${fmt(def.maxTotal ?? def.maxBet)} a round` : def.game === 'blackjack' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per hand` : `Ante ${fmt(def.minBet)}–${fmt(def.maxBet)}${def.maxSide ? ` · Pair Plus up to ${fmt(def.maxSide)}` : ''}`);
+        : `Fixed limit ${fmt(def.poker.limit!.small)}/${fmt(def.poker.limit!.big)} · ante ${fmt(def.poker.ante!)}, bring-in ${fmt(def.poker.bringIn!)}`) : def.game === 'roulette' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per bet · ${fmt(def.maxTotal ?? def.maxBet)} per spin` : def.game === 'baccarat' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per spot · ${fmt(def.maxTotal ?? def.maxBet)} per coup` : def.game === 'keno' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} a ticket · up to 5 tickets a draw` : def.game === 'bingo' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} a card · up to 4 cards a game` : RAIL_GAMES.has(def.game) ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per bet · ${fmt(def.maxTotal ?? def.maxBet)} a round` : def.game === 'blackjack' ? `${fmt(def.minBet)}–${fmt(def.maxBet)} per hand` : `Ante ${fmt(def.minBet)}–${fmt(def.maxBet)}${def.maxSide ? ` · Pair Plus up to ${fmt(def.maxSide)}` : ''}`);
       fact('Buy-in', def.game === 'slots' ? 'None — each spin comes from your wallet · 2% of every spin grows the club jackpot' : def.buyIn ? `${fmt(def.buyIn.min)}–${fmt(def.buyIn.max)} from your wallet · players and BOT regulars, no rake` : 'None — bets come straight from your wallet');
       fact('Seats', def.game === 'roulette' || def.game === 'baccarat' || RAIL_GAMES.has(def.game) ? `Open rail · ${summary?.players ?? 0} at the table` : `${def.seats - (summary?.players ?? 0)} of ${def.seats} open`);
     }
@@ -570,10 +578,16 @@ export class Panels implements HouseCtx {
     ], { narrow: true });
   }
 
-  private lbTabs(active: 'season' | 'teams'): HTMLElement {
+  private lbTabs(active: 'season' | 'teams' | 'league'): HTMLElement {
     return h('div.tabs', { role: 'tablist', 'aria-label': 'Leaderboards', style: { marginBottom: '12px' } },
       h('button', { type: 'button', role: 'tab', 'aria-selected': String(active === 'season'), onclick: () => this.openLeaderboard('season') }, 'This season'),
-      h('button', { type: 'button', role: 'tab', 'aria-selected': String(active === 'teams'), onclick: () => this.openLeaderboard('teams') }, 'Red vs Blue'));
+      h('button', { type: 'button', role: 'tab', 'aria-selected': String(active === 'teams'), onclick: () => this.openLeaderboard('teams') }, 'Red vs Blue'),
+      h('button', { type: 'button', role: 'tab', 'aria-selected': String(active === 'league'), onclick: () => this.openLeaderboard('league') }, 'The League'));
+  }
+
+  private league(): HTMLElement {
+    const r = leagueScreen({ net: this.net, render: () => this.render(true), tabs: this.lbTabs('league'), openProfile: (id) => this.openProfile(id, 'all') });
+    return this.sheet(r.title, r.meta, r.content);
   }
 
   /** All-time Red vs Blue: net table results by team. */
@@ -599,6 +613,7 @@ export class Panels implements HouseCtx {
     };
     return this.sheet('Red vs Blue', `All-time team earnings · ${club.name}`, [
       this.lbTabs('teams'),
+      b?.month ? h('button.btn.primary.league-cta', { type: 'button', onclick: () => this.openLeaderboard('league') }, `The League: ${b.month.winner ? `${b.month.winner === 'red' ? 'Red' : 'Blue'} won the billion race` : `${b.month.earned.red === b.month.earned.blue ? 'dead even' : `${b.month.earned.red > b.month.earned.blue ? 'Red' : 'Blue'} leads this month`}`} · manage your 8 →`) : h('div'),
       h('p.meta', { style: { margin: '0 0 10px' } }, 'Every chip won or lost at the tables counts for your side, across every season. Monthly resets don’t count, but house loans left unpaid when a month ends come off the borrower’s team for good.'),
       b ? split(b.club, 'All-time', club.name) : h('p', null, 'Loading…'),
       b && (b.debts.red || b.debts.blue) ? h('p.meta', { style: { margin: '-4px 0 10px' } }, `Unpaid loans written off: Red −${fmt(b.debts.red)} · Blue −${fmt(b.debts.blue)}`) : h('div'),
@@ -714,11 +729,11 @@ export class Panels implements HouseCtx {
 
   private soundBox(): HTMLElement {
     const st = audio.settings;
-    const slider = (label: string, key: 'music' | 'sfx') => h('label.vol-row', null, h('span', null, label),
+    const slider = (label: string, key: 'music' | 'sfx' | 'voices') => h('label.vol-row', null, h('span', null, label),
       h('input', { type: 'range', min: 0, max: 100, step: 5, value: Math.round(st[key] * 100), 'aria-label': `${label} volume`, oninput: (e: Event) => audio.set({ [key]: Number((e.target as HTMLInputElement).value) / 100 }) }));
     return h('div.box', { style: { marginTop: '12px' } }, h('h3', null, 'Sound'),
       h('label.check-row', null, h('input', { type: 'checkbox', checked: st.muted, onchange: (e: Event) => audio.set({ muted: (e.target as HTMLInputElement).checked }) }), h('span', null, 'Mute everything')),
-      slider('Music', 'music'), slider('Stings and effects', 'sfx'));
+      slider('Music', 'music'), slider('Stings and effects', 'sfx'), slider('Voices', 'voices'));
   }
 
   private cutsceneBox(): HTMLElement {
