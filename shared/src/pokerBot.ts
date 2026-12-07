@@ -1,7 +1,6 @@
 /**
  * Poker bots: house-funded regulars who hold seats until friends arrive. Each is on Team Red or
- * Team Blue and wears one of the player models. Names are placeholders pending creative-director
- * approval.
+ * Team Blue and wears one of the player models.
  *
  * Decisions: estimate equity by dealing out the rest of the hand at random against the live
  * opponents, then weigh it against pot odds and the bot's style. Solid, not exploitable by
@@ -12,6 +11,7 @@ import { bestOf, compareHands } from './poker.js';
 import { legal, potTotal, type HandState, type PlayerState, type PokerAction } from './holdem.js';
 import type { AvatarId } from './avatars.js';
 import type { Team } from './protocol.js';
+import { mateAvatar, teammateById } from './teammates.js';
 
 export type BotStyle = 'rock' | 'shark' | 'maniac' | 'station';
 
@@ -22,8 +22,10 @@ export interface BotProfile {
   avatar: AvatarId;
   style: BotStyle;
   blurb: string;
-  /** Their intro card in the cutscene pack. */
-  card: 'red-careful' | 'red-knowing' | 'red-wild' | 'blue-relaxed' | 'blue-sharp' | 'blue-patient';
+  /** Set when the bot is a drafted league teammate (their stack is their own bankroll). */
+  mate?: string;
+  /** Their intro card in the cutscene pack (house bots only). */
+  card?: 'red-careful' | 'red-knowing' | 'red-wild' | 'blue-relaxed' | 'blue-sharp' | 'blue-patient';
 }
 
 export const BOTS: BotProfile[] = [
@@ -34,7 +36,18 @@ export const BOTS: BotProfile[] = [
   { id: 'bot:mira', name: 'Mira', team: 'red', avatar: 'woman-1', style: 'shark', blurb: 'Reads the table.', card: 'red-knowing' },
   { id: 'bot:sal', name: 'Sal', team: 'blue', avatar: 'man-1', style: 'rock', blurb: 'Waits for aces.', card: 'blue-patient' },
 ];
-export const botById = (id: string) => BOTS.find((b) => b.id === id);
+export const MATE_BOT = 'bot:mate:';
+
+/** A drafted teammate in a bot seat: plays to their stats (rating and Luck). */
+export function mateBot(npcId: string): BotProfile | undefined {
+  const t = teammateById(npcId);
+  if (!t) return undefined;
+  const r = t.ratings.poker;
+  const style: BotStyle = r >= 8 ? 'shark' : t.luck >= 8 ? 'maniac' : r <= 4 ? 'station' : 'rock';
+  return { id: `${MATE_BOT}${npcId}`, name: t.name, team: t.team, avatar: mateAvatar(npcId), style, blurb: t.style, mate: npcId };
+}
+
+export const botById = (id: string): BotProfile | undefined => BOTS.find((b) => b.id === id) ?? (id.startsWith(MATE_BOT) ? mateBot(id.slice(MATE_BOT.length)) : undefined);
 export const isBotId = (id: string) => id.startsWith('bot:');
 
 interface Style {

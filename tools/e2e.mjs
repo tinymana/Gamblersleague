@@ -287,6 +287,10 @@ await railRound(A, 'bingo-1', 'Bingo', async (p) => {
   await p.click('.controls button:has-text("Buy a card")'); await wait(300);
   await p.click('.controls button:has-text("Buy a card")');
 }, (r) => `30 balls called, lines ${r.myBets.map((b) => b.hits).join('/')}`);
+await railRound(A, 'rd-1', 'Red Dog', async (p) => {
+  await p.click('.chip-btn[aria-label="10 chip"]');
+  await p.click('.controls button:has-text("Ante")');
+}, (r) => `${r.cards.map((c) => c.r).join(' ')} (${r.opening?.kind}${r.opening?.spread != null ? ` ${r.opening.spread}` : ''})`);
 check((await you(A)).inPlay === 0, 'nothing left riding after the rail games');
 await A.evaluate(() => window.__gl.panels.close()); await wait(300);
 
@@ -311,6 +315,8 @@ await shot(A, '28-red-vs-blue');
   check(roster.length === 2 && roster[0].table === 'holdem-1' && roster[0].fit > 1, `League: drafted ${roster.map((r) => r.id).join(', ')}; ${roster[0].id} sent to Hold’em (expects ${(roster[0].fit * 100).toFixed(1)}% back)`);
   const seenByBob = await B.evaluate(() => window.__gl.store.teams.roster.length);
   check(seenByBob === 2, 'League: Bob sees Red’s roster too');
+  await A.waitForFunction(() => window.__gl.game.scene.scenes.some((s) => s.avatars?.has('npc:red-01')), null, { timeout: 8000 }).catch(() => {});
+  check(await B.evaluate(() => window.__gl.game.scene.scenes.some((s) => s.avatars?.has('npc:red-01'))), 'League: the teammate sent to Hold’em stands at the table on everyone’s floor');
   const month = await A.evaluate(() => window.__gl.store.teams.month);
   check(month && month.goal === 1e9 && month.mates.red === 2 && month.worth.red > 0, `League: the billion race counts players and teammates (Red worth ${month?.worth.red})`);
   await shot(A, '28c-league');
@@ -342,7 +348,7 @@ await A.click('.lb .name-link:has-text("Alice")');
 await A.waitForSelector('.stat-grid'); await wait(300);
 const prof = await A.evaluate(() => window.__gl.store.profile);
 const gamesPlayed = prof.games.map((g) => g.label);
-check(['Blackjack', 'Roulette', 'Three Card Poker', 'Caribbean Stud', 'Punto Banco', 'Pai Gow Poker', 'Craps', 'Sic Bo', 'Big Six Money Wheel', 'Keno', 'Bingo'].every((g) => gamesPlayed.includes(g)), `player card covers every game played (${gamesPlayed.join(', ')})`);
+check(['Blackjack', 'Roulette', 'Three Card Poker', 'Caribbean Stud', 'Punto Banco', 'Pai Gow Poker', 'Craps', 'Sic Bo', 'Big Six Money Wheel', 'Keno', 'Bingo', 'Red Dog'].every((g) => gamesPlayed.includes(g)), `player card covers every game played (${gamesPlayed.join(', ')})`);
 check(prof.overall.net === prof.games.reduce((x, g) => x + g.net, 0) && prof.overall.net === (await you(A)).bankroll - 1000, `player card net (${prof.overall.net}) matches the bankroll change`);
 await shot(A, '29-player-card');
 await A.evaluate(() => document.querySelectorAll('.game-stats')[0]?.scrollIntoView()); await wait(200); await shot(A, '30-player-card-games');
@@ -536,6 +542,9 @@ await playVariant(M, 'midnight-1', 'Midnight Baseball on iPhone', '39-mobile-mid
   check(sfxBad.length === 0, `all 56 sound files are served${sfxBad.length ? ` (missing ${sfxBad.join(', ')})` : ''}`);
   const played = await A.evaluate(async () => { const a = window.__gl.audio; const n = a.sfxPlayed; a.sfx('chip-stack'); a.sfx('card-flip'); for (let i = 0; i < 40 && a.sfxPlayed < n + 2; i++) await new Promise((r) => setTimeout(r, 100)); return a.sfxPlayed - n; });
   check(played >= 2, `sound effects decode and play (${played} of 2)`);
+  const vox = await A.evaluate(async () => { const out = []; for (const f of ['announcer/welcome', 'dealer-man-mid/rl-17', 'dealer-woman-older/bingo-11', 'dealer-man-older/seven-out', 'red-woman-young/drafted-1', 'blue-man-older/hot-1']) { const r = await fetch(`assets/audio/voices/${f}.mp3`, { method: 'HEAD' }); if (!r.ok) out.push(f); } return out; });
+  check(vox.length === 0, `voice lines are served${vox.length ? ` (missing ${vox.join(', ')})` : ''}`);
+  check((await A.evaluate(() => window.__gl.audio.voicesQueued)) > 0, 'the dealers and the announcer have been speaking');
 }
 
 // ---- cutscenes -------------------------------------------------------------------------------

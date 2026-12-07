@@ -24,6 +24,8 @@ export interface TeamBoard {
   month?: { worth: Record<Team, number>; earned: Record<Team, number>; players: Record<Team, number>; mates: Record<Team, number>; winner: Team | null; goal: number };
   /** Both teams' drafted teammates this month. */
   roster?: TeammateView[];
+  /** Teammates running low, asking their team for a loan (open for a while, first answer wins). */
+  asks?: { id: string; npcId: string; team: Team; bankroll: number; tableId: string | null; at: number }[];
 }
 
 /** A drafted league teammate (their profile and stats come from shared/src/teammates.ts). */
@@ -35,6 +37,8 @@ export interface TeammateView {
   tableId: string | null;
   bankroll: number;
   loan: number;
+  /** Owed back to players who lent them chips. */
+  owed: number;
   sessions: number;
   /** Season result so far (net worth minus their 1,000 start). */
   net: number;
@@ -267,6 +271,8 @@ export interface HoldemSeatView {
   bot: boolean;
   team: Team | null;
   avatar: AvatarId | null;
+  /** A drafted league teammate in a bot seat: their portrait id (assets/teammates). */
+  mate?: string | null;
   /** Chips behind. */
   stack: number;
   /** Chips in front of them this street. */
@@ -397,7 +403,18 @@ export interface CrapsView extends RailBase {
 }
 export interface KenoView extends RailBase { kind: 'keno'; drawn: number[]; last: number[] }
 export interface BingoView extends RailBase { kind: 'bingo'; drawn: number[]; last: number[] }
-export type RailView = SicBoView | WheelView | CrapsView | KenoView | BingoView;
+export interface RedDogView extends RailBase {
+  kind: 'red-dog';
+  /** Cards shown so far: the two opening cards, then the third. */
+  cards: CardView[];
+  opening: { kind: 'consecutive' | 'pair' | 'spread'; spread: number | null } | null;
+  /** What a win pays (x:1) on this hand, once the spread is known. */
+  pays: number | null;
+  /** True while everyone can raise. */
+  deciding: boolean;
+  history: { spread: number | null; win: boolean | null }[];
+}
+export type RailView = SicBoView | WheelView | CrapsView | KenoView | BingoView | RedDogView;
 
 export type GameView = StudView | BacView | PgView | HoldemView | SlotView | RailView;
 
@@ -408,6 +425,7 @@ export type C2S =
   | { t: 'team'; team: Team }
   | { t: 'team.draft'; npcId: string }
   | { t: 'team.assign'; npcId: string; tableId: string | null }
+  | { t: 'team.lend'; askId: string; amount: number }
   | { t: 'avatar'; avatar: AvatarId }
   | { t: 'profile'; playerId: string; scope: 'season' | 'all' }
   | { t: 'move'; x: number; y: number }
@@ -428,6 +446,7 @@ export type C2S =
 
 export type S2C =
   | { t: 'jackpot'; jackpot: Jackpot }
+  | { t: 'streak'; playerId: string; name: string; team: Team | null; streak: number }
   | { t: 'welcome'; token: string; you: PlayerSelf; club: ClubInfo; players: FloorPlayer[]; tables: TableSummary[]; leaderboard: LeaderRow[] }
   | { t: 'you'; you: PlayerSelf }
   | { t: 'players'; players: FloorPlayer[] }

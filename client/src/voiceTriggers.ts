@@ -9,7 +9,7 @@ import { DEALER_VOICE, MATE_VOICE } from '../../shared/src/voiceLines.js';
 import { FAMILY_OF, teammateById } from '../../shared/src/teammates.js';
 import { tableById } from '../../shared/src/config.js';
 import { cutsceneHooks, type CutsceneId } from './cutscenes';
-import type { BacView, BjTableView, CrapsView, HoldemView, KenoView, PgView, RlTableView, SicBoView, StudView, TeamBoard, WheelView, BingoView } from '../../shared/src/protocol.js';
+import type { RedDogView, BacView, BjTableView, CrapsView, HoldemView, KenoView, PgView, RlTableView, SicBoView, StudView, TeamBoard, WheelView, BingoView } from '../../shared/src/protocol.js';
 
 const pick = <T,>(xs: T[]): T => xs[Math.floor(Math.random() * xs.length)];
 const say = (tableId: string, id: string, opts?: { maxWait?: number }) => {
@@ -107,6 +107,21 @@ export function startVoiceTriggers(): () => void {
         if (entered('result')) say(tableId, v.myBets.some((b) => (b.hits ?? 0) > 0) ? 'bingo-line' : 'bingo-done');
         break;
       }
+      case 'red-dog': {
+        const v = st as unknown as RedDogView;
+        const pv = before as unknown as RedDogView;
+        if (entered('betting')) say(tableId, 'bets-open');
+        if (v.opening && !pv.opening) {
+          const o = v.opening;
+          say(tableId, o.kind === 'consecutive' ? 'rd-consecutive' : o.kind === 'pair' ? 'rd-pair' : `rd-spread-${o.spread}`);
+          if (v.deciding) say(tableId, 'rd-raise');
+        }
+        if (entered('result') && v.opening && v.opening.kind !== 'consecutive') {
+          const won = v.history[0]?.win;
+          say(tableId, v.opening.kind === 'pair' ? (won ? 'rd-trips' : 'push') : won ? 'rd-inside' : 'rd-outside');
+        }
+        break;
+      }
       case 'baccarat': {
         const v = st as unknown as BacView;
         if (entered('dealing')) say(tableId, 'no-more-bets');
@@ -147,7 +162,7 @@ export function startVoiceTriggers(): () => void {
 
   // ---- the announcer --------------------------------------------------------------------------
   const CUT_LINE: Partial<Record<CutsceneId, string>> = {
-    'rank-up': 'rank-up', 'room-unlock-gold': 'high-limit', 'room-unlock-marble': 'pit-100', 'house-loan': 'loan', 'debt-hit': 'debt', billionaire: 'billionaire',
+    'hot-streak': 'big-win-2', 'rank-up': 'rank-up', 'room-unlock-gold': 'high-limit', 'room-unlock-marble': 'pit-100', 'house-loan': 'loan', 'debt-hit': 'debt', billionaire: 'billionaire',
   };
   cutsceneHooks.start.push((id) => { const l = CUT_LINE[id]; if (l) announce(l); });
 
@@ -157,6 +172,10 @@ export function startVoiceTriggers(): () => void {
     else if (/Team (Red|Blue) is worth a billion/.test(text)) announce(text.includes('Red') ? 'billion-red' : 'billion-blue');
     else if (/takes the month/.test(text)) { announce(text.includes('Team Red takes') ? 'month-red' : 'month-blue'); announce('new-month'); }
     else if (/starts now/.test(text)) announce('new-month');
+    else if (/paid you back/.test(text)) {
+      const who = [...Object.keys(MATE_VOICE)].map((id) => teammateById(id)).find((t) => t && text.startsWith(t.name));
+      if (who) mate(who.id, 'repay');
+    }
   };
   document.addEventListener('gl-toast', onToast);
 

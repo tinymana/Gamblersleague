@@ -18,7 +18,7 @@ export const VOICE_SLOTS: VoiceSlot[] = ['announcer', ...DEALER_SLOTS, ...MATE_S
 /** Who each dealer sounds like (matched to their portrait). */
 export const DEALER_VOICE: Record<string, DealerSlot> = {
   'bj-1': 'dealer-man-mid', 'bj-2': 'dealer-woman-young', 'rl-1': 'dealer-man-mid', 'cs-1': 'dealer-woman-mid', 'tcp-1': 'dealer-man-young',
-  'bac-1': 'dealer-man-older', 'pg-1': 'dealer-woman-mid', 'big-six-1': 'dealer-man-young', 'craps-1': 'dealer-man-older', 'sic-bo-1': 'dealer-woman-young',
+  'bac-1': 'dealer-man-older', 'pg-1': 'dealer-woman-mid', 'big-six-1': 'dealer-man-young', 'rd-1': 'dealer-woman-mid', 'craps-1': 'dealer-man-older', 'sic-bo-1': 'dealer-woman-young',
   'bingo-1': 'dealer-woman-older', 'keno-1': 'dealer-woman-older', 'holdem-1': 'dealer-woman-young', 'omaha-low-1': 'dealer-woman-mid',
   'ftq-1': 'dealer-man-young', 'baseball-1': 'dealer-woman-young', 'midnight-1': 'dealer-man-older',
 };
@@ -92,6 +92,12 @@ const GAME_LINES: Record<string, Bank> = {
   stud: {
     qualifies: 'Dealer qualifies.', 'no-qualify': 'Dealer doesn’t qualify.', 'raise-or-fold': 'Raise or fold?', 'play-or-fold': 'Play or fold?', 'pair-plus': 'Pair Plus pays!',
   },
+  'red-dog': {
+    'rd-consecutive': 'Consecutive. That’s a push.', 'rd-pair': 'A pair! Let’s see if we hit three.', 'rd-trips': 'Three of a kind! Eleven to one!',
+    'rd-raise': 'Raise or stand?', 'rd-inside': 'Inside! Winner!', 'rd-outside': 'Outside. House takes it.',
+    ...Object.fromEntries([1, 2, 3].map((n) => [`rd-spread-${n}`, `Spread of ${words(n)}. Pays ${['', 'five', 'four', 'two'][n]} to one.`])),
+    ...Object.fromEntries([4, 5, 6, 7, 8, 9, 10, 11].map((n) => [`rd-spread-${n}`, `Spread of ${words(n)}. Even money.`])),
+  },
   'pai-gow': { 'house-way': 'Setting the house way.', 'both-win': 'You win both hands!', 'one-each': 'One each. That’s a push.', 'pai-gow': 'Pai Gow. Nothing in it.' },
   poker: {
     blinds: 'Blinds are in.', flop: 'The flop.', turn: 'The turn.', river: 'The river.', showdown: 'Showdown.', 'all-in': 'All in!', 'ship-it': 'Ship it!',
@@ -102,7 +108,7 @@ const GAME_LINES: Record<string, Bank> = {
 /** Which game lines each table's dealer says. */
 export const TABLE_GAME: Record<string, keyof typeof GAME_LINES> = {
   'bj-1': 'blackjack', 'bj-2': 'blackjack', 'rl-1': 'roulette', 'craps-1': 'craps', 'sic-bo-1': 'sic-bo', 'keno-1': 'keno', 'bingo-1': 'bingo',
-  'big-six-1': 'big-six', 'bac-1': 'baccarat', 'cs-1': 'stud', 'tcp-1': 'stud', 'pg-1': 'pai-gow',
+  'big-six-1': 'big-six', 'rd-1': 'red-dog', 'bac-1': 'baccarat', 'cs-1': 'stud', 'tcp-1': 'stud', 'pg-1': 'pai-gow',
   'holdem-1': 'poker', 'omaha-low-1': 'poker', 'ftq-1': 'poker', 'baseball-1': 'poker', 'midnight-1': 'poker',
 };
 
@@ -128,6 +134,9 @@ const MATE: Bank = {
   'hot-1': 'I’m on fire tonight!', 'hot-2': 'Chips are stacking up over here!',
   'cold-1': 'Rough session. I’ll get it back.', 'cold-2': 'The cards hate me today.',
   broke: 'I’m tapped out. Had to borrow from the house.', 'team-win': 'That’s our month! Great work, team!',
+  'ask-1': 'Hey boss, I’m running low. Can you spot me a few chips?', 'ask-2': 'Rough night. Lend me some chips? I’ll pay you back, promise.',
+  thanks: 'You’re a lifesaver. I won’t forget this.', 'no-thanks': 'Fine. I’ll go ask the house.',
+  repay: 'Told you I’d pay you back. There’s a little something extra in there, too.',
 };
 
 export interface VoiceLine { slot: VoiceSlot; id: string; text: string }

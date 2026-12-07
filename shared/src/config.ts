@@ -22,7 +22,7 @@ export type GameKind =
   | 'holdem' | 'baccarat' | 'three-card' | 'caribbean' | 'pai-gow'
   | 'omaha-low' | 'follow-the-queen' | 'baseball' | 'midnight-baseball'
   | 'slots'
-  | 'craps' | 'keno' | 'big-six' | 'sic-bo' | 'bingo';
+  | 'craps' | 'keno' | 'big-six' | 'sic-bo' | 'bingo' | 'red-dog';
 
 export interface DealerDef {
   /** Portrait id in assets/dealers (the CD's dealer pack; ivory floor, black poker room, gold high limit). */
@@ -158,6 +158,10 @@ export const LEAGUE = {
     bingoBetMs: 25_000,
     bingoBallMs: 450,
     bingoResultMs: 7_000,
+    redDogBetMs: 15_000,
+    redDogCardMs: 1_200,
+    redDogDecideMs: 10_000,
+    redDogResultMs: 5_000,
   },
   /** Live poker: bots fill seats until a table has this many players, and only while a person is seated. */
   poker: { fillTo: 4 },
@@ -239,6 +243,19 @@ export const TABLES: TableDef[] = [
       'Player draws on 0–5. Banker follows the standard tableau based on the Player’s third card.',
     ],
     payouts: ['Player 1:1.', 'Banker 1:1 less 5% commission, rounded down to whole chips.', 'Tie 8:1. Player and Banker bets push on a tie.'],
+  },
+  {
+    id: 'rd-1', game: 'red-dog', art: 'red-dog', felt: 'red', name: 'Red Dog', area: 'House Card Pit', room: 'floor',
+    tile: { x: 10, y: 2 }, playable: true, seats: 8, minBet: 5, maxBet: 500, maxTotal: 1_000,
+    dealer: { name: 'Nadia “Spread” Okonkwo', portrait: 'dealer-03', level: 1, personality: 'Calls the spread before you can count it.' },
+    rules: [
+      'One shared hand for everyone on the rail every 15 seconds. Six-deck shoe; aces are high.',
+      'Put down your ante. Two cards come up.',
+      'Consecutive cards: push. A pair: a third card comes; three of a kind pays 11:1, anything else pushes.',
+      'Otherwise the dealer calls the spread (how many ranks fit between the two). You have 10 seconds to raise (match your ante) or stand.',
+      'The third card wins if it lands strictly between the two. Matching either end, or outside them, loses.',
+    ],
+    payouts: ['Spread 1: 5:1 · spread 2: 4:1 · spread 3: 2:1 · spread 4 or more: 1:1 (on the ante and the raise).', 'Three of a kind: 11:1 on the ante.'],
   },
   {
     id: 'pg-1', game: 'pai-gow', art: 'pai-gow-poker', felt: 'red', name: 'Pai Gow Poker', area: 'House Card Pit', room: 'floor',

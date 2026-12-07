@@ -75,7 +75,7 @@ The creative director's Cutscene Art Pack has 19 scenes of layered PNGs, with a 
 
 - Not wired yet:
   - hot-streak, which needs server-side win streaks;
-  - vera-intro, which waits for Vera's table.
+  - rival-intro, which waits for the High Limit rival's table (Dominique “The Ledger” Kessler; her name prints live, the CD's baked title was dropped).
   Both can be replayed from the menu.
 
 ## Music
@@ -131,8 +131,10 @@ The creative director's ElevenLabs effects have leading silence trimmed. They're
 
 ## Teammate portraits
 
-The CD's 32 league teammate portraits (16 per team, Neon Championship set), resized from 619 px PNGs to 256 px WebP (about 9 KB each) in `client/public/assets/teammates/red-01.webp` … `blue-16.webp`. `shared/src/teammates.ts` gives each one a placeholder name, a style line, ratings and favourite games; the sixteen archetypes are mirrored on both teams so neither side starts stronger.
+The CD's 32 league teammate portraits (16 per team, Neon Championship set), resized from 619 px PNGs to 256 px WebP (about 9 KB each) in `client/public/assets/teammates/red-01.webp` … `blue-16.webp`. `shared/src/teammates.ts` gives each one a name, a style line, ratings and favourite games; the sixteen archetypes are mirrored on both teams so neither side starts stronger.
 
 ## Dealer portraits
 
-The CD's 32 dealer portraits (house staff, three uniforms: ivory, black and gold), resized from 512 px PNGs to 256 px WebP in `client/public/assets/dealers/dealer-01.webp` … `dealer-32.webp`. Each table's `dealer.portrait` in `shared/src/config.ts` picks one, matched to the dealer's name and personality: ivory for the main floor, black for the poker room, gold for High Limit and the showier tables. The five poker tables got dealers (placeholder names pending approval). Fifteen portraits are unassigned, kept for future tables. Each dealer's voice slot is in `shared/src/voiceLines.ts`.
+The CD's 32 dealer portraits (house staff, three uniforms: ivory, black and gold), resized from 512 px PNGs to 256 px WebP in `client/public/assets/dealers/dealer-01.webp` … `dealer-32.webp`. Each table's `dealer.portrait` in `shared/src/config.ts` picks one, matched to the dealer's name and personality: ivory for the main floor, black for the poker room, gold for High Limit and the showier tables. The five poker tables got dealers too. Fifteen portraits are unassigned, kept for future tables. Each dealer's voice slot is in `shared/src/voiceLines.ts`.
+
+On the floor the dealers use the players' bodies (`man-1`…`man-4`, `woman-1`, `woman-2`): `node tools/avatars/bake-dealers.mjs` renders each standing idle in the ivory, black and gold shirts (one frame per direction) into `client/public/assets/dealers-floor/` and `client/src/floor/dealerSheets.json`. `dealerSheetFor` in `client/src/floor/FloorScene.ts` picks the uniform from the portrait number (01–12 ivory, 13–20 black, 21–32 gold), a man's or woman's body from the dealer's voice slot, and the body by table. The floor cuts the sprite at the waist so the table's back rail hides the rest.

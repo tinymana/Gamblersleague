@@ -2,7 +2,7 @@
 import type { BjTableView, ClubInfo, FloorPlayer, GameView, LeaderRow, PlayerSelf, RlTableView, S2C, TableSummary, TeamBoard, Jackpot } from '../../shared/src/protocol.js';
 import type { PlayerProfile } from '../../shared/src/analytics.js';
 
-type Key = 'you' | 'club' | 'players' | 'pos' | 'tables' | 'leaderboard' | 'bj' | 'rl' | 'game' | 'teams' | 'profile' | 'status' | 'jackpot';
+type Key = 'you' | 'club' | 'players' | 'pos' | 'tables' | 'leaderboard' | 'bj' | 'rl' | 'game' | 'teams' | 'profile' | 'status' | 'jackpot' | 'streak';
 
 export const store = {
   you: null as PlayerSelf | null,
@@ -82,6 +82,9 @@ export const store = {
       case 'jackpot':
         this.jackpot = msg.jackpot;
         this.emit('jackpot');
+        break;
+      case 'streak':
+        this.emit('streak', msg);
         break;
       case 'profile':
         this.profile = msg.profile;

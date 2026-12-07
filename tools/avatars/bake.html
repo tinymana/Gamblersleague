@@ -16,7 +16,8 @@ const WALK = q.get('walk') ?? 'Walking';
 const IDLE = q.get('idle') ?? 'mx_Idle';
 const TEAM = q.get('team') ?? 'none';
 // Team shirt colours (sRGB): a touch deeper than the floor rings so they read on white light.
-const SHIRT = { red: '#d4142f', blue: '#1f6fe0' }[TEAM] ?? null;
+// Dealer uniforms (the CD's dealer portraits): ivory on the main floor, black in the poker room, gold for High Limit.
+const SHIRT = { red: '#d4142f', blue: '#1f6fe0', ivory: '#efe4c8', black: '#2a2b30', gold: '#c9a227' }[TEAM] ?? null;
 const log = (...a) => console.log('LOG', ...a.map((x) => (typeof x === 'string' ? x : JSON.stringify(x))));
 const out = {};
 

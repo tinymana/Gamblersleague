@@ -83,6 +83,9 @@ function migrate(db: DB): void {
   if (!cols.has('loan_defaulted')) db.exec('ALTER TABLE players ADD COLUMN loan_defaulted INTEGER NOT NULL DEFAULT 0');
   if (!cols.has('team')) db.exec('ALTER TABLE players ADD COLUMN team TEXT');
   if (!cols.has('avatar')) db.exec('ALTER TABLE players ADD COLUMN avatar TEXT');
+  // Hot streaks: rounds won in a row at the tables, and the best this season.
+  if (!cols.has('streak')) db.exec('ALTER TABLE players ADD COLUMN streak INTEGER NOT NULL DEFAULT 0');
+  if (!cols.has('best_streak')) db.exec('ALTER TABLE players ADD COLUMN best_streak INTEGER NOT NULL DEFAULT 0');
   const wagerCols = new Set((db.prepare('PRAGMA table_info(wagers)').all() as { name: string }[]).map((c) => c.name));
   if (!wagerCols.has('team')) db.exec('ALTER TABLE wagers ADD COLUMN team TEXT');
   if (!wagerCols.has('detail')) db.exec('ALTER TABLE wagers ADD COLUMN detail TEXT');
@@ -151,6 +154,25 @@ function migrate(db: DB): void {
     at INTEGER NOT NULL
   )`);
   db.exec('CREATE INDEX IF NOT EXISTS teammate_log_club ON teammate_log (club_code, season, at)');
+  const mateCols = new Set((db.prepare('PRAGMA table_info(teammates)').all() as { name: string }[]).map((c) => c.name));
+  if (!mateCols.has('owed')) db.exec('ALTER TABLE teammates ADD COLUMN owed INTEGER NOT NULL DEFAULT 0');
+  // A teammate running low asks their team for a loan (Vegas Stakes style); players who lend are paid back with a bonus.
+  db.exec(`CREATE TABLE IF NOT EXISTS teammate_asks (
+    id TEXT PRIMARY KEY,
+    club_code TEXT NOT NULL,
+    season INTEGER NOT NULL,
+    npc_id TEXT NOT NULL,
+    team TEXT NOT NULL,
+    bankroll INTEGER NOT NULL,
+    table_id TEXT,
+    status TEXT NOT NULL DEFAULT 'open',
+    lender_id TEXT,
+    amount INTEGER,
+    repaid INTEGER,
+    created_at INTEGER NOT NULL,
+    resolved_at INTEGER,
+    repaid_at INTEGER
+  )`);
   const clubCols2 = new Set((db.prepare('PRAGMA table_info(clubs)').all() as { name: string }[]).map((c) => c.name));
   if (!clubCols2.has('winner_team')) db.exec('ALTER TABLE clubs ADD COLUMN winner_team TEXT');
   if (!clubCols2.has('winner_team_at')) db.exec('ALTER TABLE clubs ADD COLUMN winner_team_at INTEGER');

@@ -102,7 +102,7 @@ export function startCutsceneTriggers(): () => void {
         if (h.toAct !== h.you.seat) {
           for (const s of h.seats) {
             const bot = s.bot && s.playerId ? botById(s.playerId) : null;
-            if (bot && once(`bot:${bot.id}`)) {
+            if (bot?.card && once(`bot:${bot.id}`)) {
               play('bot-intros', { bot: bot.card, text: { botName: bot.name }, caption: `${bot.name} · Team ${bot.team === 'red' ? 'Red' : 'Blue'} · ${bot.blurb}` });
               break;
             }
@@ -124,7 +124,13 @@ export function startCutsceneTriggers(): () => void {
     }
   }, 20_000);
 
-  const offs = [store.on('club', () => (started ? onClub() : onArrive())), store.on('you', () => (started ? onYou() : onArrive())), store.on('game', onGame)];
+  // Hot streak: five table rounds won in a row (and every five after that).
+  const onStreak = (arg?: unknown) => {
+    const s = arg as { playerId: string; team: 'red' | 'blue' | null; streak: number } | undefined;
+    if (!s || s.playerId !== store.you?.id) return;
+    play('hot-streak', { team: s.team ?? team(), caption: `You’re on fire: ${s.streak} wins in a row!` });
+  };
+  const offs = [store.on('club', () => (started ? onClub() : onArrive())), store.on('you', () => (started ? onYou() : onArrive())), store.on('game', onGame), store.on('streak', onStreak)];
   onArrive();
   return () => { clearInterval(finalHour); offs.forEach((f) => f()); };
 }

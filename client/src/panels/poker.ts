@@ -45,7 +45,7 @@ function seatPlate(s: HoldemSeatView, st: HoldemView, z: Zone | undefined, me: s
     return plate;
   }
   plate.append(
-    s.avatar ? h('img.ps-face', { src: portraitUrl(s.avatar, s.team), alt: '' }) : h('span.ps-face'),
+    s.mate ? h('img.ps-face.mate', { src: `assets/teammates/${s.mate}.webp`, alt: '' }) : s.avatar ? h('img.ps-face', { src: portraitUrl(s.avatar, s.team), alt: '' }) : h('span.ps-face'),
     h('div.ps-info', null,
       h('div.ps-name', null, s.name, s.bot ? h('span.bot-tag', null, 'BOT') : null),
       h('div.ps-stack', null, s.allIn && !s.won ? 'ALL IN' : fmt(s.stack)),

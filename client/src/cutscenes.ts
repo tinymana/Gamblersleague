@@ -31,7 +31,7 @@ interface Scene { id: string; layers: Layer[]; print?: Print[]; summary?: string
 export type CutsceneId =
   | 'club-opening' | 'pick-side-red' | 'pick-side-blue' | 'season-opener' | 'final-hour' | 'champion' | 'red-vs-blue' | 'jackpot'
   | 'billionaire' | 'rank-up' | 'room-unlock-gold' | 'room-unlock-marble' | 'big-hand' | 'monster-pot' | 'house-loan' | 'debt-hit'
-  | 'hot-streak' | 'vera-intro' | 'bot-intros';
+  | 'hot-streak' | 'rival-intro' | 'bot-intros';
 
 export interface CutsceneState {
   team?: 'red' | 'blue';
@@ -160,7 +160,7 @@ function show(scene: Scene, st: CutsceneState): Promise<void> {
     // Live text over its layer.
     for (const p of scene.print ?? []) {
       if (!matches(p, st)) continue;
-      const v = st.text?.[p.value];
+      const v = st.text?.[p.value] ?? (p.value === 'rivalName' ? 'DOMINIQUE “THE LEDGER” KESSLER' : undefined);
       if (v === undefined) continue;
       const el = h('div.cut-print', { style: { ...pct(p.rect), color: p.value === 'seasonMonth' ? '#1b1d22' : '#f1f4f8' } });
       // Fit the text to its box: by height, and by width for longer words.
@@ -207,5 +207,5 @@ export const CUTSCENE_LIST: { id: CutsceneId; label: string }[] = [
   { id: 'red-vs-blue', label: 'Red vs Blue' }, { id: 'jackpot', label: 'Jackpot' }, { id: 'billionaire', label: 'Billionaire' },
   { id: 'rank-up', label: 'Rank up' }, { id: 'room-unlock-gold', label: 'High Limit unlock' }, { id: 'room-unlock-marble', label: 'Rank 100 Pit unlock' },
   { id: 'big-hand', label: 'Big hand' }, { id: 'monster-pot', label: 'Monster pot' }, { id: 'house-loan', label: 'House loan' },
-  { id: 'debt-hit', label: 'Debt hit' }, { id: 'hot-streak', label: 'Hot streak' }, { id: 'vera-intro', label: 'Vera intro' }, { id: 'bot-intros', label: 'Bot intro' },
+  { id: 'debt-hit', label: 'Debt hit' }, { id: 'hot-streak', label: 'Hot streak' }, { id: 'rival-intro', label: 'High Limit rival' }, { id: 'bot-intros', label: 'Bot intro' },
 ];

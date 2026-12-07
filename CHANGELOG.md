@@ -3,11 +3,23 @@
 Newest first. The website's Dev Notes read the top entries of this file
 (`## version — Date · Title`, then top-level bullets).
 
+## 0.10.0 — December 7, 2026 · Red Dog, teammates at the tables, dealers on the floor, hot streaks, voices
+
+- **Red Dog** in the House Card Pit. One shared hand: ante, two cards, the dealer calls the spread, 10 seconds to raise, then the third card. Spread 1 pays 5:1, 2 pays 4:1, 3 pays 2:1, wider pays even; three of a kind 11:1. Dealer Nadia “Spread” Okonkwo.
+- **Your teammates are on the floor:** every drafted teammate stands at the table you sent them to, in their team's shirt, walking happier or sadder with their bankroll.
+- **Your teammates take the bot seats at live poker.** When a table needs bots, your team's drafted teammates sit in first, with their own bankroll and playing to their stats: a strong poker rating plays sharp, a lucky one plays wild. When they stand up, the result goes on their bankroll and the team's books. Teammates show their portrait at the table. The house regulars fill in if nobody's free.
+- **Hot streaks:** win five table rounds in a row (and every five after) for the hot-streak cutscene in your team's colours; the floor hears about it too.
+- **Teammates ask for loans** (Vegas Stakes style): a teammate running low comes to their team with a dialogue box (portrait, the line typing out, their voice). Lend 500 or 1,000 from your wallet and they pay it back with 10% on top once they're winning again; say no and they go to the house.
+- **Dealers stand behind their tables** on the floor, using the same bodies as the players, in their portrait's uniform (ivory, black or gold), as a man or a woman to match their voice. The Meshy golfer dealer models didn't hold up, so they're out.
+- **Voices are in:** all 622 lines in your 15 ElevenLabs voices, including Nadia's 17 Red Dog calls. Dealers call their games, the announcer covers the big moments, and teammates talk back.
+- **Names are final**, as you asked: the 32 teammates, the dealers and the house poker regulars. The High Limit rival is now Dominique “The Ledger” Kessler; her name prints live on the intro.
+- The Big Six on the floor is a flat table like the others (the wheel only appears, as a pop-up, when it spins).
+
 ## 0.9.1 — December 7, 2026 · Dealers
 
 - **Your dealer portraits are in.** Every table's dealer has a face: on the table's info card, and as a badge in the corner of the game screen while you play.
   - Ivory jackets on the main floor, black in the poker room, gold for High Limit and the showier tables.
-  - The five poker tables now have dealers too: Rosa “River” Quintero, Samira “Low Ball” Aziz, Ren “Follow” Ishida, Tasha “Nine Innings” Moore and Hector “Midnight” Alvarado (placeholder names).
+  - The five poker tables now have dealers too: Rosa “River” Quintero, Samira “Low Ball” Aziz, Ren “Follow” Ishida, Tasha “Nine Innings” Moore and Hector “Midnight” Alvarado.
 
 ## 0.9.0 — December 7, 2026 · The League and the Bingo Hall
 

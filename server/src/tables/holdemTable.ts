@@ -15,7 +15,8 @@ import { fmt } from '../../../shared/src/chips.js';
 import { act, allCards, legal, potTotal, startHand, startNoPeek, startStud, type HandState, type PokerAction } from '../../../shared/src/holdem.js';
 import { omahaLow, partial } from '../../../shared/src/handRank.js';
 import type { PokerVariant } from '../../../shared/src/config.js';
-import { BOTS, botDecide, botById, isBotId, type BotProfile } from '../../../shared/src/pokerBot.js';
+import { BOTS, botDecide, botById, isBotId, mateBot, type BotProfile } from '../../../shared/src/pokerBot.js';
+import { LIVE_SEATS } from '../league.js';
 import type { HoldemSeatView, HoldemView, TableSummary } from '../../../shared/src/protocol.js';
 import type { ClubRuntime } from '../club.js';
 import type { GameOp, GameTable } from './types.js';
@@ -27,6 +28,9 @@ interface Sitter {
   /** Stand up once the current hand is over. */
   leaving: boolean;
   timeouts: number;
+  /** A drafted teammate in a bot seat: what they sat down with, and hands played. */
+  buyIn?: number;
+  hands?: number;
 }
 
 export class HoldemTable implements GameTable {
@@ -137,7 +141,12 @@ export class HoldemTable implements GameTable {
   private removeBot(seat: number): void {
     const s = this.sitters[seat];
     if (!s?.bot) return;
-    this.say(`${s.bot.name} (bot) gives up the seat.`);
+    if (s.bot.mate && s.buyIn != null) {
+      const net = s.stack - s.buyIn;
+      this.club.league?.settleLive(this.club.code, s.bot.mate, this.def.id, net, s.hands ?? 0);
+      this.say(`${s.bot.name} stands up ${net >= 0 ? `${fmt(net)} up` : `${fmt(-net)} down`} for Team ${s.bot.team === 'red' ? 'Red' : 'Blue'}.`);
+      this.club.teamsChanged?.();
+    } else this.say(`${s.bot.name} (bot) gives up the seat.`);
     this.sitters[seat] = null;
   }
 
@@ -163,9 +172,21 @@ export class HoldemTable implements GameTable {
         if (t) teams[t]++;
       }
       const seated = new Set(this.sitters.map((s) => s?.id));
+      const want = teams.red <= teams.blue ? 'red' : 'blue';
+      // The team's drafted teammates take the bot seats first, with their own bankroll.
+      const league = this.club.league;
+      const mate = league?.liveCandidates(this.club.code, want, this.def.id, this.buyIn.min)[0];
+      const mateProfile = mate ? mateBot(mate.npcId) : undefined;
+      if (mate && mateProfile) {
+        const stack = Math.min(mate.bankroll, this.buyIn.max);
+        LIVE_SEATS.add(`${this.club.code}:${mate.npcId}`);
+        this.sitters[seat] = { id: mateProfile.id, bot: mateProfile, stack, leaving: false, timeouts: 0, buyIn: stack, hands: 0 };
+        this.say(`${mateProfile.name} (Team ${want === 'red' ? 'Red' : 'Blue'} teammate) sits in with ${fmt(stack)}.`);
+        count++;
+        continue;
+      }
       const pool = BOTS.filter((b) => !seated.has(b.id));
       if (!pool.length) break;
-      const want = teams.red <= teams.blue ? 'red' : 'blue';
       const pick = pool.filter((b) => b.team === want)[0] ?? pool[0];
       this.sitters[seat] = { id: pick.id, bot: pick, stack: this.buyIn.max, leaving: false, timeouts: 0 };
       this.say(`${pick.name} (bot, Team ${pick.team === 'red' ? 'Red' : 'Blue'}) sits in.`);
@@ -198,7 +219,9 @@ export class HoldemTable implements GameTable {
       const s = this.sitters[i];
       if (!s) continue;
       if (s.bot) {
-        if (s.stack < this.bb) s.stack = this.buyIn.max;
+        // A teammate who's busted stands up (their loss goes on the books); house bots reload.
+        if (s.bot.mate && s.stack < this.bb) this.removeBot(i);
+        else if (s.stack < this.bb) s.stack = this.buyIn.max;
         continue;
       }
       const wallet = this.club.ledger.player(s.id)?.wallet ?? 0;
@@ -211,6 +234,7 @@ export class HoldemTable implements GameTable {
     }
     this.fillBots();
     const live = this.sitters.map((s) => (s && s.stack > 0 ? s : null));
+    if (live.filter(Boolean).length >= 2 && this.humans().length) for (const s of live) if (s?.bot?.mate) s.hands = (s.hands ?? 0) + 1;
     if (live.filter(Boolean).length < 2 || !this.humans().length) {
       this.hand = null;
       return this.maybeStart();
@@ -482,6 +506,8 @@ export class HoldemTable implements GameTable {
 
   shutdown(): void {
     this.clearTimer();
+    // Teammates in bot seats take their stacks back to their bankroll.
+    for (let i = 0; i < this.sitters.length; i++) if (this.sitters[i]?.bot?.mate) this.removeBot(i);
     if (this.roundId) this.club.ledger.voidRound(this.roundId);
     this.roundId = null;
   }
@@ -499,6 +525,7 @@ export class HoldemTable implements GameTable {
         seat, playerId: s?.id ?? null, name: s ? this.nameOf(s.id) : null, bot: !!s?.bot,
         team: s?.bot ? s.bot.team : player?.team ?? null,
         avatar: s?.bot ? s.bot.avatar : player ? this.club.avatarOf(player) : null,
+        mate: s?.bot?.mate ?? null,
         stack: p ? p.stack : s?.stack ?? 0,
         bet: p && !r ? p.committed : 0,
         inHand: !!p, folded: !!p?.folded, allIn: !!p?.allIn,

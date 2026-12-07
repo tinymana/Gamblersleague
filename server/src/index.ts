@@ -57,9 +57,10 @@ function runTeammates(): void {
   for (const code of season.keys()) {
     try {
       const played = league.run(code);
-      if (!played.length) continue;
+      const money = league.money(code);
+      if (!played.length && !money.asked.length && !money.repaid.length) continue;
       const c = clubs.get(code);
-      if (c) c.teammatesPlayed(played);
+      if (c) c.teammatesPlayed(played, money);
       else ledger.checkTeamBillion(code);
     } catch (e) {
       console.error(`teammates failed for ${code}`, e);

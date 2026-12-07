@@ -16,7 +16,7 @@ describe('voice line bank', () => {
   it('each table’s dealer voice has that game’s calls', () => {
     for (const [table, slot] of Object.entries(DEALER_VOICE)) {
       const game = TABLE_GAME[table];
-      const probe = { roulette: 'rl-17', craps: 'seven-out', 'sic-bo': 'total-11', keno: 'keno-80', bingo: 'bingo-75', 'big-six': 'wheel-special', baccarat: 'banker-wins', blackjack: 'dealer-busts', stud: 'qualifies', 'pai-gow': 'house-way', poker: 'river' }[game];
+      const probe = { roulette: 'rl-17', craps: 'seven-out', 'sic-bo': 'total-11', keno: 'keno-80', bingo: 'bingo-75', 'big-six': 'wheel-special', baccarat: 'banker-wins', blackjack: 'dealer-busts', stud: 'qualifies', 'pai-gow': 'house-way', poker: 'river', 'red-dog': 'rd-spread-1' }[game];
       expect(has(slot, probe!), `${table} → ${slot} says ${probe}`).toBe(true);
     }
     expect(has('announcer', 'billion-red') && has('red-man-young', 'drafted-1')).toBe(true);

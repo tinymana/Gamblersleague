@@ -3,6 +3,7 @@ import { tableById } from '../../../shared/src/config.js';
 import { startCutsceneTriggers } from '../cutsceneTriggers';
 import { startSfxTriggers } from '../sfxTriggers';
 import { startVoiceTriggers } from '../voiceTriggers';
+import { startMateAsks } from '../mateAsk';
 import { cutsceneHooks, playCutscene, type CutsceneId } from '../cutscenes';
 import { audio, type Sfx, type Sting, type Track } from '../audio';
 import type { View } from '../panels/panels';
@@ -23,6 +24,7 @@ export function mountFloor(root: HTMLElement, net: Net) {
   startCutsceneTriggers();
   startSfxTriggers();
   startVoiceTriggers();
+  startMateAsks(net);
   // Music follows where you are: the floor, or the kind of table you have open.
   const trackFor = (view: View | null): Track => {
     if (!view || !('tableId' in view)) return 'floor';
@@ -37,7 +39,7 @@ export function mountFloor(root: HTMLElement, net: Net) {
   audio.setAmbience('floor');
   const CUT_MUSIC: Partial<Record<CutsceneId, Track>> = { champion: 'champion', 'red-vs-blue': 'red-vs-blue', 'club-opening': 'title', 'season-opener': 'title', 'pick-side-red': 'red-vs-blue', 'pick-side-blue': 'red-vs-blue' };
   const CUT_STING: Partial<Record<CutsceneId, Sting>> = { jackpot: 'jackpot', 'house-loan': 'aww', 'debt-hit': 'aww', 'rank-up': 'big-win', 'big-hand': 'big-win', 'monster-pot': 'big-win', billionaire: 'jackpot', 'room-unlock-gold': 'big-win', 'room-unlock-marble': 'big-win' };
-  const CUT_SFX: Partial<Record<CutsceneId, Sfx[]>> = { 'rank-up': ['badge'], 'room-unlock-gold': ['rope', 'badge'], 'room-unlock-marble': ['rope', 'badge'], champion: ['badge', 'crowd'], billionaire: ['crowd', 'coin-pour'], jackpot: ['jackpot-alarm', 'crowd'], 'monster-pot': ['coin-pour'], 'big-hand': ['crowd'], 'house-loan': ['coins'], 'debt-hit': ['womp', 'groan'], 'club-opening': ['neon'], 'season-opener': ['neon'] };
+  const CUT_SFX: Partial<Record<CutsceneId, Sfx[]>> = { 'hot-streak': ['crowd', 'win-chime'], 'rank-up': ['badge'], 'room-unlock-gold': ['rope', 'badge'], 'room-unlock-marble': ['rope', 'badge'], champion: ['badge', 'crowd'], billionaire: ['crowd', 'coin-pour'], jackpot: ['jackpot-alarm', 'crowd'], 'monster-pot': ['coin-pour'], 'big-hand': ['crowd'], 'house-loan': ['coins'], 'debt-hit': ['womp', 'groan'], 'club-opening': ['neon'], 'season-opener': ['neon'] };
   cutsceneHooks.start.push((id) => {
     if (CUT_MUSIC[id]) audio.setOverride(CUT_MUSIC[id]!);
     if (CUT_STING[id]) audio.sting(CUT_STING[id]!);

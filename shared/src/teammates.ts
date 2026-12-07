@@ -10,9 +10,11 @@
  * they don't like makes them sloppier and they play fewer rounds. Luck adds a little edge and more swing.
  * Real players are never affected: they always get standard odds.
  *
- * Names are placeholders until the creative director approves them.
+ * Names are final (the creative director, Dec 7 2026: "make them up").
  */
 import type { GameKind } from './config.js';
+import type { AvatarId } from './avatars.js';
+import { MATE_VOICE } from './voiceLines.js';
 
 export type Family = 'poker' | 'blackjack' | 'cards' | 'dice' | 'wheel' | 'machines';
 export const FAMILIES: Family[] = ['poker', 'blackjack', 'cards', 'dice', 'wheel', 'machines'];
@@ -21,7 +23,7 @@ export const FAMILY_LABEL: Record<Family, string> = { poker: 'Live poker', black
 export const FAMILY_OF: Partial<Record<GameKind, Family>> = {
   holdem: 'poker', 'omaha-low': 'poker', 'follow-the-queen': 'poker', baseball: 'poker', 'midnight-baseball': 'poker',
   blackjack: 'blackjack',
-  baccarat: 'cards', 'three-card': 'cards', caribbean: 'cards', 'pai-gow': 'cards',
+  baccarat: 'cards', 'three-card': 'cards', caribbean: 'cards', 'pai-gow': 'cards', 'red-dog': 'cards',
   craps: 'dice', 'sic-bo': 'dice',
   roulette: 'wheel', 'big-six': 'wheel',
   slots: 'machines', keno: 'machines', bingo: 'machines',
@@ -35,7 +37,7 @@ export const GAME_PROFILE: Partial<Record<GameKind, { rtp: number; swing: number
   holdem: { rtp: 1, swing: 3, rounds: 24 }, 'omaha-low': { rtp: 1, swing: 2.5, rounds: 24 }, 'follow-the-queen': { rtp: 1, swing: 3, rounds: 20 },
   baseball: { rtp: 1, swing: 3, rounds: 20 }, 'midnight-baseball': { rtp: 1, swing: 3.2, rounds: 18 },
   blackjack: { rtp: 0.995, swing: 1.15, rounds: 40 },
-  baccarat: { rtp: 0.988, swing: 0.95, rounds: 40 }, 'three-card': { rtp: 0.966, swing: 1.6, rounds: 35 }, caribbean: { rtp: 0.947, swing: 1.9, rounds: 30 }, 'pai-gow': { rtp: 0.975, swing: 0.75, rounds: 25 },
+  baccarat: { rtp: 0.988, swing: 0.95, rounds: 40 }, 'three-card': { rtp: 0.966, swing: 1.6, rounds: 35 }, caribbean: { rtp: 0.947, swing: 1.9, rounds: 30 }, 'pai-gow': { rtp: 0.975, swing: 0.75, rounds: 25 }, 'red-dog': { rtp: 0.972, swing: 1.5, rounds: 30 },
   craps: { rtp: 0.986, swing: 1, rounds: 30 }, 'sic-bo': { rtp: 0.972, swing: 1, rounds: 25 },
   roulette: { rtp: 0.973, swing: 1.4, rounds: 25 }, 'big-six': { rtp: 0.87, swing: 2.2, rounds: 25 },
   slots: { rtp: 0.953, swing: 4, rounds: 60 }, keno: { rtp: 0.89, swing: 3.5, rounds: 20 }, bingo: { rtp: 0.878, swing: 3, rounds: 12 },
@@ -88,7 +90,7 @@ const ARCHETYPES: Archetype[] = [
   { style: 'Reads people at poker and at craps.', ratings: R(7, 6, 6, 7, 4, 4), luck: 6, likes: ['poker', 'dice'] },
 ];
 
-/** Placeholder names (pending approval), one per portrait in assets/teammates. */
+/** One name per portrait in assets/teammates. */
 const NAMES = {
   red: ['Imani Okoro', 'Kenji Watanabe', 'Fiona Doyle', 'Rami Haddad', 'Marcus Bell', 'Priya Nair', 'Alex Reyes', 'Sofia Morales', 'Desmond Achebe', 'Mei Lin', 'Nico Romano', 'Layla Hassan', 'Tavita Faleolo', 'Selam Tesfaye', 'Helen Marsh', 'Daniel Park'],
   blue: ['Nyandeng Deng', 'Ernesto Vargas', 'Yuna Sato', 'Luca Ferraro', 'Malcolm Price', 'Yasmin Darwish', 'Akiko Mori', 'Arjun Mehta', 'Camila Rocha', 'Farid Karimi', 'Ingrid Sorensen', 'Siti Rahman', 'Ruth Okafor', 'Kai Nakoa', 'Theo Brooks', 'Elena Cruz'],
@@ -101,6 +103,13 @@ export const TEAMMATES: Teammate[] = (['red', 'blue'] as const).flatMap((team) =
   NAMES[team].map((name, i) => ({ id: `${team}-${String(i + 1).padStart(2, '0')}`, team, name, ...ARCHETYPES[ORDER[team][i]] })));
 
 export const teammateById = (id: string): Teammate | undefined => TEAMMATES.find((t) => t.id === id);
+
+/** A teammate's body on the floor and at the poker table: a woman or man model to match their portrait. */
+export function mateAvatar(npcId: string): AvatarId {
+  const woman = MATE_VOICE[npcId]?.includes('woman');
+  const pool: AvatarId[] = woman ? ['woman-1', 'woman-2'] : ['man-1', 'man-2', 'man-3', 'man-4'];
+  return pool[Number(npcId.slice(-2)) % pool.length];
+}
 
 /** How a teammate fares at a game: their edge over the house return, and how many rounds they play. */
 export function fit(t: Teammate, game: GameKind): { family: Family; edge: number; rounds: number; liked: boolean } | null {

@@ -1,0 +1,128 @@
+{
+  "man-1-ivory": {
+    "url": "assets/dealers-floor/man-1-ivory.webp",
+    "frameWidth": 144,
+    "frameHeight": 224,
+    "originY": 0.8482142857142857,
+    "scale": 0.5
+  },
+  "man-1-black": {
+    "url": "assets/dealers-floor/man-1-black.webp",
+    "frameWidth": 144,
+    "frameHeight": 224,
+    "originY": 0.8482142857142857,
+    "scale": 0.5
+  },
+  "man-1-gold": {
+    "url": "assets/dealers-floor/man-1-gold.webp",
+    "frameWidth": 144,
+    "frameHeight": 224,
+    "originY": 0.8482142857142857,
+    "scale": 0.5
+  },
+  "man-2-ivory": {
+    "url": "assets/dealers-floor/man-2-ivory.webp",
+    "frameWidth": 144,
+    "frameHeight": 224,
+    "originY": 0.8482142857142857,
+    "scale": 0.5
+  },
+  "man-2-black": {
+    "url": "assets/dealers-floor/man-2-black.webp",
+    "frameWidth": 144,
+    "frameHeight": 224,
+    "originY": 0.8482142857142857,
+    "scale": 0.5
+  },
+  "man-2-gold": {
+    "url": "assets/dealers-floor/man-2-gold.webp",
+    "frameWidth": 144,
+    "frameHeight": 224,
+    "originY": 0.8482142857142857,
+    "scale": 0.5
+  },
+  "man-3-ivory": {
+    "url": "assets/dealers-floor/man-3-ivory.webp",
+    "frameWidth": 144,
+    "frameHeight": 224,
+    "originY": 0.8482142857142857,
+    "scale": 0.5
+  },
+  "man-3-black": {
+    "url": "assets/dealers-floor/man-3-black.webp",
+    "frameWidth": 144,
+    "frameHeight": 224,
+    "originY": 0.8482142857142857,
+    "scale": 0.5
+  },
+  "man-3-gold": {
+    "url": "assets/dealers-floor/man-3-gold.webp",
+    "frameWidth": 144,
+    "frameHeight": 224,
+    "originY": 0.8482142857142857,
+    "scale": 0.5
+  },
+  "man-4-ivory": {
+    "url": "assets/dealers-floor/man-4-ivory.webp",
+    "frameWidth": 144,
+    "frameHeight": 224,
+    "originY": 0.8482142857142857,
+    "scale": 0.5
+  },
+  "man-4-black": {
+    "url": "assets/dealers-floor/man-4-black.webp",
+    "frameWidth": 144,
+    "frameHeight": 224,
+    "originY": 0.8482142857142857,
+    "scale": 0.5
+  },
+  "man-4-gold": {
+    "url": "assets/dealers-floor/man-4-gold.webp",
+    "frameWidth": 144,
+    "frameHeight": 224,
+    "originY": 0.8482142857142857,
+    "scale": 0.5
+  },
+  "woman-1-ivory": {
+    "url": "assets/dealers-floor/woman-1-ivory.webp",
+    "frameWidth": 144,
+    "frameHeight": 224,
+    "originY": 0.8482142857142857,
+    "scale": 0.5
+  },
+  "woman-1-black": {
+    "url": "assets/dealers-floor/woman-1-black.webp",
+    "frameWidth": 144,
+    "frameHeight": 224,
+    "originY": 0.8482142857142857,
+    "scale": 0.5
+  },
+  "woman-1-gold": {
+    "url": "assets/dealers-floor/woman-1-gold.webp",
+    "frameWidth": 144,
+    "frameHeight": 224,
+    "originY": 0.8482142857142857,
+    "scale": 0.5
+  },
+  "woman-2-ivory": {
+    "url": "assets/dealers-floor/woman-2-ivory.webp",
+    "frameWidth": 144,
+    "frameHeight": 224,
+    "originY": 0.8482142857142857,
+    "scale": 0.5
+  },
+  "woman-2-black": {
+    "url": "assets/dealers-floor/woman-2-black.webp",
+    "frameWidth": 144,
+    "frameHeight": 224,
+    "originY": 0.8482142857142857,
+    "scale": 0.5
+  },
+  "woman-2-gold": {
+    "url": "assets/dealers-floor/woman-2-gold.webp",
+    "frameWidth": 144,
+    "frameHeight": 224,
+    "originY": 0.8482142857142857,
+    "scale": 0.5
+  }
+}

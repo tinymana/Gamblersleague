@@ -3,14 +3,18 @@
  * Rendering only — positions and seating come from the server.
  */
 import Phaser from 'phaser';
-import { TABLES, roomById, type TableDef } from '../../../shared/src/config.js';
-import { FLOOR, ZONES, approachTile, findPath, inBounds, isBlocked } from '../../../shared/src/floor.js';
+import { TABLES, roomById, tableById, type TableDef } from '../../../shared/src/config.js';
+import { FLOOR, ZONES, approachTile, findPath, inBounds, isBlocked, seatTile } from '../../../shared/src/floor.js';
+import { mateAvatar, teammateById } from '../../../shared/src/teammates.js';
+import { DEALER_VOICE } from '../../../shared/src/voiceLines.js';
+import { moodFor } from '../../../shared/src/mood.js';
 import type { FloorPlayer } from '../../../shared/src/protocol.js';
 import { WHEEL_ORDER, colorOf } from '../../../shared/src/roulette.js';
 import { store } from '../store';
 import { audio } from '../audio';
 import { tableArt } from '../tabletops';
 import avatarSheets from './avatarSheets.json';
+import dealerSheets from './dealerSheets.json';
 
 export const TW = 96;
 export const TH = 48;
@@ -73,6 +77,8 @@ interface AvatarModel {
 const AVATAR_MODELS = new Map<string, AvatarModel>(
   Object.entries(avatarSheets as Record<string, Omit<AvatarModel, 'name'>>).map(([name, m]) => [name, { name, ...m }]),
 );
+/** Seat spots for teammates around a table (ring index; the front-centre spot stays free for walking up). */
+const MATE_SPOTS = [5, 6, 4, 0, 1, 3, 7];
 const modelFor = (p: FloorPlayer): AvatarModel => AVATAR_MODELS.get(p.avatar) ?? AVATAR_MODELS.values().next().value!;
 /** The sheet for this player's shirt and mood, falling back to a plain walk. */
 function styleFor(m: AvatarModel, p: FloorPlayer): string {
@@ -81,6 +87,28 @@ function styleFor(m: AvatarModel, p: FloorPlayer): string {
   return Object.keys(m.styles)[0];
 }
 const sheetKey = (m: AvatarModel, style: string) => `av-${m.name}-${style}`;
+
+/** Dealer sheets (tools/avatars/bake-dealers.mjs): the player bodies standing idle, one frame per direction, in uniform. */
+interface DealerSheet { url: string; frameWidth: number; frameHeight: number; originY: number; scale: number }
+const DEALER_SHEETS = dealerSheets as Record<string, DealerSheet>;
+const DEALER_BODIES = { man: ['man-1', 'man-2', 'man-3', 'man-4'], woman: ['woman-1', 'woman-2'] };
+/** Frame row (px) where a dealer sprite is cut: just under the shirt hem. */
+const DEALER_WAIST_FRAME_Y = 100;
+/** How far above a table's centre the dealer's cut sits (world px): on the back rail. */
+const DEALER_RAIL = 40;
+const hashOf = (s: string) => { let h = 0; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) % 9973; return h; };
+/**
+ * Which body and uniform a table's dealer wears: a man or a woman by their voice, a body picked by the
+ * table, and the uniform by portrait (ivory on the main floor 01–12, black in the poker room 13–20, gold for High Limit 21–32).
+ */
+export function dealerSheetFor(def: TableDef): string | null {
+  if (!def.dealer) return null;
+  const n = Number(/(\d+)$/.exec(def.dealer.portrait ?? '')?.[1] ?? 0);
+  const uniform = n >= 21 ? 'gold' : n >= 13 ? 'black' : 'ivory';
+  const bodies = (DEALER_VOICE[def.id] ?? '').startsWith('dealer-woman') ? DEALER_BODIES.woman : DEALER_BODIES.man;
+  const key = `${bodies[hashOf(def.id) % bodies.length]}-${uniform}`;
+  return DEALER_SHEETS[key] ? key : null;
+}
 
 /** One floor tile edge in metres at the sprites' scale (52 px per metre on 96×48 tiles). */
 const TILE_METRES = TW / Math.SQRT2 / 52;
@@ -125,6 +153,7 @@ export class FloorScene extends Phaser.Scene {
       const style = styleFor(m, p);
       this.load.spritesheet(sheetKey(m, style), m.styles[style].url, { frameWidth: m.frameWidth, frameHeight: m.frameHeight });
     }
+    for (const [key, sh] of Object.entries(DEALER_SHEETS)) this.load.spritesheet(`dl-${key}`, sh.url, { frameWidth: sh.frameWidth, frameHeight: sh.frameHeight });
     for (const def of TABLES) {
       const art = tableArt(def);
       if (art) this.load.image(`felt-${def.id}`, art.floorUrl);
@@ -181,6 +210,7 @@ export class FloorScene extends Phaser.Scene {
     this.cameras.main.centerOn(me.sx, me.sy);
 
     this.unsubs.push(store.on('players', () => this.syncPlayers()));
+    this.unsubs.push(store.on('teams', () => this.syncPlayers()));
     this.unsubs.push(store.on('pos', () => this.syncPlayers()));
     this.unsubs.push(store.on('tables', () => this.syncTables()));
     this.unsubs.push(store.on('you', () => this.syncYou()));
@@ -307,57 +337,18 @@ export class FloorScene extends Phaser.Scene {
     const glow = this.add.graphics().setDepth(p.sy - 1);
     const W = TW * 2.6, H = TH * 2.6;
 
-    const flat = def.game === 'big-six' ? 3.2 : 3.6;
+    const flat = 3.6;
     const hasArt = this.feltOnFloor(def, p.sy, flat);
 
-    switch (hasArt && def.game !== 'big-six' && def.game !== 'keno' ? 'art' : def.game) {
+    switch (hasArt && def.game !== 'keno' ? 'art' : def.game) {
       case 'art':
         break;
       case 'big-six': {
-        // Betting mat on the floor (art) + upright wheel with alternating segments behind it.
-        if (!hasArt) {
-          g.fillStyle(0x08090c, 1);
-          g.fillEllipse(p.sx, p.sy + 10, W * 0.9, H * 0.9);
-          g.lineStyle(3, SILVER, 0.6);
-          g.strokeEllipse(p.sx, p.sy + 10, W * 0.9, H * 0.9);
-        }
-        // Compact upright wheel standing behind the betting mat.
-        const back = iso(def.tile.x - 1.35, def.tile.y - 1.35);
-        const wg = this.add.graphics().setDepth(back.sy);
-        const r = 44, cy = back.sy - 96;
-        wg.fillStyle(0x000000, 0.45);
-        wg.fillEllipse(p.sx, back.sy + 2, 64, 18);
-        wg.fillStyle(0x1a1d25, 1);
-        wg.fillRoundedRect(p.sx - 7, cy, 14, back.sy - cy, 4);
-        wg.fillStyle(0x2a2f3a, 1);
-        wg.fillRoundedRect(p.sx - 22, back.sy - 10, 44, 12, 4);
-        // 24 segments in league colours: graphite with red/blue, two gold jackpots.
-        const SEG = 24;
-        for (let i = 0; i < SEG; i++) {
-          const col = i === 0 || i === 12 ? 0xc9a75a : i % 2 === 0 ? 0x14161c : i % 4 === 1 ? 0xb3132b : 0x1f5fbf;
-          wg.fillStyle(col, dim);
-          wg.slice(p.sx, cy, r, (i / SEG) * Math.PI * 2 - Math.PI / 2, ((i + 1) / SEG) * Math.PI * 2 - Math.PI / 2, false);
-          wg.fillPath();
-        }
-        wg.lineStyle(1, 0xc9a75a, 0.5);
-        for (let i = 0; i < SEG; i++) {
-          const a = (i / SEG) * Math.PI * 2 - Math.PI / 2;
-          wg.lineBetween(p.sx, cy, p.sx + Math.cos(a) * r, cy + Math.sin(a) * r);
-        }
-        wg.lineStyle(4, SILVER, 1);
-        wg.strokeCircle(p.sx, cy, r + 2);
-        for (let i = 0; i < 16; i++) {
-          const a = (i / 16) * Math.PI * 2;
-          wg.fillStyle(i % 2 ? 0xffc94d : 0xffffff, 0.9);
-          wg.fillCircle(p.sx + Math.cos(a) * (r + 2), cy + Math.sin(a) * (r + 2), 1.8);
-        }
-        wg.fillStyle(0x07080b, 1);
-        wg.fillCircle(p.sx, cy, 15);
-        wg.lineStyle(2, SILVER, 0.8);
-        wg.strokeCircle(p.sx, cy, 15);
-        this.add.text(p.sx, cy + 1, 'GL', { fontFamily: 'Russo One', fontSize: '13px', color: '#ffffff', fontStyle: 'italic' }).setOrigin(0.5).setDepth(back.sy + 1);
-        wg.fillStyle(SILVER, 1);
-        wg.fillTriangle(p.sx - 7, cy - r - 13, p.sx + 7, cy - r - 13, p.sx, cy - r + 3);
+        // Just the betting table, flat on the floor like the others (the wheel pops up when it spins).
+        g.fillStyle(0x08090c, 1);
+        g.fillEllipse(p.sx, p.sy + 10, W * 0.9, H * 0.9);
+        g.lineStyle(3, SILVER, 0.6);
+        g.strokeEllipse(p.sx, p.sy + 10, W * 0.9, H * 0.9);
         break;
       }
       case 'roulette':
@@ -428,16 +419,23 @@ export class FloorScene extends Phaser.Scene {
     }
 
     // Dealer NPC behind playable tables.
-    if (def.dealer && def.game !== 'roulette') {
-      const d = iso(def.tile.x - 1.1, def.tile.y - 1.1);
-      this.drawFigure(g, d.sx, d.sy, 0x0a0b0e, true);
-    } else if (def.dealer) {
-      const d = iso(def.tile.x + 1.3, def.tile.y - 1.3);
-      this.drawFigure(g, d.sx, d.sy, 0x0a0b0e, true);
+    let dealerTop: number | null = null;
+    if (def.dealer) {
+      // Behind the table facing the players, cut at the waist by the back rail; the roulette dealer works the wheel end.
+      const roulette = def.game === 'roulette';
+      const key = dealerSheetFor(def);
+      if (key && this.textures.exists(`dl-${key}`)) {
+        const at = roulette ? { sx: iso(def.tile.x + 1.3, def.tile.y - 1.3).sx, sy: p.sy - 16 } : { sx: p.sx, sy: p.sy - DEALER_RAIL };
+        dealerTop = this.placeDealer(key, at.sx, at.sy, roulette ? 6 : 0, def.id, p.sy + 1);
+      } else {
+        const d = roulette ? iso(def.tile.x + 1.3, def.tile.y - 1.3) : iso(def.tile.x - 1.1, def.tile.y - 1.1);
+        this.drawFigure(g, d.sx, d.sy, 0x0a0b0e, true);
+      }
     }
 
     // Signage banner.
-    const signY = def.game === 'big-six' ? p.sy - 250 : def.game === 'keno' ? p.sy - 170 : def.poker ? p.sy - 66 : p.sy - 110;
+    let signY = def.game === 'keno' ? p.sy - 170 : def.poker ? p.sy - 66 : p.sy - 110;
+    if (dealerTop !== null) signY = Math.min(signY, dealerTop - 44); // the sign hangs above the dealer's head
     const label = def.name.toUpperCase();
     const sign = this.add.text(p.sx, signY, label, {
       fontFamily: 'Russo One', fontSize: '17px', color: '#f1f4f8', fontStyle: 'italic', backgroundColor: 'rgba(5,6,8,0.85)', padding: { x: 12, y: 6 },
@@ -454,6 +452,24 @@ export class FloorScene extends Phaser.Scene {
       fontFamily: 'Saira', fontSize: '12px', color: '#33e29b', fontStyle: 'bold', backgroundColor: 'rgba(5,6,8,0.9)', padding: { x: 6, y: 3 },
     }).setOrigin(0, 0.5).setDepth(p.sy + 3);
     this.tableObjs.push({ def, glow, badge });
+  }
+
+  /**
+   * A dealer behind the table, cut at the waist so the table's back rail hides the rest, breathing
+   * slowly and out of step with the next dealer. `waistY` is where the cut sits; returns the head's top.
+   */
+  private placeDealer(key: string, x: number, waistY: number, dir: number, tableId: string, depth: number): number {
+    const sh = DEALER_SHEETS[key];
+    const footY = sh.frameHeight * sh.originY;
+    const feet = waistY + (footY - DEALER_WAIST_FRAME_Y) * sh.scale;
+    const sprite = this.add.sprite(x, feet, `dl-${key}`, dir).setOrigin(0.5, sh.originY).setScale(sh.scale).setDepth(depth);
+    sprite.setCrop(0, 0, sh.frameWidth, DEALER_WAIST_FRAME_Y);
+    sprite.setName(`dealer:${tableId}`);
+    this.tweens.add({
+      targets: sprite, scaleY: sh.scale * 1.012, y: feet + 0.6, duration: 1900, yoyo: true, repeat: -1,
+      ease: 'Sine.inOut', delay: hashOf(tableId) % 1900,
+    });
+    return feet - footY * sh.scale;
   }
 
   private drawFigure(g: Phaser.GameObjects.Graphics, x: number, y: number, color: number, dealer = false) {
@@ -561,6 +577,32 @@ export class FloorScene extends Phaser.Scene {
         a.tx = p.x;
         a.ty = p.y;
       }
+    }
+    // League teammates stand at the tables they've been sent to.
+    const perTable = new Map<string, number>();
+    for (const r of store.teams?.roster ?? []) {
+      if (r.status !== 'active' || !r.tableId) continue;
+      const def = tableById(r.tableId);
+      const t = teammateById(r.id);
+      if (!def || !t) continue;
+      const k = perTable.get(def.id) ?? 0;
+      perTable.set(def.id, k + 1);
+      const spot = seatTile(def, MATE_SPOTS[k % MATE_SPOTS.length]);
+      const id = `npc:${r.id}`;
+      const p: FloorPlayer = {
+        id, name: `${t.name.split(' ')[0]} ★`, color: 0, x: spot.x, y: spot.y, online: true, status: 'active', seatedAt: def.id,
+        team: r.team, mood: moodFor(r.bankroll - r.loan), avatar: mateAvatar(r.id),
+      };
+      seen.add(id);
+      let a = this.avatars.get(id);
+      if (!a) {
+        a = this.makeAvatar(p);
+        a.dir = facing(def.tile.x - spot.x, def.tile.y - spot.y);
+        this.avatars.set(id, a);
+      }
+      this.paintAvatar(a, p, false);
+      a.tx = spot.x;
+      a.ty = spot.y;
     }
     for (const [id, a] of this.avatars) {
       if (!seen.has(id)) {

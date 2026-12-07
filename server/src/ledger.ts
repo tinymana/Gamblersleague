@@ -86,7 +86,12 @@ export interface SettleEvents {
   /** Players who busted and were fronted a loan instead of being eliminated. */
   loaned: string[];
   winner: string | null;
+  /** Players whose winning streak just reached a milestone (5, 10, 15 …). */
+  streaks?: { playerId: string; streak: number }[];
 }
+
+/** A hot streak is announced every this many rounds won in a row. */
+export const STREAK_STEP = 5;
 
 const hashToken = (t: string) => createHash('sha256').update(t).digest('hex');
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -399,17 +404,28 @@ export class Ledger {
     return tx(this.db, () => {
       const claim = this.db.prepare("UPDATE rounds SET status = 'settled', settled_at = ?, summary = ? WHERE id = ? AND status = 'open'").run(now(), JSON.stringify(summary ?? null), roundId);
       if (Number(claim.changes) !== 1) return { settled: false, players: [], eliminated: [], loaned: [], winner: null };
-      const wagers = this.db.prepare("SELECT id, player_id FROM wagers WHERE round_id = ? AND status = 'open'").all(roundId) as { id: string; player_id: string }[];
+      const wagers = this.db.prepare("SELECT id, player_id, amount FROM wagers WHERE round_id = ? AND status = 'open'").all(roundId) as { id: string; player_id: string; amount: number }[];
       const players = new Set<string>();
+      const net = new Map<string, number>();
       for (const w of wagers) {
         const pay = payouts.get(w.id) ?? 0;
         if (!Number.isSafeInteger(pay) || pay < 0) throw new Error(`bad payout ${pay}`);
         this.db.prepare("UPDATE wagers SET status = 'settled', payout = ?, detail = ? WHERE id = ? AND status = 'open'").run(pay, details?.has(w.id) ? JSON.stringify(details.get(w.id)) : null, w.id);
         this.credit(w.player_id, pay, 'payout', w.id, `payout:${w.id}`);
         players.add(w.player_id);
+        net.set(w.player_id, (net.get(w.player_id) ?? 0) + pay - w.amount);
+      }
+      // Hot streaks: a round won adds one, a round lost resets, a push leaves it be.
+      const streaks: { playerId: string; streak: number }[] = [];
+      for (const [pid, n] of net) {
+        if (n === 0) continue;
+        if (n < 0) { this.db.prepare('UPDATE players SET streak = 0 WHERE id = ?').run(pid); continue; }
+        this.db.prepare('UPDATE players SET streak = streak + 1, best_streak = MAX(best_streak, streak + 1) WHERE id = ?').run(pid);
+        const s = (this.db.prepare('SELECT streak FROM players WHERE id = ?').get(pid) as { streak: number }).streak;
+        if (s % STREAK_STEP === 0) streaks.push({ playerId: pid, streak: s });
       }
       const ev = this.evaluate([...players]);
-      return { settled: true, players: [...players], ...ev };
+      return { settled: true, players: [...players], ...ev, streaks };
     });
   }
 
@@ -566,7 +582,7 @@ export class Ledger {
       }
       for (const p of players) {
         const delta = LEAGUE.startingBankroll - p.wallet;
-        this.db.prepare("UPDATE players SET wallet = ?, loan = 0, loans_taken = 0, loan_defaulted = 0, status = 'active' WHERE id = ?").run(LEAGUE.startingBankroll, p.id);
+        this.db.prepare("UPDATE players SET wallet = ?, loan = 0, loans_taken = 0, loan_defaulted = 0, status = 'active', streak = 0, best_streak = 0 WHERE id = ?").run(LEAGUE.startingBankroll, p.id);
         this.db.prepare('INSERT INTO ledger (player_id, delta, kind, ref, balance_after, idem, at) VALUES (?, ?, ?, ?, ?, ?, ?)')
           .run(p.id, delta, 'season-reset', `season-${club.season + 1}`, LEAGUE.startingBankroll, `season:${code}:${club.season + 1}:${p.id}`, now());
       }
@@ -598,6 +614,24 @@ export class Ledger {
   }
 
   /** Test/admin helper: set a wallet directly via a ledger grant. */
+  /** A player lends chips to a league teammate: out of the wallet, not a wager. */
+  lendToTeammate(playerId: string, amount: number, ref: string): boolean {
+    if (!Number.isSafeInteger(amount) || amount <= 0) return false;
+    return tx(this.db, () => {
+      if (this.db.prepare('SELECT 1 FROM ledger WHERE idem = ?').get(`mate-loan:${ref}`)) return false;
+      const res = this.db.prepare("UPDATE players SET wallet = wallet - ? WHERE id = ? AND wallet >= ? AND status = 'active'").run(amount, playerId, amount);
+      if (Number(res.changes) !== 1) return false;
+      const bal = this.player(playerId)!.wallet;
+      this.db.prepare('INSERT INTO ledger (player_id, delta, kind, ref, balance_after, idem, at) VALUES (?, ?, ?, ?, ?, ?, ?)').run(playerId, -amount, 'mate-loan', ref, bal, `mate-loan:${ref}`, now());
+      return true;
+    });
+  }
+
+  /** A teammate pays a player back (with their thank-you). */
+  repayFromTeammate(playerId: string, amount: number, ref: string): boolean {
+    return tx(this.db, () => this.credit(playerId, amount, 'mate-repay', ref, `mate-repay:${ref}`));
+  }
+
   grant(playerId: string, amount: number, ref: string): void {
     tx(this.db, () => this.credit(playerId, amount, 'grant', ref, `grant:${playerId}:${ref}`));
   }

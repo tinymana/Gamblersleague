@@ -792,7 +792,7 @@
     }
    ],
    "print": [],
-   "summary": "Fade in the spotlight and podium. Drop the trophy onto the podium with a short ease-out. Select the winner\u2019s confetti color and lift in the title."
+   "summary": "Fade in the spotlight and podium. Drop the trophy onto the podium with a short ease-out. Select the winner’s confetti color and lift in the title."
   },
   {
    "id": "red-vs-blue",
@@ -2238,7 +2238,7 @@
     }
    ],
    "print": [],
-   "summary": "Show one team\u2019s subtly torn banner. Give it a short downward jolt and drop the corresponding chips out of frame."
+   "summary": "Show one team’s subtly torn banner. Give it a short downward jolt and drop the corresponding chips out of frame."
   },
   {
    "id": "hot-streak",
@@ -2323,13 +2323,13 @@
     }
    ],
    "print": [],
-   "summary": "Use one 1024 \u00d7 256 flame ribbon below the character\u2019s name tag. Fade it up, add a slow horizontal drift, and fade it out. The plate is optional for a standalone overlay."
+   "summary": "Use one 1024 × 256 flame ribbon below the character’s name tag. Fade it up, add a slow horizontal drift, and fade it out. The plate is optional for a standalone overlay."
   },
   {
-   "id": "vera-intro",
+   "id": "rival-intro",
    "layers": [
     {
-     "file": "vera-intro/background.webp",
+     "file": "rival-intro/background.webp",
      "size": [
       1920,
       1080
@@ -2353,7 +2353,7 @@
      ]
     },
     {
-     "file": "vera-intro/vera-character.webp",
+     "file": "rival-intro/rival-character.webp",
      "size": [
       790,
       1020
@@ -2377,7 +2377,7 @@
      ]
     },
     {
-     "file": "vera-intro/ledger-close-up.webp",
+     "file": "rival-intro/ledger-close-up.webp",
      "size": [
       800,
       570
@@ -2399,35 +2399,22 @@
       800,
       570
      ]
-    },
-    {
-     "file": "vera-intro/title.webp",
-     "size": [
-      1600,
-      224
-     ],
-     "rect": [
-      172,
-      848,
-      1576,
-      204
-     ],
-     "pivot": [
-      0.5,
-      0.5
-     ],
-     "parallaxDepth": 0.92,
-     "entrance": "scale",
-     "durationMs": 570,
-     "bakedText": "VERA 'THE LEDGER' VALE",
-     "sourceSize": [
-      1600,
-      224
-     ]
     }
    ],
-   "print": [],
-   "summary": "Slide Vera in from the left, then scale the closed ledger cutaway into the right. Use a timed snapping sound or short camera impulse at the cutaway. Reveal the name at the end."
+   "print": [
+    {
+     "value": "rivalName",
+     "rect": [
+      172,
+      872,
+      1576,
+      150
+     ],
+     "alignment": "center",
+     "example": "DOMINIQUE “THE LEDGER” KESSLER"
+    }
+   ],
+   "summary": "Slide the High Limit rival in from the left, then scale the closed ledger cutaway into the right. The rival's name prints at the end."
   },
   {
    "id": "bot-intros",
@@ -2705,7 +2692,7 @@
      }
     }
    ],
-   "summary": "Select one character card and scale it into view. Print the game-provided character name on that card\u2019s blank nameplate."
+   "summary": "Select one character card and scale it into view. Print the game-provided character name on that card’s blank nameplate."
   }
  ]
 }

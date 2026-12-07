@@ -186,9 +186,9 @@ function extraFor(game: string, ds: WagerDetail[], bets: number): StatLine[] {
       { label: 'Hands against friends', value: fmt(count(hd, (d) => d.vsPeople > 0)) },
     ];
   }
-  if (game === 'craps' || game === 'sic-bo' || game === 'big-six' || game === 'keno' || game === 'bingo') {
-    const rd = ds.filter((d): d is Extract<WagerDetail, { g: 'craps' | 'sic-bo' | 'big-six' | 'keno' | 'bingo' }> => d.g === game);
-    const label = (spot: string) => (game === 'craps' ? CRAPS_LABEL[spot as CrapsBet] : game === 'sic-bo' ? SICBO_LABEL(spot) : game === 'big-six' ? WHEEL_LABEL[spot as WheelSpot] : game === 'bingo' ? 'Bingo card' : `Pick ${spot.split('-')[1]}`) ?? spot;
+  if (game === 'craps' || game === 'sic-bo' || game === 'big-six' || game === 'keno' || game === 'bingo' || game === 'red-dog') {
+    const rd = ds.filter((d): d is Extract<WagerDetail, { g: 'craps' | 'sic-bo' | 'big-six' | 'keno' | 'bingo' | 'red-dog' }> => d.g === game);
+    const label = (spot: string) => (game === 'craps' ? CRAPS_LABEL[spot as CrapsBet] : game === 'sic-bo' ? SICBO_LABEL(spot) : game === 'big-six' ? WHEEL_LABEL[spot as WheelSpot] : game === 'bingo' ? 'Bingo card' : game === 'red-dog' ? (spot === 'raised' ? 'Raised' : 'Ante only') : `Pick ${spot.split('-')[1]}`) ?? spot;
     const lines: StatLine[] = [
       { label: game === 'keno' ? 'Tickets played' : 'Bets placed', value: fmt(rd.length) },
       { label: game === 'keno' ? 'Tickets that paid' : 'Bets that won', value: pct(count(rd, (d) => d.hit), rd.length) },

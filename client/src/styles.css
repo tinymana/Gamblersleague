@@ -755,3 +755,16 @@ details > summary { cursor: pointer; margin-top: 10px; font-weight: 700; min-hei
 .dealer-badge span { display: flex; flex-direction: column; line-height: 1.1; font-size: 13px; font-weight: 700; white-space: nowrap; }
 .dealer-badge small { font-size: 10px; color: #d4a017; text-transform: uppercase; letter-spacing: .08em; font-weight: 800; }
 @media (max-width: 560px) { .dealer-badge span { display: none; } .dealer-badge { padding: 2px; margin-right: 4px; } .dealer-badge img { width: 34px; height: 34px; } }
+
+/* ---- a teammate asks for a loan (Vegas Stakes style) ---- */
+.mate-ask { position: fixed; left: 50%; bottom: max(16px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 70; width: min(640px, calc(100vw - 24px));
+  display: flex; gap: 14px; padding: 14px; border-radius: 18px; background: rgba(8,12,24,.96); border: 2px solid #2a3a5c; box-shadow: 0 18px 50px rgba(0,0,0,.6); animation: pop-in .25s ease-out; }
+.mate-ask.red { border-color: #ff3b4e; }
+.mate-ask.blue { border-color: #2f8cff; }
+.mate-ask-face { width: 96px; height: 96px; border-radius: 14px; object-fit: cover; flex: none; }
+.mate-ask-body { flex: 1; min-width: 0; }
+.ask-text { margin: 4px 0 10px; font-size: 16px; line-height: 1.4; min-height: 3em; }
+.mate-ask-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+.mate-ask-buttons .btn { min-height: 44px; }
+.mate-ask .meta { font-size: 11px; }
+@media (max-width: 520px) { .mate-ask { flex-direction: column; align-items: flex-start; } .mate-ask-face { width: 64px; height: 64px; } .mate-ask-buttons .btn { flex: 1 1 40%; } }

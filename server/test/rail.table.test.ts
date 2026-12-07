@@ -12,6 +12,8 @@ const { Ledger } = await import('../src/ledger.js');
 const { CrapsTable, SicBoTable } = await import('../src/tables/diceTables.js');
 const { KenoTable, WheelTable } = await import('../src/tables/drawTables.js');
 const { BingoTable } = await import('../src/tables/bingoTable.js');
+const { RedDogTable } = await import('../src/tables/redDogTable.js');
+const { rdPayout } = await import('../../shared/src/reddog.js');
 const { LEAGUE, tableById } = await import('../../shared/src/config.js');
 const { WHEEL_SEGMENTS } = await import('../../shared/src/draws.js');
 
@@ -184,5 +186,36 @@ describe('bingo', () => {
     expect(wallet(s, s.a.id)).toBe(1000 - 40 + paid);
     expect(v.myBets.every((b) => typeof b.hits === 'number')).toBe(true);
     expect(s.balanced()).toBe(true);
+  });
+});
+
+describe('Red Dog', () => {
+  it('ante, the spread, a raise while it’s up, and the payout the rules say', () => {
+    const s = setup();
+    const t = new RedDogTable(tableById('rd-1')!, s.runtime);
+    const T = LEAGUE.timers;
+    t.join(s.a.id);
+    // Play hands until one opens with a spread, then raise on it.
+    for (let hand = 0; hand < 40; hand++) {
+      expect(t.handle(s.a.id, op('rd-1', { op: 'bet', spot: 'ante', amount: 10 }))).toBeNull();
+      vi.advanceTimersByTime(T.redDogBetMs + 10);
+      const v = t.view(s.a.id);
+      expect(v.cards).toHaveLength(2);
+      if (v.deciding) {
+        expect(t.handle(s.a.id, op('rd-1', { op: 'raise' }))).toBeNull();
+        expect(t.handle(s.a.id, op('rd-1', { op: 'raise' }))).toMatch(/already raised/);
+        expect(t.view(s.a.id).myBets[0]).toMatchObject({ amount: 10, odds: 10 });
+        vi.advanceTimersByTime(T.redDogDecideMs + T.redDogCardMs * 2 + 10);
+        const r = t.view(s.a.id);
+        expect(r.phase).toBe('result');
+        expect(r.cards).toHaveLength(3);
+        expect(r.myBets[0].payout).toBe(rdPayout(r.cards as never, 10, 10));
+        expect(s.balanced()).toBe(true);
+        return;
+      }
+      expect(t.handle(s.a.id, op('rd-1', { op: 'raise' }))).toMatch(/only raise while the spread/);
+      vi.advanceTimersByTime(T.redDogCardMs * 4 + T.redDogResultMs + 10);
+    }
+    throw new Error('no spread in 40 hands');
   });
 });

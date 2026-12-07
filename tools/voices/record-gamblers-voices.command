@@ -1,5 +1,5 @@
 #!/bin/zsh
-# The Gambler's League — voice recorder (565 lines, about 10,767 credits on Multilingual v2).
+# The Gambler's League — voice recorder (622 lines, about 13,284 credits on Multilingual v2).
 # Run it from Terminal:   zsh ~/Downloads/record-gamblers-voices.command
 # Your ElevenLabs key stays on this Mac. Run it again any time: it skips lines it already has.
 set -u
@@ -16,7 +16,7 @@ WANT_A=(1 0 1 2 0 1 2 0 2 0 2 0 2 0 2)
 
 print ""
 print "The Gambler's League — voice recorder"
-print "565 lines in 15 voices. Files go to: $OUT"
+print "622 lines in 15 voices. Files go to: $OUT"
 print ""
 print -n "Paste your ElevenLabs API key and press Enter (nothing shows while you paste): "
 read -rs KEY
@@ -350,6 +350,23 @@ dealer-woman-mid	house-way	22	IlNldHRpbmcgdGhlIGhvdXNlIHdheS4i
 dealer-woman-mid	both-win	19	IllvdSB3aW4gYm90aCBoYW5kcyEi
 dealer-woman-mid	one-each	24	Ik9uZSBlYWNoLiBUaGF04oCZcyBhIHB1c2guIg==
 dealer-woman-mid	pai-gow	23	IlBhaSBHb3cuIE5vdGhpbmcgaW4gaXQuIg==
+dealer-woman-mid	rd-consecutive	27	IkNvbnNlY3V0aXZlLiBUaGF04oCZcyBhIHB1c2guIg==
+dealer-woman-mid	rd-pair	34	IkEgcGFpciEgTGV04oCZcyBzZWUgaWYgd2UgaGl0IHRocmVlLiI=
+dealer-woman-mid	rd-trips	31	IlRocmVlIG9mIGEga2luZCEgRWxldmVuIHRvIG9uZSEi
+dealer-woman-mid	rd-raise	15	IlJhaXNlIG9yIHN0YW5kPyI=
+dealer-woman-mid	rd-inside	15	Ikluc2lkZSEgV2lubmVyISI=
+dealer-woman-mid	rd-outside	24	Ik91dHNpZGUuIEhvdXNlIHRha2VzIGl0LiI=
+dealer-woman-mid	rd-spread-1	32	IlNwcmVhZCBvZiBvbmUuIFBheXMgZml2ZSB0byBvbmUuIg==
+dealer-woman-mid	rd-spread-2	32	IlNwcmVhZCBvZiB0d28uIFBheXMgZm91ciB0byBvbmUuIg==
+dealer-woman-mid	rd-spread-3	33	IlNwcmVhZCBvZiB0aHJlZS4gUGF5cyB0d28gdG8gb25lLiI=
+dealer-woman-mid	rd-spread-4	27	IlNwcmVhZCBvZiBmb3VyLiBFdmVuIG1vbmV5LiI=
+dealer-woman-mid	rd-spread-5	27	IlNwcmVhZCBvZiBmaXZlLiBFdmVuIG1vbmV5LiI=
+dealer-woman-mid	rd-spread-6	26	IlNwcmVhZCBvZiBzaXguIEV2ZW4gbW9uZXkuIg==
+dealer-woman-mid	rd-spread-7	28	IlNwcmVhZCBvZiBzZXZlbi4gRXZlbiBtb25leS4i
+dealer-woman-mid	rd-spread-8	28	IlNwcmVhZCBvZiBlaWdodC4gRXZlbiBtb25leS4i
+dealer-woman-mid	rd-spread-9	27	IlNwcmVhZCBvZiBuaW5lLiBFdmVuIG1vbmV5LiI=
+dealer-woman-mid	rd-spread-10	26	IlNwcmVhZCBvZiB0ZW4uIEV2ZW4gbW9uZXkuIg==
+dealer-woman-mid	rd-spread-11	29	IlNwcmVhZCBvZiBlbGV2ZW4uIEV2ZW4gbW9uZXkuIg==
 dealer-woman-mid	blinds	14	IkJsaW5kcyBhcmUgaW4uIg==
 dealer-woman-mid	flop	9	IlRoZSBmbG9wLiI=
 dealer-woman-mid	turn	9	IlRoZSB0dXJuLiI=
@@ -551,6 +568,11 @@ red-man-young	cold-1	32	IlJvdWdoIHNlc3Npb24uIEnigJlsbCBnZXQgaXQgYmFjay4i
 red-man-young	cold-2	24	IlRoZSBjYXJkcyBoYXRlIG1lIHRvZGF5LiI=
 red-man-young	broke	45	IknigJltIHRhcHBlZCBvdXQuIEhhZCB0byBib3Jyb3cgZnJvbSB0aGUgaG91c2UuIg==
 red-man-young	team-win	35	IlRoYXTigJlzIG91ciBtb250aCEgR3JlYXQgd29yaywgdGVhbSEi
+red-man-young	ask-1	55	IkhleSBib3NzLCBJ4oCZbSBydW5uaW5nIGxvdy4gQ2FuIHlvdSBzcG90IG1lIGEgZmV3IGNoaXBzPyI=
+red-man-young	ask-2	60	IlJvdWdoIG5pZ2h0LiBMZW5kIG1lIHNvbWUgY2hpcHM/IEnigJlsbCBwYXkgeW91IGJhY2ssIHByb21pc2UuIg==
+red-man-young	thanks	40	IllvdeKAmXJlIGEgbGlmZXNhdmVyLiBJIHdvbuKAmXQgZm9yZ2V0IHRoaXMuIg==
+red-man-young	no-thanks	28	IkZpbmUuIEnigJlsbCBnbyBhc2sgdGhlIGhvdXNlLiI=
+red-man-young	repay	74	IlRvbGQgeW91IEnigJlkIHBheSB5b3UgYmFjay4gVGhlcmXigJlzIGEgbGl0dGxlIHNvbWV0aGluZyBleHRyYSBpbiB0aGVyZSwgdG9vLiI=
 red-man-older	drafted-1	25	IkxldOKAmXMgZ28hIFB1dCBtZSB0byB3b3JrLiI=
 red-man-older	drafted-2	31	Ikdvb2QgcGljay4gWW91IHdvbuKAmXQgcmVncmV0IGl0LiI=
 red-man-older	drafted-3	28	IknigJltIGluLiBQb2ludCBtZSBhdCBhIHRhYmxlLiI=
@@ -565,6 +587,11 @@ red-man-older	cold-1	32	IlJvdWdoIHNlc3Npb24uIEnigJlsbCBnZXQgaXQgYmFjay4i
 red-man-older	cold-2	24	IlRoZSBjYXJkcyBoYXRlIG1lIHRvZGF5LiI=
 red-man-older	broke	45	IknigJltIHRhcHBlZCBvdXQuIEhhZCB0byBib3Jyb3cgZnJvbSB0aGUgaG91c2UuIg==
 red-man-older	team-win	35	IlRoYXTigJlzIG91ciBtb250aCEgR3JlYXQgd29yaywgdGVhbSEi
+red-man-older	ask-1	55	IkhleSBib3NzLCBJ4oCZbSBydW5uaW5nIGxvdy4gQ2FuIHlvdSBzcG90IG1lIGEgZmV3IGNoaXBzPyI=
+red-man-older	ask-2	60	IlJvdWdoIG5pZ2h0LiBMZW5kIG1lIHNvbWUgY2hpcHM/IEnigJlsbCBwYXkgeW91IGJhY2ssIHByb21pc2UuIg==
+red-man-older	thanks	40	IllvdeKAmXJlIGEgbGlmZXNhdmVyLiBJIHdvbuKAmXQgZm9yZ2V0IHRoaXMuIg==
+red-man-older	no-thanks	28	IkZpbmUuIEnigJlsbCBnbyBhc2sgdGhlIGhvdXNlLiI=
+red-man-older	repay	74	IlRvbGQgeW91IEnigJlkIHBheSB5b3UgYmFjay4gVGhlcmXigJlzIGEgbGl0dGxlIHNvbWV0aGluZyBleHRyYSBpbiB0aGVyZSwgdG9vLiI=
 red-woman-young	drafted-1	25	IkxldOKAmXMgZ28hIFB1dCBtZSB0byB3b3JrLiI=
 red-woman-young	drafted-2	31	Ikdvb2QgcGljay4gWW91IHdvbuKAmXQgcmVncmV0IGl0LiI=
 red-woman-young	drafted-3	28	IknigJltIGluLiBQb2ludCBtZSBhdCBhIHRhYmxlLiI=
@@ -579,6 +606,11 @@ red-woman-young	cold-1	32	IlJvdWdoIHNlc3Npb24uIEnigJlsbCBnZXQgaXQgYmFjay4i
 red-woman-young	cold-2	24	IlRoZSBjYXJkcyBoYXRlIG1lIHRvZGF5LiI=
 red-woman-young	broke	45	IknigJltIHRhcHBlZCBvdXQuIEhhZCB0byBib3Jyb3cgZnJvbSB0aGUgaG91c2UuIg==
 red-woman-young	team-win	35	IlRoYXTigJlzIG91ciBtb250aCEgR3JlYXQgd29yaywgdGVhbSEi
+red-woman-young	ask-1	55	IkhleSBib3NzLCBJ4oCZbSBydW5uaW5nIGxvdy4gQ2FuIHlvdSBzcG90IG1lIGEgZmV3IGNoaXBzPyI=
+red-woman-young	ask-2	60	IlJvdWdoIG5pZ2h0LiBMZW5kIG1lIHNvbWUgY2hpcHM/IEnigJlsbCBwYXkgeW91IGJhY2ssIHByb21pc2UuIg==
+red-woman-young	thanks	40	IllvdeKAmXJlIGEgbGlmZXNhdmVyLiBJIHdvbuKAmXQgZm9yZ2V0IHRoaXMuIg==
+red-woman-young	no-thanks	28	IkZpbmUuIEnigJlsbCBnbyBhc2sgdGhlIGhvdXNlLiI=
+red-woman-young	repay	74	IlRvbGQgeW91IEnigJlkIHBheSB5b3UgYmFjay4gVGhlcmXigJlzIGEgbGl0dGxlIHNvbWV0aGluZyBleHRyYSBpbiB0aGVyZSwgdG9vLiI=
 red-woman-older	drafted-1	25	IkxldOKAmXMgZ28hIFB1dCBtZSB0byB3b3JrLiI=
 red-woman-older	drafted-2	31	Ikdvb2QgcGljay4gWW91IHdvbuKAmXQgcmVncmV0IGl0LiI=
 red-woman-older	drafted-3	28	IknigJltIGluLiBQb2ludCBtZSBhdCBhIHRhYmxlLiI=
@@ -593,6 +625,11 @@ red-woman-older	cold-1	32	IlJvdWdoIHNlc3Npb24uIEnigJlsbCBnZXQgaXQgYmFjay4i
 red-woman-older	cold-2	24	IlRoZSBjYXJkcyBoYXRlIG1lIHRvZGF5LiI=
 red-woman-older	broke	45	IknigJltIHRhcHBlZCBvdXQuIEhhZCB0byBib3Jyb3cgZnJvbSB0aGUgaG91c2UuIg==
 red-woman-older	team-win	35	IlRoYXTigJlzIG91ciBtb250aCEgR3JlYXQgd29yaywgdGVhbSEi
+red-woman-older	ask-1	55	IkhleSBib3NzLCBJ4oCZbSBydW5uaW5nIGxvdy4gQ2FuIHlvdSBzcG90IG1lIGEgZmV3IGNoaXBzPyI=
+red-woman-older	ask-2	60	IlJvdWdoIG5pZ2h0LiBMZW5kIG1lIHNvbWUgY2hpcHM/IEnigJlsbCBwYXkgeW91IGJhY2ssIHByb21pc2UuIg==
+red-woman-older	thanks	40	IllvdeKAmXJlIGEgbGlmZXNhdmVyLiBJIHdvbuKAmXQgZm9yZ2V0IHRoaXMuIg==
+red-woman-older	no-thanks	28	IkZpbmUuIEnigJlsbCBnbyBhc2sgdGhlIGhvdXNlLiI=
+red-woman-older	repay	74	IlRvbGQgeW91IEnigJlkIHBheSB5b3UgYmFjay4gVGhlcmXigJlzIGEgbGl0dGxlIHNvbWV0aGluZyBleHRyYSBpbiB0aGVyZSwgdG9vLiI=
 blue-man-young	drafted-1	25	IkxldOKAmXMgZ28hIFB1dCBtZSB0byB3b3JrLiI=
 blue-man-young	drafted-2	31	Ikdvb2QgcGljay4gWW91IHdvbuKAmXQgcmVncmV0IGl0LiI=
 blue-man-young	drafted-3	28	IknigJltIGluLiBQb2ludCBtZSBhdCBhIHRhYmxlLiI=
@@ -607,6 +644,11 @@ blue-man-young	cold-1	32	IlJvdWdoIHNlc3Npb24uIEnigJlsbCBnZXQgaXQgYmFjay4i
 blue-man-young	cold-2	24	IlRoZSBjYXJkcyBoYXRlIG1lIHRvZGF5LiI=
 blue-man-young	broke	45	IknigJltIHRhcHBlZCBvdXQuIEhhZCB0byBib3Jyb3cgZnJvbSB0aGUgaG91c2UuIg==
 blue-man-young	team-win	35	IlRoYXTigJlzIG91ciBtb250aCEgR3JlYXQgd29yaywgdGVhbSEi
+blue-man-young	ask-1	55	IkhleSBib3NzLCBJ4oCZbSBydW5uaW5nIGxvdy4gQ2FuIHlvdSBzcG90IG1lIGEgZmV3IGNoaXBzPyI=
+blue-man-young	ask-2	60	IlJvdWdoIG5pZ2h0LiBMZW5kIG1lIHNvbWUgY2hpcHM/IEnigJlsbCBwYXkgeW91IGJhY2ssIHByb21pc2UuIg==
+blue-man-young	thanks	40	IllvdeKAmXJlIGEgbGlmZXNhdmVyLiBJIHdvbuKAmXQgZm9yZ2V0IHRoaXMuIg==
+blue-man-young	no-thanks	28	IkZpbmUuIEnigJlsbCBnbyBhc2sgdGhlIGhvdXNlLiI=
+blue-man-young	repay	74	IlRvbGQgeW91IEnigJlkIHBheSB5b3UgYmFjay4gVGhlcmXigJlzIGEgbGl0dGxlIHNvbWV0aGluZyBleHRyYSBpbiB0aGVyZSwgdG9vLiI=
 blue-man-older	drafted-1	25	IkxldOKAmXMgZ28hIFB1dCBtZSB0byB3b3JrLiI=
 blue-man-older	drafted-2	31	Ikdvb2QgcGljay4gWW91IHdvbuKAmXQgcmVncmV0IGl0LiI=
 blue-man-older	drafted-3	28	IknigJltIGluLiBQb2ludCBtZSBhdCBhIHRhYmxlLiI=
@@ -621,6 +663,11 @@ blue-man-older	cold-1	32	IlJvdWdoIHNlc3Npb24uIEnigJlsbCBnZXQgaXQgYmFjay4i
 blue-man-older	cold-2	24	IlRoZSBjYXJkcyBoYXRlIG1lIHRvZGF5LiI=
 blue-man-older	broke	45	IknigJltIHRhcHBlZCBvdXQuIEhhZCB0byBib3Jyb3cgZnJvbSB0aGUgaG91c2UuIg==
 blue-man-older	team-win	35	IlRoYXTigJlzIG91ciBtb250aCEgR3JlYXQgd29yaywgdGVhbSEi
+blue-man-older	ask-1	55	IkhleSBib3NzLCBJ4oCZbSBydW5uaW5nIGxvdy4gQ2FuIHlvdSBzcG90IG1lIGEgZmV3IGNoaXBzPyI=
+blue-man-older	ask-2	60	IlJvdWdoIG5pZ2h0LiBMZW5kIG1lIHNvbWUgY2hpcHM/IEnigJlsbCBwYXkgeW91IGJhY2ssIHByb21pc2UuIg==
+blue-man-older	thanks	40	IllvdeKAmXJlIGEgbGlmZXNhdmVyLiBJIHdvbuKAmXQgZm9yZ2V0IHRoaXMuIg==
+blue-man-older	no-thanks	28	IkZpbmUuIEnigJlsbCBnbyBhc2sgdGhlIGhvdXNlLiI=
+blue-man-older	repay	74	IlRvbGQgeW91IEnigJlkIHBheSB5b3UgYmFjay4gVGhlcmXigJlzIGEgbGl0dGxlIHNvbWV0aGluZyBleHRyYSBpbiB0aGVyZSwgdG9vLiI=
 blue-woman-young	drafted-1	25	IkxldOKAmXMgZ28hIFB1dCBtZSB0byB3b3JrLiI=
 blue-woman-young	drafted-2	31	Ikdvb2QgcGljay4gWW91IHdvbuKAmXQgcmVncmV0IGl0LiI=
 blue-woman-young	drafted-3	28	IknigJltIGluLiBQb2ludCBtZSBhdCBhIHRhYmxlLiI=
@@ -635,6 +682,11 @@ blue-woman-young	cold-1	32	IlJvdWdoIHNlc3Npb24uIEnigJlsbCBnZXQgaXQgYmFjay4i
 blue-woman-young	cold-2	24	IlRoZSBjYXJkcyBoYXRlIG1lIHRvZGF5LiI=
 blue-woman-young	broke	45	IknigJltIHRhcHBlZCBvdXQuIEhhZCB0byBib3Jyb3cgZnJvbSB0aGUgaG91c2UuIg==
 blue-woman-young	team-win	35	IlRoYXTigJlzIG91ciBtb250aCEgR3JlYXQgd29yaywgdGVhbSEi
+blue-woman-young	ask-1	55	IkhleSBib3NzLCBJ4oCZbSBydW5uaW5nIGxvdy4gQ2FuIHlvdSBzcG90IG1lIGEgZmV3IGNoaXBzPyI=
+blue-woman-young	ask-2	60	IlJvdWdoIG5pZ2h0LiBMZW5kIG1lIHNvbWUgY2hpcHM/IEnigJlsbCBwYXkgeW91IGJhY2ssIHByb21pc2UuIg==
+blue-woman-young	thanks	40	IllvdeKAmXJlIGEgbGlmZXNhdmVyLiBJIHdvbuKAmXQgZm9yZ2V0IHRoaXMuIg==
+blue-woman-young	no-thanks	28	IkZpbmUuIEnigJlsbCBnbyBhc2sgdGhlIGhvdXNlLiI=
+blue-woman-young	repay	74	IlRvbGQgeW91IEnigJlkIHBheSB5b3UgYmFjay4gVGhlcmXigJlzIGEgbGl0dGxlIHNvbWV0aGluZyBleHRyYSBpbiB0aGVyZSwgdG9vLiI=
 blue-woman-older	drafted-1	25	IkxldOKAmXMgZ28hIFB1dCBtZSB0byB3b3JrLiI=
 blue-woman-older	drafted-2	31	Ikdvb2QgcGljay4gWW91IHdvbuKAmXQgcmVncmV0IGl0LiI=
 blue-woman-older	drafted-3	28	IknigJltIGluLiBQb2ludCBtZSBhdCBhIHRhYmxlLiI=
@@ -649,6 +701,11 @@ blue-woman-older	cold-1	32	IlJvdWdoIHNlc3Npb24uIEnigJlsbCBnZXQgaXQgYmFjay4i
 blue-woman-older	cold-2	24	IlRoZSBjYXJkcyBoYXRlIG1lIHRvZGF5LiI=
 blue-woman-older	broke	45	IknigJltIHRhcHBlZCBvdXQuIEhhZCB0byBib3Jyb3cgZnJvbSB0aGUgaG91c2UuIg==
 blue-woman-older	team-win	35	IlRoYXTigJlzIG91ciBtb250aCEgR3JlYXQgd29yaywgdGVhbSEi
+blue-woman-older	ask-1	55	IkhleSBib3NzLCBJ4oCZbSBydW5uaW5nIGxvdy4gQ2FuIHlvdSBzcG90IG1lIGEgZmV3IGNoaXBzPyI=
+blue-woman-older	ask-2	60	IlJvdWdoIG5pZ2h0LiBMZW5kIG1lIHNvbWUgY2hpcHM/IEnigJlsbCBwYXkgeW91IGJhY2ssIHByb21pc2UuIg==
+blue-woman-older	thanks	40	IllvdeKAmXJlIGEgbGlmZXNhdmVyLiBJIHdvbuKAmXQgZm9yZ2V0IHRoaXMuIg==
+blue-woman-older	no-thanks	28	IkZpbmUuIEnigJlsbCBnbyBhc2sgdGhlIGhvdXNlLiI=
+blue-woman-older	repay	74	IlRvbGQgeW91IEnigJlkIHBheSB5b3UgYmFjay4gVGhlcmXigJlzIGEgbGl0dGxlIHNvbWV0aGluZyBleHRyYSBpbiB0aGVyZSwgdG9vLiI=
 GL_LINES
 )
 need=0; todo=0

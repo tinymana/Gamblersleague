@@ -1,5 +1,5 @@
 /** One club's live state: connections, floor positions, seating and tables. */
-import { League } from './league.js';
+import { League, type Ask, type Repaid } from './league.js';
 import { teammateById } from '../../shared/src/teammates.js';
 import type { WebSocket } from 'ws';
 import { FLOOR, inBounds, isBlocked, seatTile } from '../../shared/src/floor.js';
@@ -20,6 +20,7 @@ import { HoldemTable } from './tables/holdemTable.js';
 import { CrapsTable, SicBoTable } from './tables/diceTables.js';
 import { KenoTable, WheelTable } from './tables/drawTables.js';
 import { BingoTable } from './tables/bingoTable.js';
+import { RedDogTable } from './tables/redDogTable.js';
 import { SlotTable } from './tables/slotTable.js';
 import type { GameTable } from './tables/types.js';
 
@@ -45,7 +46,7 @@ export class ClubRuntime {
   /** Red vs Blue: legacy totals, this month's race and both rosters. */
   teamBoard(): TeamBoard {
     const m = this.ledger.teamSeason(this.code);
-    return { ...this.ledger.teamBoard(this.code), month: { ...m, winner: this.ledger.club(this.code)!.winner_team, goal: LEAGUE.goal }, roster: this.league.view(this.code) };
+    return { ...this.ledger.teamBoard(this.code), month: { ...m, winner: this.ledger.club(this.code)!.winner_team, goal: LEAGUE.goal }, roster: this.league.view(this.code), asks: this.league.asks(this.code) };
   }
 
   /** After teammates play or a settlement: the first team to a billion wins the month. */
@@ -54,9 +55,19 @@ export class ClubRuntime {
     if (team) this.broadcast({ t: 'toast', text: `🏆 Team ${team === 'red' ? 'Red' : 'Blue'} is worth a billion combined. They win the month!`, tone: 'win' });
   }
 
+  /** A teammate's numbers changed outside the minute timer (stood up from a live poker seat). */
+  teamsChanged(): void {
+    this.broadcast({ t: 'teams', board: this.teamBoard() });
+  }
+
   /** Teammates played sessions (from the server's minute timer). */
-  teammatesPlayed(results: { npcId: string; sessions: number; net: number }[]): void {
-    if (!results.length) return;
+  teammatesPlayed(results: { npcId: string; sessions: number; net: number }[], money?: { asked: Ask[]; repaid: Repaid[] }): void {
+    for (const r of money?.repaid ?? []) {
+      const t = teammateById(r.npcId);
+      this.toastPlayer(r.playerId, `${t?.name ?? 'Your teammate'} paid you back ${fmt(r.amount)} plus ${fmt(r.thanks)} for trusting them.`, 'win');
+      this.refreshPlayer(r.playerId);
+    }
+    if (!results.length && !money?.asked.length && !money?.repaid.length) return;
     this.checkTeamBillion();
     this.broadcast({ t: 'teams', board: this.teamBoard() });
   }
@@ -79,6 +90,7 @@ export class ClubRuntime {
       if (def.game === 'big-six') this.games.set(def.id, new WheelTable(def, this));
       if (def.game === 'keno') this.games.set(def.id, new KenoTable(def, this));
       if (def.game === 'bingo') this.games.set(def.id, new BingoTable(def, this));
+      if (def.game === 'red-dog') this.games.set(def.id, new RedDogTable(def, this));
     }
   }
 
@@ -208,6 +220,13 @@ export class ClubRuntime {
         if (e) return err(e);
         const t = teammateById(String(msg.npcId))!;
         this.broadcast({ t: 'toast', text: `${this.nameOf(pid)} drafted ${t.name} for Team ${t.team === 'red' ? 'Red' : 'Blue'}.`, tone: 'info' });
+        this.broadcast({ t: 'teams', board: this.teamBoard() });
+        return;
+      }
+      case 'team.lend': {
+        const e = this.league.answer(this.code, pid, String(msg.askId), Number(msg.amount) || 0);
+        if (e) return err(e);
+        this.refreshPlayer(pid);
         this.broadcast({ t: 'teams', board: this.teamBoard() });
         return;
       }
@@ -376,6 +395,11 @@ export class ClubRuntime {
     this.broadcast({ t: 'leaderboard', rows: this.leaderboard() });
     this.checkTeamBillion();
     this.broadcast({ t: 'teams', board: this.teamBoard() });
+    for (const s of ev.streaks ?? []) {
+      const p = this.ledger.player(s.playerId);
+      this.broadcast({ t: 'streak', playerId: s.playerId, name: p?.name ?? '?', team: p?.team ?? null, streak: s.streak });
+      this.broadcast({ t: 'toast', text: `🔥 ${this.nameOf(s.playerId)} is on fire: ${s.streak} wins in a row!`, tone: 'info' }, s.playerId);
+    }
     for (const pid of ev.loaned) {
       this.broadcast({ t: 'toast', text: `${this.nameOf(pid)} went bust and took the house loan.`, tone: 'warn' }, pid);
       this.toastPlayer(pid, `You’re out of chips — the house fronts you a ${fmt(LEAGUE.loan.amount)}-chip loan. Repay it from the menu before the month ends, or it comes off your team’s legacy.`, 'warn');

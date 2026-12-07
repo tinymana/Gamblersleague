@@ -135,3 +135,34 @@ describe('poker variant tables', () => {
     }, 120_000);
   }
 });
+
+describe('league teammates in the bot seats', () => {
+  it('drafted teammates sit in first with their own bankroll, and their result goes to the team', async () => {
+    vi.useFakeTimers();
+    const { League, LIVE_SEATS } = await import('../src/league.js');
+    const { ledger, club, runtime } = fakeClub();
+    const league = new League(ledger);
+    const alice = ledger.createPlayer(club.code, 'Alice', 1, { x: 0, y: 0 }).player;
+    ledger.setTeam(alice.id, 'red');
+    expect(league.draft(club.code, alice.id, 'red-10')).toBeNull(); // the poker shark
+    league.assign(club.code, alice.id, 'red-10', 'holdem-1');
+    let changed = 0;
+    const t = new HoldemTable(tableById('holdem-1')!, { ...runtime, league, teamsChanged: () => changed++ } as never);
+    expect(t.sit(alice.id)).toBeNull();
+    const v = t.view(alice.id) as HoldemView;
+    const mate = v.seats.find((s) => s.mate === 'red-10');
+    expect(mate).toMatchObject({ bot: true, team: 'red', name: 'Mei Lin' });
+    expect(LIVE_SEATS.has(`${club.code}:red-10`)).toBe(true);
+    for (let i = 0; i < 400; i++) vi.advanceTimersByTime(1000);
+    t.leave(alice.id);
+    for (let i = 0; i < 60; i++) vi.advanceTimersByTime(1000);
+    expect(LIVE_SEATS.has(`${club.code}:red-10`)).toBe(false);
+    const row = league.view(club.code)[0];
+    const logged = (ledger.db.prepare("SELECT COALESCE(SUM(net), 0) s FROM teammate_log WHERE npc_id = 'red-10'").get() as { s: number }).s;
+    expect(row.bankroll).toBe(1000 + logged);
+    expect(ledger.teamBoard(club.code).season.red).toBe(ledger.teamBoard(club.code).members.find((m) => m.id === alice.id)!.net + logged);
+    expect(changed).toBeGreaterThan(0);
+    const a = ledger.audit(alice.id);
+    expect(a.wallet).toBe(a.ledgerSum);
+  }, 60_000);
+});

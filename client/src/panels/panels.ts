@@ -17,9 +17,10 @@ import { crapsScreen, kenoScreen, sicBoScreen, wheelScreen } from './rail';
 import { closeSpinPopup, spinPopup } from './spinPopup';
 import { bingoScreen } from './bingo';
 import { leagueScreen } from './league';
+import { redDogScreen } from './reddog';
 
 /** Open-rail games: walk up and bet, no seat. */
-const RAIL_GAMES = new Set<string>(['craps', 'sic-bo', 'big-six', 'keno', 'bingo']);
+const RAIL_GAMES = new Set<string>(['craps', 'sic-bo', 'big-six', 'keno', 'bingo', 'red-dog']);
 import { audio } from '../audio';
 import { CUTSCENE_LIST, playCutscene, type CutsceneId } from '../cutscenes';
 import { CUTSCENES_OFF_KEY, cutscenesOff } from '../cutsceneTriggers';
@@ -207,6 +208,7 @@ export class Panels implements HouseCtx {
         if (st.kind === 'big-six') return wheelScreen(this, def, st);
         if (st.kind === 'keno') return kenoScreen(this, def, st);
         if (st.kind === 'bingo') return bingoScreen(this, def, st);
+        if (st.kind === 'red-dog') return redDogScreen(this, def, st);
         return paiGowScreen(this, def, st);
       }
       case 'leaderboard': return v.tab === 'teams' ? this.teamsBoard() : v.tab === 'league' ? this.league() : this.leaderboard();

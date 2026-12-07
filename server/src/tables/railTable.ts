@@ -54,7 +54,7 @@ export abstract class RailTable implements GameTable {
   private deadline: number | null = null;
 
   /** Ledger game id and analytics key. */
-  protected abstract readonly game: 'craps' | 'sic-bo' | 'big-six' | 'keno' | 'bingo';
+  protected abstract readonly game: 'craps' | 'sic-bo' | 'big-six' | 'keno' | 'bingo' | 'red-dog';
   protected abstract timing(): RailTiming;
   /** Validate and place a bet (call `put`). Returns an error message, or null. */
   protected abstract bet(pid: string, op: GameOp): string | null;
@@ -67,7 +67,15 @@ export abstract class RailTable implements GameTable {
   protected abstract label(b: RailBet): string;
   /** After every bet is resolved (craps moves its point and shooter here). */
   protected afterResolve(): void {}
+  /** How long to hold after reveal step `shown` (default: the timing's step length). Red Dog holds for decisions. */
+  protected stepDelay(_shown: number): number {
+    return this.timing().stepMs;
+  }
+
   /** Whether the next window should open even with nobody watching (never, by default). */
+  /** Called as each reveal step goes out (Red Dog deals its third card here). */
+  protected afterStep(_shown: number): void {}
+
   protected keepRolling(): boolean {
     return false;
   }
@@ -173,10 +181,10 @@ export abstract class RailTable implements GameTable {
   }
 
   private step(): void {
-    const t = this.timing();
     this.shown++;
+    this.afterStep(this.shown);
     this.push();
-    this.setTimer(t.stepMs, () => (this.shown < t.steps ? this.step() : this.settle()));
+    this.setTimer(this.stepDelay(this.shown), () => (this.shown < this.timing().steps ? this.step() : this.settle()));
   }
 
   private settle(): void {
