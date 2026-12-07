@@ -3,6 +3,13 @@
 Newest first. The website's Dev Notes read the top entries of this file
 (`## version — Date · Title`, then top-level bullets).
 
+## 0.4.0 — December 6, 2026 · Pick your player, wear your team, borrow freely
+
+- **Pick your player**: choose from six people when you join, and change any time from the menu. Everyone sees who you picked walking the floor.
+- **Team shirts**: your shirt is your side's colour, red or blue, on the floor and in the picker.
+- **House loans, any time**: borrow 1,000 chips whenever you like, as often as you like, and busting fronts one automatically, so nobody is knocked out anymore. Loans count against your net worth. Anything still owed when the month ends comes off your team's all-time Red vs Blue total for good. The board shows what each side has written off.
+- Player sprites load only when someone on the floor needs them, which keeps phones quick.
+
 ## 0.3.1 — December 6, 2026 · Your golfer walks the floor
 
 - **Real player model**: every player on the floor is now the studio's Meshy golfer, animated with the Mixamo walk from ARENA 50 and turning in eight directions.

@@ -1,4 +1,5 @@
 import type { Mood } from './mood.js';
+import type { AvatarId } from './avatars.js';
 /** WebSocket message shapes shared by server and client. All chip amounts are integers. */
 import type { BjAction, BjOutcome } from './blackjack.js';
 import type { CardView } from './cards.js';
@@ -16,6 +17,8 @@ export interface TeamBoard {
   season: Record<Team, number>;
   /** Every club in the league, all-time (totals only). */
   league: Record<Team, number>;
+  /** Loans left unpaid at season end, written off against each team (this club, all-time). */
+  debts: Record<Team, number>;
   members: { id: string; name: string; team: Team; net: number }[];
 }
 
@@ -33,12 +36,14 @@ export interface PlayerSelf {
   /** Season loan still owed. */
   loan: number;
   /** Loans still available this season. */
-  loansLeft: number;
+  /** Loans taken this season (any number is allowed). */
+  loansTaken: number;
   status: PlayerStatus;
   x: number;
   y: number;
   seatedAt: string | null;
   team: Team | null;
+  avatar: AvatarId;
 }
 
 export interface FloorPlayer {
@@ -53,6 +58,8 @@ export interface FloorPlayer {
   team: Team | null;
   /** Walk style from how they're doing: sad, walk, happy, strut. */
   mood: Mood;
+  /** Which person they walk the floor as. */
+  avatar: AvatarId;
 }
 
 export interface ClubInfo {
@@ -234,9 +241,10 @@ export type GameView = StudView | BacView | PgView;
 
 export type C2S =
   | { t: 'resume'; token: string }
-  | { t: 'create'; club: string; name: string; team?: Team }
-  | { t: 'join'; code: string; name: string; team?: Team }
+  | { t: 'create'; club: string; name: string; team?: Team; avatar?: AvatarId }
+  | { t: 'join'; code: string; name: string; team?: Team; avatar?: AvatarId }
   | { t: 'team'; team: Team }
+  | { t: 'avatar'; avatar: AvatarId }
   | { t: 'profile'; playerId: string; scope: 'season' | 'all' }
   | { t: 'move'; x: number; y: number }
   | { t: 'watch'; tableId: string | null }
@@ -247,6 +255,7 @@ export type C2S =
   | { t: 'bj.act'; action: BjAction }
   | { t: 'rl.bet'; kind: string; numbers: number[]; amount: number }
   | { t: 'rl.clear' }
+  | { t: 'loan.take' }
   | { t: 'loan.repay'; amount: number }
   | { t: 'sit'; tableId: string }
   | { t: 'unsit' }

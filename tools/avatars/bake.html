@@ -14,6 +14,9 @@ const MODEL = q.get('model') ?? '../../art/models/golfer-male.glb';
 const ANIM = q.get('anim') ?? '../../art/animations';
 const WALK = q.get('walk') ?? 'Walking';
 const IDLE = q.get('idle') ?? 'mx_Idle';
+const TEAM = q.get('team') ?? 'none';
+// Team shirt colours (sRGB): a touch deeper than the floor rings so they read on white light.
+const SHIRT = { red: '#d4142f', blue: '#1f6fe0' }[TEAM] ?? null;
 const log = (...a) => console.log('LOG', ...a.map((x) => (typeof x === 'string' ? x : JSON.stringify(x))));
 const out = {};
 
@@ -142,7 +145,32 @@ geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(skinWeight, 4));
 
 const rest = bones.map((b) => [b, b.position.clone(), b.quaternion.clone()]);
 const restPose = () => { for (const [b, p, q2] of rest) { b.position.copy(p); b.quaternion.copy(q2); } root.updateMatrixWorld(true); };
-const skinned = new THREE.SkinnedMesh(geo, new THREE.MeshBasicMaterial({ map: mat.map, color: mat.color ?? 0xffffff }));
+// Rest-pose height of every vertex (0 feet … 1 head) so the shader can find the shirt.
+const restT = new Float32Array(N);
+for (let v = 0; v < N; v++) restT[v] = pos.getY(v) / H;
+geo.setAttribute('aRestT', new THREE.BufferAttribute(restT, 1));
+const material = new THREE.MeshBasicMaterial({ map: mat.map, color: mat.color ?? 0xffffff });
+if (SHIRT) {
+  const shirt = new THREE.Color(SHIRT);
+  material.onBeforeCompile = (sh) => {
+    sh.uniforms.uShirt = { value: shirt };
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute float aRestT;\nvarying float vRestT;')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRestT = aRestT;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uShirt;\nvarying float vRestT;')
+      .replace('#include <map_fragment>', `#include <map_fragment>
+        {
+          vec3 c = diffuseColor.rgb;
+          float lum = dot(c, vec3(0.2126, 0.7152, 0.0722));
+          float sat = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
+          // Pale, unsaturated texels between the waist and the collar: the white shirt.
+          float band = smoothstep(0.49, 0.52, vRestT) * (1.0 - smoothstep(0.855, 0.875, vRestT));
+          float m = band * smoothstep(0.10, 0.24, lum) * (1.0 - smoothstep(0.10, 0.20, sat / max(lum, 0.05)));
+          vec3 tinted = uShirt * clamp(lum / 0.72, 0.0, 1.25);
+          diffuseColor.rgb = mix(c, tinted, m);
+        }`);
+  };
+}
+const skinned = new THREE.SkinnedMesh(geo, material);
 const skeleton = new THREE.Skeleton(bones);
 skinned.bind(skeleton, new THREE.Matrix4());
 skinned.frustumCulled = false;
@@ -225,6 +253,22 @@ if (MODE === 'check') {
     }
   }
   out.atlas = atlas.toDataURL('image/png');
+  // Picker portrait: idle, a little turned, waist up, at eye level.
+  {
+    const PW = 200, PH = 240;
+    renderer.setSize(PW * 2, PH * 2);
+    const half = 0.25 * H;
+    const pc = new THREE.OrthographicCamera(-half * PW / PH, half * PW / PH, half, -half, 0.1, 50);
+    pc.position.set(0, 0.76 * H + Math.sin(0.12) * 10, Math.cos(0.12) * 10);
+    pc.lookAt(0, 0.76 * H, 0);
+    pose(idleClip, 0);
+    root.rotation.y = 0.35; root.updateMatrixWorld(true);
+    renderer.render(scene, pc);
+    const pcv = document.createElement('canvas'); pcv.width = PW; pcv.height = PH;
+    const px = pcv.getContext('2d'); px.imageSmoothingQuality = 'high';
+    px.drawImage(renderer.domElement, 0, 0, PW, PH);
+    out.portrait = pcv.toDataURL('image/png');
+  }
   out.meta = {
     frameWidth: FW, frameHeight: FH, originX: 0.5, originY: FOOT / FH, scale: 0.5,
     walkFrames: WALK_FRAMES, idleFrame: WALK_FRAMES, cols, rows: 8,

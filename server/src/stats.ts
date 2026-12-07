@@ -47,7 +47,7 @@ export function buildProfile(ledger: Ledger, playerId: string, scope: 'season' |
   const seasonsPlayed = (ledger.db.prepare(`SELECT COUNT(DISTINCT r.season) n FROM wagers w JOIN rounds r ON r.id = w.round_id WHERE w.player_id = ?`).get(playerId) as { n: number }).n;
   const championships = (ledger.db.prepare('SELECT COUNT(*) n FROM seasons WHERE champion_id = ?').get(playerId) as { n: number }).n;
   const teamContribution = p.team
-    ? (ledger.db.prepare(`SELECT COALESCE(SUM(payout - amount), 0) s FROM wagers WHERE player_id = ? AND status = 'settled' AND team = ?`).get(playerId, p.team) as { s: number }).s
+    ? (ledger.db.prepare(`SELECT COALESCE(SUM(payout - amount), 0) s FROM wagers WHERE player_id = ? AND status = 'settled' AND team = ?`).get(playerId, p.team) as { s: number }).s - ledger.playerDebt(playerId)
     : 0;
   const inPlay = ledger.inPlay(playerId);
   return {

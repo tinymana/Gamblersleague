@@ -80,11 +80,12 @@ export const LEAGUE = {
   goal: 1_000_000_000,
   maxPlayersPerClub: 8,
   /**
-   * Bust loan: hitting zero (nothing in play) grants a loan instead of ending the run.
-   * Owed chips count against net worth (rank, rooms, leaderboard, the billion finish).
-   * Unpaid when the season is won = defaulted. Bust again with no loans left = spectator.
+   * House loans: take 1,000 chips any time, as often as you like, and busting (zero chips,
+   * nothing in play) fronts one automatically, so nobody is ever knocked out. Owed chips count
+   * against net worth (rank, rooms, leaderboard, the billion finish). Whatever is still owed when
+   * the month ends is a default, and it comes off the player's team on the all-time Red vs Blue board.
    */
-  loan: { amount: 1_000, maxPerSeason: 1 },
+  loan: { amount: 1_000 },
   /** Luck is announced but inactive until gear arrives (League Play milestone). */
   luck: { enabled: false, baseBonusPct: 0, capPct: 15 },
   ranks: [

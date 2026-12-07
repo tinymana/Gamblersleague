@@ -28,19 +28,17 @@ Jokers for Pai Gow are not in the card pack yet. They'll be separate assets when
 
 ## Player avatars
 
-Floor avatars are baked sprite sheets, not live 3D. `tools/avatars/bake.mjs` loads a static T-pose
-Meshy model (`art/models/*.glb`). It fits a Mixamo skeleton from a walk clip to the model and skins it
-automatically. It then renders 8 directions (S SE E NE N NW W SW) × 12 walk frames plus an idle frame,
-at the floor's 30° isometric angle.
+Floor avatars are baked sprite sheets, not live 3D. There are six people, `woman-1`, `woman-2` and `man-1` to `man-4`. They come from the studio's Meshy exports, optimised to about 1.2 MB each in `art/models/` with gltf-transform (1024 px WebP textures).
+
+`tools/avatars/bake.mjs` fits a Mixamo skeleton from the walk clip to the T-pose mesh and skins it automatically. For every walk mood it renders 8 directions (S SE E NE N NW W SW) × 12 walk frames plus an idle frame, at the floor's 30° isometric angle. Each mood comes in a red and a blue team shirt, recoloured in the shader between waist and collar so socks and shoes stay white, plus a white walk for players with no team yet. It also renders a portrait for the picker.
 
 ```
-node tools/avatars/bake.mjs golfer-male art/models/golfer-male.glb mx_Idle \
+node tools/avatars/bake.mjs man-1 art/models/man-1.glb mx_Idle \
   walk=Walking happy=Happy_Walk sad=Sad_Walk strut=Strut_Walking
-node tools/avatars/bake.mjs golfer-male art/models/golfer-male.glb mx_Idle walk=Walking --check
+node tools/avatars/bake.mjs man-1 art/models/man-1.glb mx_Idle walk=Walking --check
 ```
 
 - Clips live in `art/animations/` and are all standard Mixamo (65 bones). Root motion is removed when baking.
-- Sheets go to `client/public/assets/avatars/<model>/<style>.webp`. Their sizes and strides go to `client/src/floor/avatarSheets.json`, which the floor reads.
-- Styles map to the walk mood in `shared/src/mood.ts`: sad, walk, happy and strut.
-- To add the female model, bake it under a new name. The floor gives each player a model from their id.
+- Sheets go to `client/public/assets/avatars/<id>/<team>-<mood>.webp`, along with `portrait-<team>.webp`. Their sizes and strides go to `client/src/floor/avatarSheets.json`. The list of people players can pick is `shared/src/avatars.ts`.
+- Moods map to net worth in `shared/src/mood.ts`.
 - Unused clips are kept for later: Walking_1, Walking_2, Standard_Walk, Walking_Backwards, Walking_Turn_180 and Start_Walking.

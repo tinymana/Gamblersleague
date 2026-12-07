@@ -148,12 +148,45 @@ describe('bust loan', () => {
     expect(ledger.audit(a.id)).toEqual({ wallet: 1000, ledgerSum: 1000 });
   });
 
-  it('a second bust with no loans left ends the run', () => {
+  it('every bust fronts another loan: nobody is knocked out', () => {
     const { ledger, club, a } = setup();
     bust(ledger, club.code, a.id);
     const ev = bust(ledger, club.code, a.id);
-    expect(ev.eliminated).toEqual([a.id]);
-    expect(ledger.player(a.id)!.status).toBe('spectator');
+    expect(ev.loaned).toEqual([a.id]);
+    expect(ev.eliminated).toEqual([]);
+    expect(ledger.player(a.id)).toMatchObject({ wallet: 1000, loan: 2000, loans_taken: 2, status: 'active' });
+    expect(ledger.bankroll(a.id)).toBe(-1000);
+    expect(ledger.audit(a.id)).toEqual({ wallet: 1000, ledgerSum: 1000 });
+  });
+
+  it('lends 1,000 any time, as often as asked, without changing net worth', () => {
+    const { ledger, a } = setup();
+    expect(ledger.takeLoan(a.id)).toBe(true);
+    expect(ledger.takeLoan(a.id)).toBe(true);
+    expect(ledger.player(a.id)).toMatchObject({ wallet: 3000, loan: 2000, loans_taken: 2 });
+    expect(ledger.bankroll(a.id)).toBe(1000);
+    expect(ledger.audit(a.id)).toEqual({ wallet: 3000, ledgerSum: 3000 });
+    expect(ledger.takeLoan('nobody')).toBe(false);
+  });
+
+  it('loans still owed at month end come off the borrower’s team, for good', () => {
+    const { ledger, club, a, b } = setup();
+    ledger.db.prepare("UPDATE clubs SET season_key = '2026-12' WHERE code = ?").run(club.code);
+    ledger.setTeam(a.id, 'red');
+    ledger.setTeam(b.id, 'blue');
+    ledger.takeLoan(a.id);
+    ledger.takeLoan(a.id);
+    ledger.repayLoan(a.id, 500); // Ace still owes 1,500
+    ledger.takeLoan(b.id);
+    ledger.repayLoan(b.id, 1000); // Bee paid back in full
+    ledger.rolloverSeason(club.code, '2027-01');
+    const board = ledger.teamBoard(club.code);
+    expect(board.debts).toEqual({ red: 1500, blue: 0 });
+    expect(board.club).toEqual({ red: -1500, blue: 0 });
+    expect(board.league.red).toBe(-1500);
+    expect(board.members.find((m) => m.id === a.id)!.net).toBe(-1500);
+    expect(ledger.playerDebt(a.id)).toBe(1500);
+    expect(ledger.player(a.id)).toMatchObject({ loan: 0, wallet: 1000 }); // the new month starts clean
   });
 
   it('repays from the wallet, partially or in full, never more than owed', () => {
@@ -188,7 +221,7 @@ describe('bust loan', () => {
     expect(ledger.leaderboard(club.code).find((x) => x.id === b.id)).toMatchObject({ bankroll: 0, loan: 1000 });
   });
 
-  it('players eliminated before loans existed get their loan on startup', () => {
+  it('players knocked out under the old rules get a loan and are back in on startup', () => {
     const { ledger, a } = setup();
     ledger.db.prepare("UPDATE players SET wallet = 0, status = 'spectator' WHERE id = ?").run(a.id);
     expect(ledger.grantMissedLoans()).toEqual([a.id]);

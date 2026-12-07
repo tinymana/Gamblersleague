@@ -5,6 +5,7 @@
  * Bankroll = wallet + open wagers. Nothing is counted twice: a chip is either in the wallet or in
  * exactly one open wager.
  */
+import { isAvatar, type AvatarId } from '../../shared/src/avatars.js';
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { LEAGUE } from '../../shared/src/config.js';
 import { seasonKey } from '../../shared/src/season.js';
@@ -25,6 +26,7 @@ export interface PlayerRow {
   loans_taken: number;
   loan_defaulted: number;
   team: Team | null;
+  avatar: string | null;
 }
 
 export type Team = 'red' | 'blue';
@@ -171,25 +173,37 @@ export class Ledger {
   }
 
   /**
-   * Startup sweep for players who were eliminated before loans existed (or whose bust was never
-   * evaluated): grant their loan if they have one left.
+   * Startup sweep: anyone busted with nothing in play (or knocked out under the old one-loan
+   * rule) is fronted a loan and back in the game.
    */
   grantMissedLoans(): string[] {
     return tx(this.db, () => {
-      const rows = this.db.prepare("SELECT id FROM players WHERE wallet = 0").all() as { id: string }[];
+      const rows = this.db.prepare("SELECT id FROM players WHERE wallet = 0 OR status = 'spectator'").all() as { id: string }[];
       const out: string[] = [];
       for (const { id } of rows) {
-        if (this.inPlay(id) > 0) continue;
         const p = this.player(id)!;
-        if (p.loans_taken >= LEAGUE.loan.maxPerSeason) continue;
-        this.grantLoan(id);
-        out.push(id);
+        if (p.wallet === 0 && this.inPlay(id) === 0) {
+          this.grantLoan(id);
+          out.push(id);
+        } else if (p.status === 'spectator') {
+          this.db.prepare("UPDATE players SET status = 'active' WHERE id = ?").run(id);
+          out.push(id);
+        }
       }
       return out;
     });
   }
 
-  /** Call inside tx. Fronts the season loan and reactivates the run. */
+  /** Take a house loan on request: always available, any number of times. */
+  takeLoan(playerId: string): boolean {
+    return tx(this.db, () => {
+      if (!this.player(playerId)) return false;
+      this.grantLoan(playerId);
+      return true;
+    });
+  }
+
+  /** Call inside tx. Fronts a loan and makes sure the player is in the game. */
   private grantLoan(id: string): void {
     const p = this.player(id)!;
     const n = p.loans_taken + 1;
@@ -228,29 +242,52 @@ export class Ledger {
   }
 
   /** Pick Red or Blue. Locked once chosen. */
+  /** Who they walk the floor as; can be changed any time. */
+  setAvatar(playerId: string, avatar: AvatarId): boolean {
+    if (!isAvatar(avatar)) return false;
+    return Number(this.db.prepare('UPDATE players SET avatar = ? WHERE id = ?').run(avatar, playerId).changes) === 1;
+  }
+
   setTeam(playerId: string, team: Team): boolean {
     if (!TEAMS.includes(team)) return false;
     return Number(this.db.prepare('UPDATE players SET team = ? WHERE id = ? AND team IS NULL').run(team, playerId).changes) === 1;
   }
 
-  private teamSum(where: string, ...args: (string | number)[]): TeamTotals {
+  /** Net table results per team, less loans its players left unpaid at season end. */
+  private teamSum(where: string, debtWhere: string, ...args: (string | number)[]): TeamTotals {
     const rows = this.db.prepare(`SELECT w.team AS team, COALESCE(SUM(w.payout - w.amount), 0) AS net FROM wagers w
       JOIN rounds r ON r.id = w.round_id WHERE w.status = 'settled' AND w.team IS NOT NULL ${where} GROUP BY w.team`).all(...args) as { team: Team; net: number }[];
+    const debts = this.db.prepare(`SELECT team, COALESCE(SUM(amount), 0) AS owed FROM team_debts d WHERE 1 = 1 ${debtWhere} GROUP BY team`).all(...args) as { team: Team; owed: number }[];
     const out: TeamTotals = { red: 0, blue: 0 };
     for (const r of rows) out[r.team] = r.net;
+    for (const d of debts) if (d.team in out) out[d.team] -= d.owed;
     return out;
+  }
+
+  /** Unpaid loans written off against each team (club, all-time). */
+  teamDebts(code: string): TeamTotals {
+    const out: TeamTotals = { red: 0, blue: 0 };
+    for (const d of this.db.prepare('SELECT team, SUM(amount) AS owed FROM team_debts WHERE club_code = ? GROUP BY team').all(code) as { team: Team; owed: number }[]) if (d.team in out) out[d.team] = d.owed;
+    return out;
+  }
+
+  /** What one player has cost their team in unpaid loans, all-time. */
+  playerDebt(playerId: string): number {
+    return (this.db.prepare('SELECT COALESCE(SUM(amount), 0) AS s FROM team_debts WHERE player_id = ?').get(playerId) as { s: number }).s;
   }
 
   /** Red vs Blue: net table results per team (club all-time, club this season, league-wide all-time). */
   teamBoard(code: string) {
     const club = this.club(code)!;
     const members = this.db.prepare(`SELECT p.id, p.name, p.team, COALESCE((SELECT SUM(w.payout - w.amount) FROM wagers w
-        WHERE w.player_id = p.id AND w.status = 'settled' AND w.team = p.team), 0) AS net
+        WHERE w.player_id = p.id AND w.status = 'settled' AND w.team = p.team), 0)
+        - COALESCE((SELECT SUM(d.amount) FROM team_debts d WHERE d.player_id = p.id AND d.team = p.team), 0) AS net
       FROM players p WHERE p.club_code = ? AND p.team IS NOT NULL ORDER BY net DESC`).all(code) as { id: string; name: string; team: Team; net: number }[];
     return {
-      club: this.teamSum('AND r.club_code = ?', code),
-      season: this.teamSum('AND r.club_code = ? AND r.season = ?', code, club.season),
-      league: this.teamSum(''),
+      club: this.teamSum('AND r.club_code = ?', 'AND d.club_code = ?', code),
+      season: this.teamSum('AND r.club_code = ? AND r.season = ?', 'AND d.club_code = ? AND d.season = ?', code, club.season),
+      league: this.teamSum('', ''),
+      debts: this.teamDebts(code),
       members,
     };
   }
@@ -344,8 +381,8 @@ export class Ledger {
   }
 
   /**
-   * After settlement: a zero wallet with nothing left in play is a bust. The first bust of the
-   * season fronts a loan; a bust with no loans left ends the run (spectator).
+   * After settlement: a zero wallet with nothing left in play is a bust, and the house fronts
+   * another loan. (`eliminated` stays for older clients; it's always empty now.)
    * The first verified billion net worth in a club season is recorded once; anyone still owing
    * a loan at that moment is marked as defaulted.
    */
@@ -358,13 +395,9 @@ export class Ledger {
       if (!p || p.status !== 'active') continue;
       const inPlay = this.inPlay(id);
       if (p.wallet === 0 && inPlay === 0) {
-        if (p.loans_taken < LEAGUE.loan.maxPerSeason) {
-          this.grantLoan(id);
-          loaned.push(id);
-        } else {
-          this.db.prepare("UPDATE players SET status = 'spectator' WHERE id = ? AND status = 'active'").run(id);
-          eliminated.push(id);
-        }
+        // Busting always fronts another loan: nobody is knocked out of the season.
+        this.grantLoan(id);
+        loaned.push(id);
         continue;
       }
       if (p.wallet + inPlay - p.loan >= LEAGUE.goal) {
@@ -385,7 +418,8 @@ export class Ledger {
 
   /**
    * End a club's season: refund anything still in play, record final standings by net worth
-   * (loans still owed count against it and are marked defaulted), crown the champion, then reset
+   * (loans still owed count against it, are marked defaulted and come off the borrower's team on
+   * the Red vs Blue board), crown the champion, then reset
    * everyone to the starting bankroll for the new month. Idempotent per season.
    */
   rolloverSeason(code: string, newKey: string): SeasonRow | null {
@@ -407,6 +441,12 @@ export class Ledger {
       const ins = this.db.prepare('INSERT OR IGNORE INTO seasons (club_code, season, season_key, champion_id, champion_name, champion_net, billion_id, standings, ended_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)')
         .run(row.club_code, row.season, row.season_key, row.champion_id, row.champion_name, row.champion_net, row.billion_id, row.standings, row.ended_at);
       if (Number(ins.changes) !== 1) return null;
+      // Unpaid loans are written off against the borrower's team, for good.
+      for (const p of players) {
+        if (p.loan > 0 && p.team) {
+          this.db.prepare('INSERT OR IGNORE INTO team_debts (club_code, season, player_id, team, amount, at) VALUES (?, ?, ?, ?, ?, ?)').run(code, club.season, p.id, p.team, p.loan, now());
+        }
+      }
       for (const p of players) {
         const delta = LEAGUE.startingBankroll - p.wallet;
         this.db.prepare("UPDATE players SET wallet = ?, loan = 0, loans_taken = 0, loan_defaulted = 0, status = 'active' WHERE id = ?").run(LEAGUE.startingBankroll, p.id);

@@ -1,6 +1,6 @@
 {
-  "golfer-male": {
-    "model": "art/models/golfer-male.glb",
+  "woman-1": {
+    "model": "art/models/woman-1.glb",
     "idle": "mx_Idle",
     "frameWidth": 144,
     "frameHeight": 224,
@@ -20,30 +20,475 @@
     ],
     "pixelsPerMetre": 52,
     "styles": {
-      "walk": {
+      "red-walk": {
         "clip": "Walking",
-        "url": "assets/avatars/golfer-male/walk.webp",
+        "url": "assets/avatars/woman-1/red-walk.webp",
+        "cycleSeconds": 0.967,
+        "strideMetres": 1.689
+      },
+      "red-happy": {
+        "clip": "Happy_Walk",
+        "url": "assets/avatars/woman-1/red-happy.webp",
+        "cycleSeconds": 1.1,
+        "strideMetres": 1.911
+      },
+      "red-sad": {
+        "clip": "Sad_Walk",
+        "url": "assets/avatars/woman-1/red-sad.webp",
+        "cycleSeconds": 1.467,
+        "strideMetres": 1.233
+      },
+      "red-strut": {
+        "clip": "Strut_Walking",
+        "url": "assets/avatars/woman-1/red-strut.webp",
+        "cycleSeconds": 1.433,
+        "strideMetres": 1.448
+      },
+      "blue-walk": {
+        "clip": "Walking",
+        "url": "assets/avatars/woman-1/blue-walk.webp",
+        "cycleSeconds": 0.967,
+        "strideMetres": 1.689
+      },
+      "blue-happy": {
+        "clip": "Happy_Walk",
+        "url": "assets/avatars/woman-1/blue-happy.webp",
+        "cycleSeconds": 1.1,
+        "strideMetres": 1.911
+      },
+      "blue-sad": {
+        "clip": "Sad_Walk",
+        "url": "assets/avatars/woman-1/blue-sad.webp",
+        "cycleSeconds": 1.467,
+        "strideMetres": 1.233
+      },
+      "blue-strut": {
+        "clip": "Strut_Walking",
+        "url": "assets/avatars/woman-1/blue-strut.webp",
+        "cycleSeconds": 1.433,
+        "strideMetres": 1.448
+      },
+      "none-walk": {
+        "clip": "Walking",
+        "url": "assets/avatars/woman-1/none-walk.webp",
+        "cycleSeconds": 0.967,
+        "strideMetres": 1.689
+      }
+    },
+    "portraits": {
+      "red": "assets/avatars/woman-1/portrait-red.webp",
+      "blue": "assets/avatars/woman-1/portrait-blue.webp",
+      "none": "assets/avatars/woman-1/portrait-none.webp"
+    }
+  },
+  "woman-2": {
+    "model": "art/models/woman-2.glb",
+    "idle": "mx_Idle",
+    "frameWidth": 144,
+    "frameHeight": 224,
+    "originY": 0.8482142857142857,
+    "scale": 0.5,
+    "walkFrames": 12,
+    "cols": 13,
+    "dirs": [
+      "S",
+      "SE",
+      "E",
+      "NE",
+      "N",
+      "NW",
+      "W",
+      "SW"
+    ],
+    "pixelsPerMetre": 52,
+    "styles": {
+      "red-walk": {
+        "clip": "Walking",
+        "url": "assets/avatars/woman-2/red-walk.webp",
+        "cycleSeconds": 0.967,
+        "strideMetres": 1.69
+      },
+      "red-happy": {
+        "clip": "Happy_Walk",
+        "url": "assets/avatars/woman-2/red-happy.webp",
+        "cycleSeconds": 1.1,
+        "strideMetres": 1.912
+      },
+      "red-sad": {
+        "clip": "Sad_Walk",
+        "url": "assets/avatars/woman-2/red-sad.webp",
+        "cycleSeconds": 1.467,
+        "strideMetres": 1.234
+      },
+      "red-strut": {
+        "clip": "Strut_Walking",
+        "url": "assets/avatars/woman-2/red-strut.webp",
+        "cycleSeconds": 1.433,
+        "strideMetres": 1.449
+      },
+      "blue-walk": {
+        "clip": "Walking",
+        "url": "assets/avatars/woman-2/blue-walk.webp",
+        "cycleSeconds": 0.967,
+        "strideMetres": 1.69
+      },
+      "blue-happy": {
+        "clip": "Happy_Walk",
+        "url": "assets/avatars/woman-2/blue-happy.webp",
+        "cycleSeconds": 1.1,
+        "strideMetres": 1.912
+      },
+      "blue-sad": {
+        "clip": "Sad_Walk",
+        "url": "assets/avatars/woman-2/blue-sad.webp",
+        "cycleSeconds": 1.467,
+        "strideMetres": 1.234
+      },
+      "blue-strut": {
+        "clip": "Strut_Walking",
+        "url": "assets/avatars/woman-2/blue-strut.webp",
+        "cycleSeconds": 1.433,
+        "strideMetres": 1.449
+      },
+      "none-walk": {
+        "clip": "Walking",
+        "url": "assets/avatars/woman-2/none-walk.webp",
+        "cycleSeconds": 0.967,
+        "strideMetres": 1.69
+      }
+    },
+    "portraits": {
+      "red": "assets/avatars/woman-2/portrait-red.webp",
+      "blue": "assets/avatars/woman-2/portrait-blue.webp",
+      "none": "assets/avatars/woman-2/portrait-none.webp"
+    }
+  },
+  "man-1": {
+    "model": "art/models/man-1.glb",
+    "idle": "mx_Idle",
+    "frameWidth": 144,
+    "frameHeight": 224,
+    "originY": 0.8482142857142857,
+    "scale": 0.5,
+    "walkFrames": 12,
+    "cols": 13,
+    "dirs": [
+      "S",
+      "SE",
+      "E",
+      "NE",
+      "N",
+      "NW",
+      "W",
+      "SW"
+    ],
+    "pixelsPerMetre": 52,
+    "styles": {
+      "red-walk": {
+        "clip": "Walking",
+        "url": "assets/avatars/man-1/red-walk.webp",
         "cycleSeconds": 0.967,
         "strideMetres": 1.66
       },
-      "happy": {
+      "red-happy": {
         "clip": "Happy_Walk",
-        "url": "assets/avatars/golfer-male/happy.webp",
+        "url": "assets/avatars/man-1/red-happy.webp",
         "cycleSeconds": 1.1,
         "strideMetres": 1.878
       },
-      "sad": {
+      "red-sad": {
         "clip": "Sad_Walk",
-        "url": "assets/avatars/golfer-male/sad.webp",
+        "url": "assets/avatars/man-1/red-sad.webp",
         "cycleSeconds": 1.467,
         "strideMetres": 1.212
       },
-      "strut": {
+      "red-strut": {
         "clip": "Strut_Walking",
-        "url": "assets/avatars/golfer-male/strut.webp",
+        "url": "assets/avatars/man-1/red-strut.webp",
         "cycleSeconds": 1.433,
         "strideMetres": 1.423
+      },
+      "blue-walk": {
+        "clip": "Walking",
+        "url": "assets/avatars/man-1/blue-walk.webp",
+        "cycleSeconds": 0.967,
+        "strideMetres": 1.66
+      },
+      "blue-happy": {
+        "clip": "Happy_Walk",
+        "url": "assets/avatars/man-1/blue-happy.webp",
+        "cycleSeconds": 1.1,
+        "strideMetres": 1.878
+      },
+      "blue-sad": {
+        "clip": "Sad_Walk",
+        "url": "assets/avatars/man-1/blue-sad.webp",
+        "cycleSeconds": 1.467,
+        "strideMetres": 1.212
+      },
+      "blue-strut": {
+        "clip": "Strut_Walking",
+        "url": "assets/avatars/man-1/blue-strut.webp",
+        "cycleSeconds": 1.433,
+        "strideMetres": 1.423
+      },
+      "none-walk": {
+        "clip": "Walking",
+        "url": "assets/avatars/man-1/none-walk.webp",
+        "cycleSeconds": 0.967,
+        "strideMetres": 1.66
       }
+    },
+    "portraits": {
+      "red": "assets/avatars/man-1/portrait-red.webp",
+      "blue": "assets/avatars/man-1/portrait-blue.webp",
+      "none": "assets/avatars/man-1/portrait-none.webp"
+    }
+  },
+  "man-2": {
+    "model": "art/models/man-2.glb",
+    "idle": "mx_Idle",
+    "frameWidth": 144,
+    "frameHeight": 224,
+    "originY": 0.8482142857142857,
+    "scale": 0.5,
+    "walkFrames": 12,
+    "cols": 13,
+    "dirs": [
+      "S",
+      "SE",
+      "E",
+      "NE",
+      "N",
+      "NW",
+      "W",
+      "SW"
+    ],
+    "pixelsPerMetre": 52,
+    "styles": {
+      "red-walk": {
+        "clip": "Walking",
+        "url": "assets/avatars/man-2/red-walk.webp",
+        "cycleSeconds": 0.967,
+        "strideMetres": 1.601
+      },
+      "red-happy": {
+        "clip": "Happy_Walk",
+        "url": "assets/avatars/man-2/red-happy.webp",
+        "cycleSeconds": 1.1,
+        "strideMetres": 1.811
+      },
+      "red-sad": {
+        "clip": "Sad_Walk",
+        "url": "assets/avatars/man-2/red-sad.webp",
+        "cycleSeconds": 1.467,
+        "strideMetres": 1.169
+      },
+      "red-strut": {
+        "clip": "Strut_Walking",
+        "url": "assets/avatars/man-2/red-strut.webp",
+        "cycleSeconds": 1.433,
+        "strideMetres": 1.373
+      },
+      "blue-walk": {
+        "clip": "Walking",
+        "url": "assets/avatars/man-2/blue-walk.webp",
+        "cycleSeconds": 0.967,
+        "strideMetres": 1.601
+      },
+      "blue-happy": {
+        "clip": "Happy_Walk",
+        "url": "assets/avatars/man-2/blue-happy.webp",
+        "cycleSeconds": 1.1,
+        "strideMetres": 1.811
+      },
+      "blue-sad": {
+        "clip": "Sad_Walk",
+        "url": "assets/avatars/man-2/blue-sad.webp",
+        "cycleSeconds": 1.467,
+        "strideMetres": 1.169
+      },
+      "blue-strut": {
+        "clip": "Strut_Walking",
+        "url": "assets/avatars/man-2/blue-strut.webp",
+        "cycleSeconds": 1.433,
+        "strideMetres": 1.373
+      },
+      "none-walk": {
+        "clip": "Walking",
+        "url": "assets/avatars/man-2/none-walk.webp",
+        "cycleSeconds": 0.967,
+        "strideMetres": 1.601
+      }
+    },
+    "portraits": {
+      "red": "assets/avatars/man-2/portrait-red.webp",
+      "blue": "assets/avatars/man-2/portrait-blue.webp",
+      "none": "assets/avatars/man-2/portrait-none.webp"
+    }
+  },
+  "man-3": {
+    "model": "art/models/man-3.glb",
+    "idle": "mx_Idle",
+    "frameWidth": 144,
+    "frameHeight": 224,
+    "originY": 0.8482142857142857,
+    "scale": 0.5,
+    "walkFrames": 12,
+    "cols": 13,
+    "dirs": [
+      "S",
+      "SE",
+      "E",
+      "NE",
+      "N",
+      "NW",
+      "W",
+      "SW"
+    ],
+    "pixelsPerMetre": 52,
+    "styles": {
+      "red-walk": {
+        "clip": "Walking",
+        "url": "assets/avatars/man-3/red-walk.webp",
+        "cycleSeconds": 0.967,
+        "strideMetres": 1.631
+      },
+      "red-happy": {
+        "clip": "Happy_Walk",
+        "url": "assets/avatars/man-3/red-happy.webp",
+        "cycleSeconds": 1.1,
+        "strideMetres": 1.845
+      },
+      "red-sad": {
+        "clip": "Sad_Walk",
+        "url": "assets/avatars/man-3/red-sad.webp",
+        "cycleSeconds": 1.467,
+        "strideMetres": 1.19
+      },
+      "red-strut": {
+        "clip": "Strut_Walking",
+        "url": "assets/avatars/man-3/red-strut.webp",
+        "cycleSeconds": 1.433,
+        "strideMetres": 1.398
+      },
+      "blue-walk": {
+        "clip": "Walking",
+        "url": "assets/avatars/man-3/blue-walk.webp",
+        "cycleSeconds": 0.967,
+        "strideMetres": 1.631
+      },
+      "blue-happy": {
+        "clip": "Happy_Walk",
+        "url": "assets/avatars/man-3/blue-happy.webp",
+        "cycleSeconds": 1.1,
+        "strideMetres": 1.845
+      },
+      "blue-sad": {
+        "clip": "Sad_Walk",
+        "url": "assets/avatars/man-3/blue-sad.webp",
+        "cycleSeconds": 1.467,
+        "strideMetres": 1.19
+      },
+      "blue-strut": {
+        "clip": "Strut_Walking",
+        "url": "assets/avatars/man-3/blue-strut.webp",
+        "cycleSeconds": 1.433,
+        "strideMetres": 1.398
+      },
+      "none-walk": {
+        "clip": "Walking",
+        "url": "assets/avatars/man-3/none-walk.webp",
+        "cycleSeconds": 0.967,
+        "strideMetres": 1.631
+      }
+    },
+    "portraits": {
+      "red": "assets/avatars/man-3/portrait-red.webp",
+      "blue": "assets/avatars/man-3/portrait-blue.webp",
+      "none": "assets/avatars/man-3/portrait-none.webp"
+    }
+  },
+  "man-4": {
+    "model": "art/models/man-4.glb",
+    "idle": "mx_Idle",
+    "frameWidth": 144,
+    "frameHeight": 224,
+    "originY": 0.8482142857142857,
+    "scale": 0.5,
+    "walkFrames": 12,
+    "cols": 13,
+    "dirs": [
+      "S",
+      "SE",
+      "E",
+      "NE",
+      "N",
+      "NW",
+      "W",
+      "SW"
+    ],
+    "pixelsPerMetre": 52,
+    "styles": {
+      "red-walk": {
+        "clip": "Walking",
+        "url": "assets/avatars/man-4/red-walk.webp",
+        "cycleSeconds": 0.967,
+        "strideMetres": 1.651
+      },
+      "red-happy": {
+        "clip": "Happy_Walk",
+        "url": "assets/avatars/man-4/red-happy.webp",
+        "cycleSeconds": 1.1,
+        "strideMetres": 1.868
+      },
+      "red-sad": {
+        "clip": "Sad_Walk",
+        "url": "assets/avatars/man-4/red-sad.webp",
+        "cycleSeconds": 1.467,
+        "strideMetres": 1.205
+      },
+      "red-strut": {
+        "clip": "Strut_Walking",
+        "url": "assets/avatars/man-4/red-strut.webp",
+        "cycleSeconds": 1.433,
+        "strideMetres": 1.415
+      },
+      "blue-walk": {
+        "clip": "Walking",
+        "url": "assets/avatars/man-4/blue-walk.webp",
+        "cycleSeconds": 0.967,
+        "strideMetres": 1.651
+      },
+      "blue-happy": {
+        "clip": "Happy_Walk",
+        "url": "assets/avatars/man-4/blue-happy.webp",
+        "cycleSeconds": 1.1,
+        "strideMetres": 1.868
+      },
+      "blue-sad": {
+        "clip": "Sad_Walk",
+        "url": "assets/avatars/man-4/blue-sad.webp",
+        "cycleSeconds": 1.467,
+        "strideMetres": 1.205
+      },
+      "blue-strut": {
+        "clip": "Strut_Walking",
+        "url": "assets/avatars/man-4/blue-strut.webp",
+        "cycleSeconds": 1.433,
+        "strideMetres": 1.415
+      },
+      "none-walk": {
+        "clip": "Walking",
+        "url": "assets/avatars/man-4/none-walk.webp",
+        "cycleSeconds": 0.967,
+        "strideMetres": 1.651
+      }
+    },
+    "portraits": {
+      "red": "assets/avatars/man-4/portrait-red.webp",
+      "blue": "assets/avatars/man-4/portrait-blue.webp",
+      "none": "assets/avatars/man-4/portrait-none.webp"
     }
   }
 }

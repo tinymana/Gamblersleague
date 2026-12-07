@@ -17,16 +17,16 @@ Craps (Pass, Don't Pass, Come, Don't Come, odds; point, shooter and wagers persi
 ## 4. League play
 
 - Live No-Limit Hold'em: fictional-chip buy-ins (a table-stack concept on top of the wallet, counted once in the bankroll), standard streets, side pots and split pots, and showdown privacy.
+- Poker bots: each bot is Team Red or Team Blue. At the start of a season each player picks bot teammates, who hold seats at the poker tables until real people replace them. Bots buy in with house chips and stay off the leaderboards. They play a solid, tight-aggressive style, so they aren't a chip farm. Each is tagged BOT, and a bot stands up at the end of a hand when a person wants its seat. Open: should winnings against bots count fully, or be capped per day?
 - One earnable blackjack outfit (individual pieces + set bonus) with its visible Luck effect. Luck changes only the chance of a small bonus on a winning house hand. It is capped and disclosed, and the effective bonus shows before you sit (`LEAGUE.luck`).
 - Vera "The Ledger" Vale: a higher-stakes blackjack rival who suppresses Luck (for example +10 → +6 percentage points).
 - Milestones, NPC rival challenges and skill points.
 
 ## 5. Expand
 
-Pot-Limit Omaha High, Omaha Hi-Lo 8, Seven-Card Stud, Five-Card Draw, High Chicago, Black Mariah, Crazy Pineapple and 444. Red Dog, Three Card Draw and Jacks or Better. Omaha Low, Follow the Queen and Baseball wait until their rules are pinned down.
+Pot-Limit Omaha High, Omaha Hi-Lo 8, Seven-Card Stud, Five-Card Draw, High Chicago, Black Mariah, Crazy Pineapple and 444. Red Dog, Three Card Draw and Jacks or Better. Omaha Low, Follow the Queen, Baseball and Midnight Baseball are approved; their house rules are in [POKER_VARIANTS_SPEC.md](POKER_VARIANTS_SPEC.md) and they build on the live poker engine.
 
 ## Open questions for the creative director
 
 - **Server hosting**: the league needs one always-on Node instance with a persistent disk (see the README's Deploy section).
-- **Omaha Low**: ranking and qualifier before enabling.
 - **Season reset**: what carries over between seasons (gear? titles?).

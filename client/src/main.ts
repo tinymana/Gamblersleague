@@ -1,4 +1,5 @@
 /** App shell: title → join/resume → casino floor. */
+import { avatarPicker } from './avatarPicker';
 import '@fontsource/russo-one/400.css';
 import '@fontsource/saira/400.css';
 import '@fontsource/saira/600.css';
@@ -117,8 +118,10 @@ function showJoin(initialError = '') {
   const tabCreate = h('button', { type: 'button', role: 'tab', 'aria-selected': 'false' }, 'Start a club');
   const status = h('span', null, h('i.dot'), 'Connecting…');
   let team: 'red' | 'blue' | null = null;
-  const teamBtns = (['red', 'blue'] as const).map((t) => h('button.team-btn', { type: 'button', class: t, 'aria-pressed': 'false', onclick: () => { team = t; teamBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.classList.contains(team!)))); } }, t === 'red' ? 'Team Red' : 'Team Blue'));
-  const teamField = h('div.field', null, h('label', null, 'Pick your side'), h('div.team-pick', { role: 'group', 'aria-label': 'Pick your side' }, ...teamBtns), h('span.meta-small', null, 'Every chip you win counts for your side on the all-time Red vs Blue board. You can’t switch later.'));
+  const picker = avatarPicker({ selected: null, team: () => team, onPick: () => (errorEl.textContent = '') });
+  const teamBtns = (['red', 'blue'] as const).map((t) => h('button.team-btn', { type: 'button', class: t, 'aria-pressed': 'false', onclick: () => { team = t; teamBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.classList.contains(team!)))); picker.refresh(); } }, t === 'red' ? 'Team Red' : 'Team Blue'));
+  const teamField = h('div.field', null, h('label', null, 'Pick your side'), h('div.team-pick', { role: 'group', 'aria-label': 'Pick your side' }, ...teamBtns), h('span.meta-small', null, 'Every chip you win counts for your side on the all-time Red vs Blue board, and you wear its colour. You can’t switch later.'));
+  const avatarField = h('div.field', null, h('label', null, 'Pick your player'), picker.el, h('span.meta-small', null, 'This is who walks the casino floor as you. You can change it later from the menu.'));
   const render = () => {
     tabJoin.setAttribute('aria-selected', String(mode === 'join'));
     tabCreate.setAttribute('aria-selected', String(mode === 'create'));
@@ -147,11 +150,13 @@ function showJoin(initialError = '') {
         net.hello = { t: 'resume', token: key.value.trim() };
       } else if (!team) {
         return void (errorEl.textContent = 'Pick Team Red or Team Blue.');
+      } else if (!picker.value) {
+        return void (errorEl.textContent = 'Pick your player.');
       } else if (mode === 'join') {
         if (!code.value.trim()) return void (errorEl.textContent = 'Enter the club code your friend shared.');
-        net.hello = { t: 'join', code: code.value.trim(), name: name.value, team };
+        net.hello = { t: 'join', code: code.value.trim(), name: name.value, team, avatar: picker.value };
       } else {
-        net.hello = { t: 'create', club: clubName.value, name: name.value, team };
+        net.hello = { t: 'create', club: clubName.value, name: name.value, team, avatar: picker.value };
       }
       if (!key.value.trim() && name.value.trim().length < 2) return void (errorEl.textContent = 'Pick a name with at least 2 characters.');
       submit.disabled = true;
@@ -162,7 +167,7 @@ function showJoin(initialError = '') {
   },
     h('div.tabs', { role: 'tablist', 'aria-label': 'Join or start a club' }, tabJoin, tabCreate),
     h('div.field', null, h('label', { for: 'name' }, 'Your name'), name),
-    codeField, clubField, teamField,
+    codeField, clubField, teamField, avatarField,
     errorEl,
     submit,
     h('details', null, h('summary', null, 'Playing on a new device? Use your player key'),

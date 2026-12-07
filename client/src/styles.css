@@ -469,3 +469,12 @@ button.team-chip { cursor: pointer; }
 .game-facts { grid-template-columns: 1fr auto; font-size: 13.5px; }
 .game-facts dd { text-align: right; }
 @media (max-width: 760px) { .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* Avatar picker: six players in the chooser's team shirt. */
+.avatar-pick { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.avatar-choice { position: relative; padding: 0; aspect-ratio: 5 / 6; border-radius: 12px; border: 2px solid var(--line); background: radial-gradient(120% 90% at 50% 20%, #1b1f2a, #0b0c10); overflow: hidden; cursor: pointer; }
+.avatar-choice img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.avatar-choice:hover { border-color: #5a6273; }
+.avatar-choice[aria-checked='true'] { border-color: #fff; box-shadow: 0 0 0 2px rgba(255,255,255,.25), 0 0 18px rgba(47,140,255,.35); }
+.avatar-choice[aria-checked='true']::after { content: '✓'; position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 50%; background: #fff; color: #0b0c10; font-weight: 800; font-size: 13px; display: grid; place-items: center; }
+@media (min-width: 560px) { .join-card .avatar-pick { grid-template-columns: repeat(6, 1fr); } }

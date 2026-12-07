@@ -82,6 +82,7 @@ function migrate(db: DB): void {
   if (!cols.has('loans_taken')) db.exec('ALTER TABLE players ADD COLUMN loans_taken INTEGER NOT NULL DEFAULT 0');
   if (!cols.has('loan_defaulted')) db.exec('ALTER TABLE players ADD COLUMN loan_defaulted INTEGER NOT NULL DEFAULT 0');
   if (!cols.has('team')) db.exec('ALTER TABLE players ADD COLUMN team TEXT');
+  if (!cols.has('avatar')) db.exec('ALTER TABLE players ADD COLUMN avatar TEXT');
   const wagerCols = new Set((db.prepare('PRAGMA table_info(wagers)').all() as { name: string }[]).map((c) => c.name));
   if (!wagerCols.has('team')) db.exec('ALTER TABLE wagers ADD COLUMN team TEXT');
   if (!wagerCols.has('detail')) db.exec('ALTER TABLE wagers ADD COLUMN detail TEXT');
@@ -101,6 +102,16 @@ function migrate(db: DB): void {
     standings TEXT NOT NULL,
     ended_at INTEGER NOT NULL,
     PRIMARY KEY (club_code, season)
+  )`);
+  // Loans still owed when a season ends: they count against the borrower's team for good.
+  db.exec(`CREATE TABLE IF NOT EXISTS team_debts (
+    club_code TEXT NOT NULL,
+    season INTEGER NOT NULL,
+    player_id TEXT NOT NULL,
+    team TEXT NOT NULL,
+    amount INTEGER NOT NULL CHECK (amount > 0),
+    at INTEGER NOT NULL,
+    PRIMARY KEY (club_code, season, player_id)
   )`);
 }
 

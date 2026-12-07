@@ -9,7 +9,6 @@ import type { FloorPlayer } from '../../../shared/src/protocol.js';
 import { WHEEL_ORDER, colorOf } from '../../../shared/src/roulette.js';
 import { store } from '../store';
 import { tableArt } from '../tabletops';
-import type { Mood } from '../../../shared/src/mood.js';
 import avatarSheets from './avatarSheets.json';
 
 export const TW = 96;
@@ -34,7 +33,9 @@ interface Avatar {
   sprite: Phaser.GameObjects.Sprite;
   label: Phaser.GameObjects.Text;
   model: AvatarModel;
-  mood: Mood;
+  /** Sheet style shown (e.g. red-happy) and the one wanted once it has loaded. */
+  style: string;
+  want: string;
   x: number;
   y: number;
   tx: number;
@@ -49,9 +50,10 @@ interface Avatar {
 }
 
 /**
- * Player bodies: the studio's Meshy player models, rigged to Mixamo and baked to 8-direction
- * isometric sprite sheets by tools/avatars/bake.mjs, one sheet per walk style. Each sheet lands
- * in avatarSheets.json; a second (female) model is just another entry there.
+ * Player bodies: the studio's Meshy player models, rigged to Mixamo and baked by
+ * tools/avatars/bake.mjs into 8-direction isometric sheets — one per team shirt × walk mood
+ * (red/blue × sad/walk/happy/strut, plus a white walk before a team is picked). Sheets load the
+ * first time someone on the floor needs them.
  */
 interface SheetStyle {
   url: string;
@@ -67,18 +69,20 @@ interface AvatarModel {
   cols: number;
   styles: Record<string, SheetStyle>;
 }
-const AVATAR_MODELS: AvatarModel[] = Object.entries(avatarSheets as Record<string, Omit<AvatarModel, 'name'>>).map(([name, m]) => ({ name, ...m }));
-const sheetKey = (m: AvatarModel, mood: Mood) => `av-${m.name}-${m.styles[mood] ? mood : 'walk'}`;
+const AVATAR_MODELS = new Map<string, AvatarModel>(
+  Object.entries(avatarSheets as Record<string, Omit<AvatarModel, 'name'>>).map(([name, m]) => [name, { name, ...m }]),
+);
+const modelFor = (p: FloorPlayer): AvatarModel => AVATAR_MODELS.get(p.avatar) ?? AVATAR_MODELS.values().next().value!;
+/** The sheet for this player's shirt and mood, falling back to a plain walk. */
+function styleFor(m: AvatarModel, p: FloorPlayer): string {
+  const team = p.team ?? 'none';
+  for (const k of [`${team}-${p.mood ?? 'walk'}`, `${team}-walk`, 'none-walk']) if (m.styles[k]) return k;
+  return Object.keys(m.styles)[0];
+}
+const sheetKey = (m: AvatarModel, style: string) => `av-${m.name}-${style}`;
 
 /** One floor tile edge in metres at the sprites' scale (52 px per metre on 96×48 tiles). */
 const TILE_METRES = TW / Math.SQRT2 / 52;
-
-/** A stable body from the player's id, so everyone sees the same person. */
-function modelFor(id: string): AvatarModel {
-  let h = 2166136261;
-  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619) >>> 0;
-  return AVATAR_MODELS[h % AVATAR_MODELS.length];
-}
 
 /** Facing index from a step on the tile grid: 0 S (toward the viewer), clockwise through SE, E … SW. */
 export function facing(dx: number, dy: number): number {
@@ -103,6 +107,7 @@ export class FloorScene extends Phaser.Scene {
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private unsubs: (() => void)[] = [];
   private seatedAt: string | null = null;
+  private loadingSheets = new Set<string>();
 
   constructor() {
     super('floor');
@@ -113,8 +118,11 @@ export class FloorScene extends Phaser.Scene {
   }
 
   preload() {
-    for (const m of AVATAR_MODELS) {
-      for (const [style, sheet] of Object.entries(m.styles)) this.load.spritesheet(`av-${m.name}-${style}`, sheet.url, { frameWidth: m.frameWidth, frameHeight: m.frameHeight });
+    // Sheets for whoever is already here; anyone else's load when they show up.
+    for (const p of store.players) {
+      const m = modelFor(p);
+      const style = styleFor(m, p);
+      this.load.spritesheet(sheetKey(m, style), m.styles[style].url, { frameWidth: m.frameWidth, frameHeight: m.frameHeight });
     }
     for (const def of TABLES) {
       const art = tableArt(def);
@@ -430,16 +438,39 @@ export class FloorScene extends Phaser.Scene {
   // ---- players -----------------------------------------------------------------------------
 
   private makeAvatar(p: FloorPlayer): Avatar {
-    const model = modelFor(p.id);
+    const model = modelFor(p);
     const c = this.add.container(0, 0);
     const ring = this.add.graphics();
-    const mood = p.mood ?? 'walk';
-    const sprite = this.add.sprite(0, 0, sheetKey(model, mood), model.walkFrames).setOrigin(0.5, model.originY).setScale(model.scale);
+    const sprite = this.add.sprite(0, 0, '__DEFAULT').setOrigin(0.5, model.originY).setScale(model.scale).setVisible(false);
     const label = this.add.text(0, -100, p.name, {
       fontFamily: 'Saira', fontSize: '14px', color: '#ffffff', fontStyle: 'bold', backgroundColor: 'rgba(5,6,8,0.8)', padding: { x: 6, y: 2 },
     }).setOrigin(0.5);
     c.add([ring, sprite, label]);
-    return { c, ring, sprite, label, model, mood, x: p.x, y: p.y, tx: p.x, ty: p.y, px: p.x, py: p.y, phase: Math.random() * model.walkFrames, dir: 0 };
+    return { c, ring, sprite, label, model, style: '', want: '', x: p.x, y: p.y, tx: p.x, ty: p.y, px: p.x, py: p.y, phase: Math.random() * model.walkFrames, dir: 0 };
+  }
+
+  /** Show the right person, shirt and walk; load the sheet first if nobody has needed it yet. */
+  private dress(a: Avatar, p: FloorPlayer) {
+    const model = modelFor(p);
+    const style = styleFor(model, p);
+    if (model === a.model && style === a.style) return;
+    if (a.want === `${model.name}|${style}`) return; // already on its way
+    a.want = `${model.name}|${style}`;
+    const key = sheetKey(model, style);
+    const apply = () => {
+      if (a.want !== `${model.name}|${style}`) return;
+      a.want = '';
+      a.model = model;
+      a.style = style;
+      a.sprite.setTexture(key, a.dir * model.cols + model.walkFrames).setOrigin(0.5, model.originY).setScale(model.scale).setVisible(true);
+    };
+    if (this.textures.exists(key)) return apply();
+    if (!this.loadingSheets.has(key)) {
+      this.loadingSheets.add(key);
+      this.load.spritesheet(key, model.styles[style].url, { frameWidth: model.frameWidth, frameHeight: model.frameHeight });
+      this.load.start();
+    }
+    this.load.once(`filecomplete-spritesheet-${key}`, apply);
   }
 
   private paintAvatar(a: Avatar, p: FloorPlayer, isMe: boolean) {
@@ -456,11 +487,7 @@ export class FloorScene extends Phaser.Scene {
       a.ring.lineStyle(3, 0xffffff, 0.9);
       a.ring.strokeEllipse(0, 0, 50, 23);
     }
-    const mood = p.mood ?? 'walk';
-    if (mood !== a.mood) {
-      a.mood = mood;
-      a.sprite.setTexture(sheetKey(a.model, mood), a.sprite.frame.name as unknown as number);
-    }
+    this.dress(a, p);
     if (spectator) a.sprite.setTint(0x8a8a8a);
     else a.sprite.clearTint();
     a.c.setAlpha(spectator ? 0.65 : 1);
@@ -622,10 +649,11 @@ export class FloorScene extends Phaser.Scene {
       a.px = a.x;
       a.py = a.y;
       const m = a.model;
-      if (walking) {
+      if (!a.style) {
+        // Sheet still loading: keep the ring and name tag moving.
+      } else if (walking) {
         // Cadence follows ground speed, a touch slower than true so the legs stay readable.
-        const stride = (m.styles[a.mood] ?? m.styles.walk).strideMetres;
-        const cyclesPerSec = ((SPEED * TILE_METRES) / stride) * 0.85;
+        const cyclesPerSec = ((SPEED * TILE_METRES) / m.styles[a.style].strideMetres) * 0.85;
         a.phase = (a.phase + dt * cyclesPerSec * m.walkFrames) % m.walkFrames;
         a.sprite.setFrame(a.dir * m.cols + Math.floor(a.phase));
       } else {

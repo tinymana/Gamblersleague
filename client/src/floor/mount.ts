@@ -14,7 +14,8 @@ export function mountFloor(root: HTMLElement, net: Net) {
   root.append(floorEl);
   const panels = new Panels(net);
   // Test/debug handle used by tools/e2e.mjs (no game authority lives in the client).
-  (window as unknown as { __gl: unknown }).__gl = { panels, store };
+  const debug: Record<string, unknown> = { panels, store, net };
+  (window as unknown as { __gl: unknown }).__gl = debug;
 
   const hooks = {
     openTable: (id: string) => panels.openTable(id),
@@ -23,7 +24,7 @@ export function mountFloor(root: HTMLElement, net: Net) {
   };
 
   void document.fonts.load('17px "Russo One"').finally(() => {
-    new Phaser.Game({
+    debug.game = new Phaser.Game({
       type: Phaser.AUTO,
       parent: floorEl,
       backgroundColor: '#040507',

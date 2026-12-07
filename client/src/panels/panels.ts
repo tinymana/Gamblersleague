@@ -10,6 +10,7 @@ import type { BjAction } from '../../../shared/src/blackjack.js';
 import { BET_LABEL, INSIDE_SIZE, OUTSIDE_KINDS, colorOf, payoutMultiple, type InsideKind, type OutsideKind } from '../../../shared/src/roulette.js';
 import { RouletteWheel } from './wheel';
 import { timeLeft } from '../../../shared/src/season.js';
+import { avatarPicker } from '../avatarPicker';
 import { baccaratScreen, houseUi, paiGowScreen, studScreen, type HouseCtx } from './house';
 
 type View =
@@ -542,8 +543,9 @@ export class Panels implements HouseCtx {
     };
     return this.sheet('Red vs Blue', `All-time team earnings · ${club.name}`, [
       this.lbTabs('teams'),
-      h('p.meta', { style: { margin: '0 0 10px' } }, 'Every chip won or lost at the tables counts for your side, across every season. Loans and monthly resets don’t count.'),
+      h('p.meta', { style: { margin: '0 0 10px' } }, 'Every chip won or lost at the tables counts for your side, across every season. Monthly resets don’t count, but house loans left unpaid when a month ends come off the borrower’s team for good.'),
       b ? split(b.club, 'All-time', club.name) : h('p', null, 'Loading…'),
+      b && (b.debts.red || b.debts.blue) ? h('p.meta', { style: { margin: '-4px 0 10px' } }, `Unpaid loans written off: Red −${fmt(b.debts.red)} · Blue −${fmt(b.debts.blue)}`) : h('div'),
       b ? split(b.season, `Season ${club.season}`, club.seasonLabel) : h('div'),
       b ? split(b.league, 'League-wide', 'every club, all-time') : h('div'),
       h('div.cols', { style: { marginTop: '12px' } }, member('red'), member('blue')),
@@ -638,13 +640,15 @@ export class Panels implements HouseCtx {
       h('div.actions-row', { style: { marginTop: '12px' } },
         h('button.btn.blue', { type: 'button', onclick: () => this.openProfile(you.id) }, 'My stats'),
         h('button.btn', { type: 'button', onclick: () => this.openLeaderboard('teams') }, 'Red vs Blue')),
+      h('div.box', { style: { marginTop: '12px' } }, h('h3', null, 'Your player'),
+        avatarPicker({ selected: you.avatar, team: () => you.team, onPick: (a) => { this.net.send({ t: 'avatar', avatar: a }); toast('Looking sharp. Everyone on the floor sees your new look.', 'info'); } }).el),
       this.loanBox(),
       h('div.box', { style: { marginTop: '12px' } }, h('h3', null, 'Table finish'), felt, h('p.meta', null, `Table default uses each room’s own finish. High Roller finishes unlock at the room limits — Champagne Gold at ${fmt(finishUnlock('gold'))}, Black Marble at ${fmt(finishUnlock('marble'))} — and lock again if your bankroll drops below. Your choice applies to every table on this device.`)),
       h('div.box', { style: { marginTop: '12px' } }, h('h3', null, 'How the season works'), h('ul', null,
         h('li', null, `Seasons are calendar months — twelve a year. Everyone starts each month with ${fmt(LEAGUE.startingBankroll)} chips, and the highest net worth when the month ends is the champion. This one ends in ${timeLeft(club.endsAt)}.`),
         h('li', null, `Reaching ${fmt(LEAGUE.goal)} is the dream: the first to do it each season gets a club-wide shout-out.`),
         h('li', null, `Ranks and rooms unlock at bankroll thresholds (${LEAGUE.rooms.filter((r) => r.minBankroll).map((r) => `${r.name} ${fmt(r.minBankroll)}`).join(', ')}). Drop below and you lose access, not your gear.`),
-        h('li', null, `Bust once (zero chips, nothing in play) and the house fronts you a ${fmt(LEAGUE.loan.amount)}-chip loan. Repay it before the month ends — a loan still owed then is marked defaulted and counts against your final net worth. Bust again with no loan left and you spectate until next month.`),
+        h('li', null, `The house lends ${fmt(LEAGUE.loan.amount)} chips at a time, as often as you like, and automatically if you go bust, so nobody is ever knocked out. Loans count against your net worth. Anything still owed when the month ends is a default: it counts against your final standing and comes off your team’s all-time Red vs Blue total.`),
         h('li', null, 'Chips are fictional and earned only by playing. No purchases, no cash value, no cash-outs.'),
       )),
     ], { narrow: true });
@@ -652,21 +656,27 @@ export class Panels implements HouseCtx {
 
   private loanBox(): HTMLElement {
     const you = store.you!;
+    const team = you.team === 'blue' ? 'Blue' : you.team === 'red' ? 'Red' : 'your team';
     const box = h('div.box', { style: { marginTop: '12px' } }, h('h3', null, 'House loan'));
+    const take = h('button.btn.small', { type: 'button', onclick: () => {
+      if (confirm(`Borrow ${fmt(LEAGUE.loan.amount)} chips from the house? Whatever you still owe when the month ends comes off Team ${team}’s all-time legacy.`)) this.net.send({ t: 'loan.take' });
+    } }, `Borrow ${fmt(LEAGUE.loan.amount)}`);
     if (you.loan > 0) {
       const max = Math.min(you.loan, you.wallet);
       const repay = (n: number) => this.net.send({ t: 'loan.repay', amount: n });
       box.append(
-        h('p', { style: { margin: '0 0 8px' } }, 'You owe ', h('b', null, fmt(you.loan)), ` chips. Repay it before the season ends (in ${store.club ? timeLeft(store.club.endsAt) : 'time'}); until then it counts against your net worth.`),
+        h('p', { style: { margin: '0 0 8px' } }, 'You owe ', h('b', null, fmt(you.loan)), ` chips. Pay it back before the month ends (in ${store.club ? timeLeft(store.club.endsAt) : 'time'}). Until then it counts against your net worth, and anything still owed then comes off Team ${team}’s legacy for good.`),
         h('div.actions-row', { style: { marginTop: 0 } },
           ...[100, 500].filter((n) => n < you.loan && n <= max).map((n) => h('button.btn.small', { type: 'button', onclick: () => repay(n) }, `Repay ${fmt(n)}`)),
           h('button.btn.small.blue', { type: 'button', disabled: max <= 0, onclick: () => repay(max) }, max >= you.loan ? `Repay all ${fmt(you.loan)}` : `Repay ${fmt(max)} (all you have)`),
+          take,
         ),
       );
-    } else if (you.loansLeft > 0) {
-      box.append(h('p.meta', { style: { margin: 0 } }, `If you bust, the house fronts you ${fmt(LEAGUE.loan.amount)} chips — once per season. It must be repaid before the season ends.`));
     } else {
-      box.append(h('p.meta', { style: { margin: 0 } }, 'Your loan is repaid. You’ve used this season’s loan — bust again and your run is over.'));
+      box.append(
+        h('p.meta', { style: { margin: '0 0 8px' } }, `The house will front you ${fmt(LEAGUE.loan.amount)} chips any time, and automatically if you go bust. Borrow as often as you like, but whatever you still owe when the month ends comes off Team ${team}’s all-time Red vs Blue total.`),
+        h('div.actions-row', { style: { marginTop: 0 } }, take),
+      );
     }
     return box;
   }
