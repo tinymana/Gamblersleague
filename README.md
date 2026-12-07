@@ -60,8 +60,8 @@ Client: the server address resolves as `?server=` in the URL (remembered), then 
 
 ## Deploy
 
-- **Website and game**: GitHub Pages via `.github/workflows/pages.yml`. In the repo set **Settings → Pages → Source: GitHub Actions**, and add the repository variable `GL_SERVER_URL` (e.g. `wss://gamblers-league.onrender.com`). Optional `GL_CNAME` sets a custom domain.
-- **Multiplayer server**: any single Node instance with a persistent disk. `render.yaml` is a Render Blueprint (Starter plan + 1 GB disk at `/var/data`). On Render’s free plan the disk is wiped on deploys and spin-downs, which would reset every bankroll.
+- **Website and game**: GitHub Pages via `.github/workflows/pages.yml` (Settings → Pages → Source: GitHub Actions). Live at https://tinymana.github.io/gamblersleague/ with the game at `/play/`. The game connects to `LEAGUE_SERVER` in `client/src/net.ts` (https://gamblers-league.onrender.com). A `GL_SERVER_URL` repository variable overrides it at build time. Optional `GL_CNAME` sets a custom domain.
+- **Multiplayer server**: live on Render at https://gamblers-league.onrender.com (`/health` reports status), deployed from `render.yaml` (plan `0.5c-512mb` + 1 GB disk at `/var/data`). Render redeploys on every push to `main`; rounds in flight during a deploy are refunded. Opening the Render URL directly also serves the game.
 
 ## Project layout
 

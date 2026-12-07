@@ -1,7 +1,13 @@
 /** WebSocket connection with automatic reconnect and token resume. */
 import type { C2S, S2C } from '../../shared/src/protocol';
 
-/** Server address: ?server= query → saved choice → build-time VITE_SERVER_URL → same origin. */
+/** The league's hosted server (Render). Used when the game is served from another site, e.g. GitHub Pages. */
+export const LEAGUE_SERVER = 'wss://gamblers-league.onrender.com/ws';
+
+/**
+ * Server address: ?server= query → saved choice → build-time VITE_SERVER_URL → same origin when
+ * the page comes from the server itself (Render, localhost) → the hosted league server.
+ */
 export function serverUrl(): string {
   const q = new URLSearchParams(location.search).get('server');
   if (q) {
@@ -17,7 +23,10 @@ export function serverUrl(): string {
   if (saved) return toWs(saved);
   const env = import.meta.env.VITE_SERVER_URL;
   if (env) return toWs(env);
-  return `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
+  const host = location.hostname;
+  const servedByGameServer = host === 'localhost' || host === '127.0.0.1' || host.endsWith('.onrender.com') || /^\d+\.\d+\.\d+\.\d+$/.test(host);
+  if (servedByGameServer) return `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
+  return LEAGUE_SERVER;
 }
 
 function toWs(u: string): string {
