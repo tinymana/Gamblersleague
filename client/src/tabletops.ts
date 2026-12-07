@@ -25,7 +25,11 @@ export async function loadTabletops(): Promise<void> {
     FINISHES.map(({ id: felt }) => felt).map(async (felt) => {
       try {
         const res = await fetch(`${BASE}${felt}/manifest.json`);
-        if (res.ok) manifests.set(felt, await res.json());
+        if (res.ok) {
+          const m = (await res.json()) as ThemeManifest;
+          for (const t of Object.values(m.tables)) spreadRows(t.zones);
+          manifests.set(felt, m);
+        }
       } catch {
         /* falls back to drawn tables */
       }
@@ -85,14 +89,45 @@ export function zoneBox(z: Zone): { left: string; top: string; width: string; he
   return pct(...z.bounds);
 }
 
-/** Cards drawn on the felt are this much bigger than the printed card boxes (they overlap a little in a row). */
+/** Cards drawn on the felt are this much bigger than the printed card boxes. */
 export const CARD_SCALE = 1.35;
+/** Gap between neighbouring cards in a row, as a share of a card's width. */
+const CARD_GAP = 0.1;
 
-/** A card's box on the felt: the printed slot, enlarged around its centre by `scale`. */
+/** How far (in art pixels) each card slot's centre moves out from its row's centre so the bigger cards don't touch. */
+const rowShift = new WeakMap<Zone, number>();
+
+/**
+ * Card slots come in numbered rows (community_1…5, local_hand_1…4, dealer_card_1…3). Bigger cards
+ * would overlap, so each horizontal row is spread out from its middle until there's a small gap.
+ */
+function spreadRows(zones: Record<string, Zone>): void {
+  const rows = new Map<string, { z: Zone & { shape: 'rect' }; cx: number; cy: number; w: number; h: number }[]>();
+  for (const [key, z] of Object.entries(zones)) {
+    if (z.shape !== 'rect' || !/_\d+$/.test(key) || !/card|hand|community|board/.test(key)) continue;
+    const [x0, y0, x1, y1] = z.bounds;
+    const prefix = key.replace(/_\d+$/, '');
+    rows.set(prefix, [...(rows.get(prefix) ?? []), { z, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 }]);
+  }
+  for (const row of rows.values()) {
+    if (row.length < 2) continue;
+    row.sort((a, b) => a.cx - b.cx);
+    if (Math.max(...row.map((r) => r.cy)) - Math.min(...row.map((r) => r.cy)) > row[0].h / 2) continue; // not a horizontal row
+    const step = (row[row.length - 1].cx - row[0].cx) / (row.length - 1);
+    const need = row[0].w * CARD_SCALE * (1 + CARD_GAP);
+    if (step <= 0 || step >= need) continue;
+    const mid = (row[0].cx + row[row.length - 1].cx) / 2;
+    const spread = need / step;
+    for (const r of row) rowShift.set(r.z, (r.cx - mid) * (spread - 1));
+  }
+}
+
+/** A card's box on the felt: the printed slot, enlarged by `scale` around its centre (moved out along its row). */
 export function cardBox(z: Zone, scale = CARD_SCALE): { left: string; top: string; width: string; height: string } {
   const b = zoneBox(z);
   const [l, t, w, h] = [b.left, b.top, b.width, b.height].map(parseFloat);
-  return { left: `${l - (w * (scale - 1)) / 2}%`, top: `${t - (h * (scale - 1)) / 2}%`, width: `${w * scale}%`, height: `${h * scale}%` };
+  const dx = ((rowShift.get(z) ?? 0) / ART_W) * 100;
+  return { left: `${l + dx - (w * (scale - 1)) / 2}%`, top: `${t - (h * (scale - 1)) / 2}%`, width: `${w * scale}%`, height: `${h * scale}%` };
 }
 
 const pct = (x0: number, y0: number, x1: number, y1: number) => ({

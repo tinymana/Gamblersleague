@@ -7,7 +7,7 @@ Newest first. The website's Dev Notes read the top entries of this file
 
 - **Roll button at craps** (and **Shake** at sic bo): bet, then press Roll and the dice go right away. With other players betting, they roll once everyone with a bet has pressed it. If nobody presses, the clock still rolls them as before. A player who walks away doesn't hold up the table.
 - **Bigger cards at every table**:
-  - Cards on the felt are about a third bigger than their printed spots and fan slightly in a row.
+  - Cards on the felt are about a third bigger than their printed spots. Each row spreads out from its middle so neighbouring cards keep a small gap instead of overlapping.
   - Your hand under the felt is bigger on desktop and phone: poker hands, the stud games, Pai Gow, Jacks or Better and blackjack.
   - Other players' cards on the poker seat plates are bigger too.
 
