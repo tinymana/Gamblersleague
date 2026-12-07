@@ -3,6 +3,12 @@
 Newest first. The website's Dev Notes read the top entries of this file
 (`## version — Date · Title`, then top-level bullets).
 
+## 0.9.1 — December 7, 2026 · Dealers
+
+- **Your dealer portraits are in.** Every table's dealer has a face: on the table's info card, and as a badge in the corner of the game screen while you play.
+  - Ivory jackets on the main floor, black in the poker room, gold for High Limit and the showier tables.
+  - The five poker tables now have dealers too: Rosa “River” Quintero, Samira “Low Ball” Aziz, Ren “Follow” Ishida, Tasha “Nine Innings” Moore and Hector “Midnight” Alvarado (placeholder names).
+
 ## 0.9.0 — December 7, 2026 · The League and the Bingo Hall
 
 - **The League: Red vs Blue, 8 a side.** Real players fill their team's spots; anyone on the team drafts the rest from the team's 16 teammates (the CD's portraits). The roster is set for the month. A real player joining a full team takes over the latest pick's spot, and that pick's results still count.

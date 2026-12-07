@@ -25,6 +25,8 @@ export type GameKind =
   | 'craps' | 'keno' | 'big-six' | 'sic-bo' | 'bingo';
 
 export interface DealerDef {
+  /** Portrait id in assets/dealers (the CD's dealer pack; ivory floor, black poker room, gold high limit). */
+  portrait?: string;
   name: string;
   level: number;
   personality: string;
@@ -187,25 +189,25 @@ export const TABLES: TableDef[] = [
   {
     id: 'bj-1', game: 'blackjack', art: 'blackjack', felt: 'red', name: 'House Blackjack', area: 'House Card Pit', room: 'floor',
     tile: { x: 6, y: 8 }, playable: true, seats: 5, minBet: 5, maxBet: 500,
-    dealer: { name: 'Danny “Deuce” Ortiz', level: 1, personality: 'Friendly, chatty, quick hands.' },
+    dealer: { name: 'Danny “Deuce” Ortiz', portrait: 'dealer-04', level: 1, personality: 'Friendly, chatty, quick hands.' },
     rules: BJ_RULES, payouts: BJ_PAYOUTS,
   },
   {
     id: 'bj-2', game: 'blackjack', art: 'blackjack', felt: 'gold', name: 'High Limit Blackjack', area: 'High Limit Rail', room: 'high-limit',
     tile: { x: 6, y: 13 }, playable: true, seats: 5, minBet: 100, maxBet: 10_000,
-    dealer: { name: 'Marisol “Silk” Reyes', level: 3, personality: 'Calm and precise. Never smiles at a bust.' },
+    dealer: { name: 'Marisol “Silk” Reyes', portrait: 'dealer-21', level: 3, personality: 'Calm and precise. Never smiles at a bust.' },
     rules: BJ_RULES, payouts: BJ_PAYOUTS,
   },
   {
     id: 'rl-1', game: 'roulette', art: 'roulette', felt: 'blue', name: 'Neon Roulette', area: 'Wheel Floor', room: 'floor',
     tile: { x: 18, y: 8 }, playable: true, seats: 8, minBet: 1, maxBet: 1_000, maxTotal: 5_000,
-    dealer: { name: 'Theo “Spin” Laurent', level: 1, personality: 'Showman. Calls every number like a title fight.' },
+    dealer: { name: 'Theo “Spin” Laurent', portrait: 'dealer-06', level: 1, personality: 'Showman. Calls every number like a title fight.' },
     rules: RL_RULES, payouts: RL_PAYOUTS,
   },
   {
     id: 'cs-1', game: 'caribbean', art: 'caribbean-stud', felt: 'red', name: 'Caribbean Stud', area: 'House Card Pit', room: 'floor',
     tile: { x: 7, y: 3 }, playable: true, seats: 5, minBet: 5, maxBet: 500,
-    dealer: { name: 'Celeste “Islands” Moreau', level: 2, personality: 'Unhurried. Turns her up-card like she already knows.' },
+    dealer: { name: 'Celeste “Islands” Moreau', portrait: 'dealer-07', level: 2, personality: 'Unhurried. Turns her up-card like she already knows.' },
     rules: [
       'Single 52-card deck, shuffled every hand. Ante, then five cards each; one dealer card face up.',
       'Raise (2× your ante) or fold. Folding loses the ante. Each decision has a 25-second timer; time out and you fold.',
@@ -217,7 +219,7 @@ export const TABLES: TableDef[] = [
   {
     id: 'tcp-1', game: 'three-card', art: 'three-card-poker', felt: 'red', name: 'Three Card Poker', area: 'House Card Pit', room: 'floor',
     tile: { x: 2, y: 3 }, playable: true, seats: 5, minBet: 5, maxBet: 500, maxSide: 100,
-    dealer: { name: 'Benny “Trips” Okafor', level: 1, personality: 'Fast, loud, loves a straight.' },
+    dealer: { name: 'Benny “Trips” Okafor', portrait: 'dealer-13', level: 1, personality: 'Fast, loud, loves a straight.' },
     rules: [
       'Single deck shuffled every hand. Ante (and optional Pair Plus), then three cards each.',
       'Play (bet equal to your ante) or fold. Pair Plus is settled on its own, even if you fold. 25-second decision timer; time out and you fold.',
@@ -229,7 +231,7 @@ export const TABLES: TableDef[] = [
   {
     id: 'bac-1', game: 'baccarat', art: 'baccarat', felt: 'red', name: 'Punto Banco', area: 'House Card Pit', room: 'floor',
     tile: { x: 10, y: 6 }, playable: true, seats: 8, minBet: 5, maxBet: 1_000, maxTotal: 3_000,
-    dealer: { name: 'Henri “Le Sabot” Valcourt', level: 2, personality: 'Formal to a fault. Calls every natural like a coronation.' },
+    dealer: { name: 'Henri “Le Sabot” Valcourt', portrait: 'dealer-20', level: 2, personality: 'Formal to a fault. Calls every natural like a coronation.' },
     rules: [
       'Eight-deck shoe. One shared coup for everyone at the table every 20 seconds.',
       'Bet on Player, Banker or Tie. Cards are drawn by the fixed third-card rules — nobody decides anything.',
@@ -241,7 +243,7 @@ export const TABLES: TableDef[] = [
   {
     id: 'pg-1', game: 'pai-gow', art: 'pai-gow-poker', felt: 'red', name: 'Pai Gow Poker', area: 'House Card Pit', room: 'floor',
     tile: { x: 2, y: 8 }, playable: true, seats: 4, minBet: 10, maxBet: 1_000,
-    dealer: { name: 'Lily “House Way” Chen', level: 2, personality: 'Patient. Sets her hand the same way every time.' },
+    dealer: { name: 'Lily “House Way” Chen', portrait: 'dealer-14', level: 2, personality: 'Patient. Sets her hand the same way every time.' },
     rules: [
       '53-card deck with one joker. Each player plays their own hand against the house at their own pace.',
       'Set your seven cards into a five-card high hand and a two-card low hand. The high hand must beat the low hand.',
@@ -254,7 +256,7 @@ export const TABLES: TableDef[] = [
   {
     id: 'big-six-1', game: 'big-six', art: 'money-wheel', felt: 'blue', name: 'Big Six Money Wheel', area: 'Center Stage', room: 'floor',
     tile: { x: 12, y: 11 }, playable: true, seats: 8, minBet: 1, maxBet: 500, maxTotal: 2_000,
-    dealer: { name: 'Vinnie “Big Wheel” Russo', level: 1, personality: 'Gives the wheel a heave and counts the clicks out loud.' },
+    dealer: { name: 'Vinnie “Big Wheel” Russo', portrait: 'dealer-12', level: 1, personality: 'Gives the wheel a heave and counts the clicks out loud.' },
     rules: [
       'A 54-segment money wheel. One shared spin for everyone at the table every 18 seconds.',
       'Bet on the symbol you think the leather flapper stops on: $1, $2, $5, $10, $20 or the GL special.',
@@ -266,6 +268,7 @@ export const TABLES: TableDef[] = [
   {
     id: 'holdem-1', game: 'holdem', art: 'holdem', felt: 'black', name: 'No-Limit Hold’em', area: 'Live Poker Room', room: 'floor',
     tile: { x: 6, y: 17 }, playable: true, seats: 6, minBet: 10, maxBet: 1_000,
+    dealer: { name: 'Rosa “River” Quintero', portrait: 'dealer-16', level: 2, personality: 'Reads the board out loud and never rushes a shove.' },
     blinds: { sb: 5, bb: 10 }, buyIn: { min: 200, max: 1_000 }, poker: { variant: 'holdem' },
     rules: [
       'Live No-Limit Texas Hold’em for up to six. You play your friends, not the house; there’s no rake.',
@@ -294,6 +297,7 @@ export const TABLES: TableDef[] = [
   {
     id: 'omaha-low-1', game: 'omaha-low', art: 'omaha-low', felt: 'black', name: 'Omaha Low', area: 'Live Poker Room', room: 'floor',
     tile: { x: 10, y: 17 }, playable: true, seats: 6, minBet: 10, maxBet: 1_000,
+    dealer: { name: 'Samira “Low Ball” Aziz', portrait: 'dealer-17', level: 2, personality: 'Splits a pot to the chip, every time.' },
     blinds: { sb: 5, bb: 10 }, buyIn: { min: 200, max: 1_000 }, poker: { variant: 'omaha-low', limit: { small: 10, big: 20, cap: 4 } },
     rules: [
       'Live Omaha Low for up to six: four cards each, blinds 5/10, then the flop, turn and river.',
@@ -308,6 +312,7 @@ export const TABLES: TableDef[] = [
   {
     id: 'ftq-1', game: 'follow-the-queen', art: 'follow-the-queen', felt: 'black', name: 'Follow the Queen', area: 'Live Poker Room', room: 'floor',
     tile: { x: 2, y: 17 }, playable: true, seats: 6, minBet: 10, maxBet: 1_000,
+    dealer: { name: 'Ren “Follow” Ishida', portrait: 'dealer-18', level: 1, personality: 'Taps the table twice whenever a queen turns up.' },
     buyIn: { min: 200, max: 1_000 }, poker: { variant: 'follow-the-queen', limit: { small: 10, big: 20, cap: 4 }, ante: 2, bringIn: 5 },
     rules: [
       'Seven-card stud, high hand wins, two to six players. Ante 2; the lowest upcard brings it in for 5.',
@@ -322,6 +327,7 @@ export const TABLES: TableDef[] = [
   {
     id: 'baseball-1', game: 'baseball', art: 'baseball', felt: 'black', name: 'Baseball', area: 'Live Poker Room', room: 'floor',
     tile: { x: 2, y: 21 }, playable: true, seats: 6, minBet: 10, maxBet: 1_000,
+    dealer: { name: 'Tasha “Nine Innings” Moore', portrait: 'dealer-19', level: 1, personality: 'Calls threes and nines like a ballpark announcer.' },
     buyIn: { min: 200, max: 1_000 }, poker: { variant: 'baseball', limit: { small: 10, big: 20, cap: 4 }, ante: 2, bringIn: 5 },
     rules: [
       'Seven-card stud, high hand wins, two to six players. Ante 2; the lowest upcard brings it in for 5.',
@@ -335,6 +341,7 @@ export const TABLES: TableDef[] = [
   {
     id: 'midnight-1', game: 'midnight-baseball', art: 'baseball', felt: 'red', name: 'Midnight Baseball', area: 'Live Poker Room', room: 'floor',
     tile: { x: 6, y: 21 }, playable: true, seats: 6, minBet: 10, maxBet: 1_000,
+    dealer: { name: 'Hector “Midnight” Alvarado', portrait: 'dealer-15', level: 2, personality: 'Flips every card slow. Loves a late-night comeback.' },
     buyIn: { min: 200, max: 1_000 }, poker: { variant: 'midnight-baseball', limit: { small: 10, big: 10, cap: 4 }, ante: 5 },
     rules: [
       'No Peek Baseball for two to six. Ante 5, then everyone gets seven cards face down — and nobody looks, not even at their own.',
@@ -349,7 +356,7 @@ export const TABLES: TableDef[] = [
   {
     id: 'craps-1', game: 'craps', art: 'craps', felt: 'blue', name: 'Craps', area: 'Dice Pit', room: 'floor',
     tile: { x: 17, y: 16 }, playable: true, seats: 8, minBet: 5, maxBet: 500, maxTotal: 2_000,
-    dealer: { name: 'Augie “Stickman” Bell', level: 2, personality: 'Calls every roll in rhyme. Never says “seven” at a hot table.' },
+    dealer: { name: 'Augie “Stickman” Bell', portrait: 'dealer-22', level: 2, personality: 'Calls every roll in rhyme. Never says “seven” at a hot table.' },
     rules: [
       'One shared game: the dice roll every 12 seconds while anyone is at the table. Everyone bets on the same rolls.',
       'Come-out roll: 7 or 11 wins the Pass Line, 2, 3 or 12 loses it. Any other number becomes the point.',
@@ -369,7 +376,7 @@ export const TABLES: TableDef[] = [
   {
     id: 'sic-bo-1', game: 'sic-bo', art: 'sic-bo', felt: 'blue', name: 'Sic Bo', area: 'Dice Pit', room: 'floor',
     tile: { x: 21, y: 16 }, playable: true, seats: 8, minBet: 1, maxBet: 500, maxTotal: 2_000,
-    dealer: { name: 'Mei “Three Dice” Tan', level: 1, personality: 'Lifts the dome slowly. Enjoys it a little too much.' },
+    dealer: { name: 'Mei “Three Dice” Tan', portrait: 'dealer-10', level: 1, personality: 'Lifts the dome slowly. Enjoys it a little too much.' },
     rules: [
       'Three dice shaken under a dome. One shared shake for everyone at the table every 18 seconds.',
       'Small: total 4–10. Big: total 11–17. Both lose on any triple.',
@@ -384,7 +391,7 @@ export const TABLES: TableDef[] = [
   {
     id: 'bingo-1', game: 'bingo', art: 'bingo', felt: 'blue', name: 'Bingo Hall', area: 'Keno Lounge', room: 'floor',
     tile: { x: 21, y: 3 }, playable: true, seats: 8, minBet: 1, maxBet: 100, maxTotal: 400,
-    dealer: { name: 'Gloria “Eyes Down” Pike', level: 1, personality: 'Calls every ball with a nickname. Legs eleven.' },
+    dealer: { name: 'Gloria “Eyes Down” Pike', portrait: 'dealer-01', level: 1, personality: 'Calls every ball with a nickname. Legs eleven.' },
     rules: [
       'A game every 25 seconds: 30 balls out of 75, called one at a time.',
       'Buy up to four cards a game; each card is dealt at random when you buy it. The centre is a free space.',
@@ -395,7 +402,7 @@ export const TABLES: TableDef[] = [
   {
     id: 'keno-1', game: 'keno', art: 'keno', felt: 'blue', name: 'Keno Lounge', area: 'Keno Lounge', room: 'floor',
     tile: { x: 18, y: 3 }, playable: true, seats: 8, minBet: 1, maxBet: 100, maxTotal: 500,
-    dealer: { name: 'Dot “Lucky Balls” Harper', level: 1, personality: 'Reads every number like it’s the last one.' },
+    dealer: { name: 'Dot “Lucky Balls” Harper', portrait: 'dealer-11', level: 1, personality: 'Reads every number like it’s the last one.' },
     rules: [
       'A shared draw every 25 seconds: 20 balls out of 80.',
       'Mark 1 to 10 numbers on a ticket and bet. You can play up to five tickets a draw.',

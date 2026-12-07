@@ -132,3 +132,7 @@ The creative director's ElevenLabs effects have leading silence trimmed. They're
 ## Teammate portraits
 
 The CD's 32 league teammate portraits (16 per team, Neon Championship set), resized from 619 px PNGs to 256 px WebP (about 9 KB each) in `client/public/assets/teammates/red-01.webp` … `blue-16.webp`. `shared/src/teammates.ts` gives each one a placeholder name, a style line, ratings and favourite games; the sixteen archetypes are mirrored on both teams so neither side starts stronger.
+
+## Dealer portraits
+
+The CD's 32 dealer portraits (house staff, three uniforms: ivory, black and gold), resized from 512 px PNGs to 256 px WebP in `client/public/assets/dealers/dealer-01.webp` … `dealer-32.webp`. Each table's `dealer.portrait` in `shared/src/config.ts` picks one, matched to the dealer's name and personality: ivory for the main floor, black for the poker room, gold for High Limit and the showier tables. The five poker tables got dealers (placeholder names pending approval). Fifteen portraits are unassigned, kept for future tables. Each dealer's voice slot is in `shared/src/voiceLines.ts`.

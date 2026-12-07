@@ -228,10 +228,20 @@ export class Panels implements HouseCtx {
       h('div', null, typeof title === 'string' ? h('h2.silver', { id: 'sheet-title' }, title) : title, h('div.meta', null, meta)),
       h('div.spacer'),
       ...(opts.extra ?? []),
+      this.dealerBadge(),
       h('button.icon-btn', { type: 'button', 'aria-label': 'Close', onclick: () => this.close() }, '✕'),
     );
     this.body = h('div.sheet-body', null, ...content);
     return h('section.sheet', { class: opts.narrow ? 'narrow' : '', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sheet-title' }, head, this.body);
+  }
+
+  /** The dealer running the table on screen (game screens only). */
+  private dealerBadge(): HTMLElement | null {
+    const v = this.view;
+    if (!v || !('tableId' in v) || v.kind === 'inspect') return null;
+    const d = tableById(v.tableId)?.dealer;
+    if (!d?.portrait) return null;
+    return h('div.dealer-badge', { title: `${d.name} — ${d.personality}` }, h('img', { src: `assets/dealers/${d.portrait}.webp`, alt: '', width: 40, height: 40 }), h('span', null, h('small', null, 'Dealer'), d.name.replace(/ “.*” /, ' ')));
   }
 
   // ---- inspect -----------------------------------------------------------------------------
@@ -255,7 +265,7 @@ export class Panels implements HouseCtx {
       fact('Buy-in', def.game === 'slots' ? 'None — each spin comes from your wallet · 2% of every spin grows the club jackpot' : def.buyIn ? `${fmt(def.buyIn.min)}–${fmt(def.buyIn.max)} from your wallet · players and BOT regulars, no rake` : 'None — bets come straight from your wallet');
       fact('Seats', def.game === 'roulette' || def.game === 'baccarat' || RAIL_GAMES.has(def.game) ? `Open rail · ${summary?.players ?? 0} at the table` : `${def.seats - (summary?.players ?? 0)} of ${def.seats} open`);
     }
-    if (def.dealer) fact('Dealer', `${def.dealer.name} · Level ${def.dealer.level} — ${def.dealer.personality}`);
+    if (def.dealer) fact('Dealer', h('span.dealer-fact', null, def.dealer.portrait ? h('img.dealer-face', { src: `assets/dealers/${def.dealer.portrait}.webp`, alt: '', width: 56, height: 56 }) : null, h('span', null, h('b', null, def.dealer.name), ` · Level ${def.dealer.level}`, h('br'), def.dealer.personality)));
     fact('Luck', LEAGUE.luck.enabled ? `Up to +${LEAGUE.luck.capPct}% bonus chance` : 'No Luck effect yet — gear and Luck arrive in League Play. Outcomes use standard odds.');
 
     const actions = h('div.actions-row');

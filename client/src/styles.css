@@ -746,3 +746,12 @@ details > summary { cursor: pointer; margin-top: 10px; font-weight: 700; min-hei
 .bingo-card span.bingo-head { background: transparent; border: 0; color: #ffc94d; font-weight: 900; aspect-ratio: auto; }
 .bingo-card span.daub { background: #f0c33c; color: #1b1300; border-color: #f0c33c; }
 .bingo-card span.free { background: #5c4300; color: #ffd45c; }
+
+/* ---- dealers ---- */
+.dealer-fact { display: flex; gap: 10px; align-items: center; }
+.dealer-face { width: 56px; height: 56px; border-radius: 12px; object-fit: cover; flex: none; border: 1px solid rgba(212,160,23,.5); }
+.dealer-badge { display: flex; align-items: center; gap: 8px; margin-right: 8px; padding: 3px 10px 3px 3px; border-radius: 26px; background: rgba(212,160,23,.1); border: 1px solid rgba(212,160,23,.35); }
+.dealer-badge img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; }
+.dealer-badge span { display: flex; flex-direction: column; line-height: 1.1; font-size: 13px; font-weight: 700; white-space: nowrap; }
+.dealer-badge small { font-size: 10px; color: #d4a017; text-transform: uppercase; letter-spacing: .08em; font-weight: 800; }
+@media (max-width: 560px) { .dealer-badge span { display: none; } .dealer-badge { padding: 2px; margin-right: 4px; } .dealer-badge img { width: 34px; height: 34px; } }
