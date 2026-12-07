@@ -143,6 +143,11 @@ await A.click('.sheet button:has-text("Watch")'); await A.waitForSelector('.bj-s
 check((await A.evaluate(() => getComputedStyle(document.querySelector('.bj-stage')).backgroundImage)).includes('/gold/'), 'High Limit Blackjack renders on Champagne Gold');
 await shot(A, '09b-high-limit-gold');
 await A.keyboard.press('Escape');
+await A.click('button[aria-label="Club and player menu"]'); await wait(300);
+const finishes = await A.evaluate(() => [...document.querySelectorAll('[role=radiogroup] button')].map((b) => [b.textContent, b.disabled]));
+check(finishes.filter(([t, d]) => d && t.includes('🔒')).length === 3 && finishes.filter(([, d]) => !d).length === 4, `High Roller finishes locked at 1,000 bankroll (${finishes.map(([t, d]) => (d ? '×' : '✓') + t.replace('🔒 ', '')).join(' | ')})`);
+await shot(A, '09c-menu-finishes');
+await A.keyboard.press('Escape');
 
 // ---- reconnect: Bob reloads and resumes as himself --------------------------------------------
 const bobId = (await you(B)).id;

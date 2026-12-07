@@ -31,14 +31,22 @@ export interface DealerDef {
 /** Tabletop finishes: the Championship felts and the High Roller collection. All share anchors. */
 export type Felt = 'blue' | 'black' | 'red' | 'gold' | 'marble' | 'marble-charcoal';
 
-export const FINISHES: { id: Felt; name: string; collection: 'Championship' | 'High Roller' }[] = [
-  { id: 'blue', name: 'Championship Blue', collection: 'Championship' },
-  { id: 'black', name: 'Championship Black', collection: 'Championship' },
-  { id: 'red', name: 'Championship Red', collection: 'Championship' },
-  { id: 'gold', name: 'Champagne Gold', collection: 'High Roller' },
-  { id: 'marble', name: 'Black Marble · Emerald', collection: 'High Roller' },
-  { id: 'marble-charcoal', name: 'Black Marble · Charcoal', collection: 'High Roller' },
+/**
+ * Personal finish choices. High Roller finishes unlock with the room limits (the room's
+ * minBankroll) and lock again if the bankroll falls below it, like room access.
+ * Every player still sees a table's own default finish.
+ */
+export const FINISHES: { id: Felt; name: string; collection: 'Championship' | 'High Roller'; room: string }[] = [
+  { id: 'blue', name: 'Championship Blue', collection: 'Championship', room: 'floor' },
+  { id: 'black', name: 'Championship Black', collection: 'Championship', room: 'floor' },
+  { id: 'red', name: 'Championship Red', collection: 'Championship', room: 'floor' },
+  { id: 'gold', name: 'Champagne Gold', collection: 'High Roller', room: 'high-limit' },
+  { id: 'marble', name: 'Black Marble · Emerald', collection: 'High Roller', room: 'pit-100' },
+  { id: 'marble-charcoal', name: 'Black Marble · Charcoal', collection: 'High Roller', room: 'pit-100' },
 ];
+
+/** Bankroll needed to choose a finish. */
+export const finishUnlock = (id: Felt): number => roomById(FINISHES.find((f) => f.id === id)?.room ?? 'floor').minBankroll;
 
 export interface TableDef {
   id: string;

@@ -4,7 +4,7 @@ import { h, hex, store, toast } from '../store';
 import type { Net } from '../net';
 import { feltChoice, setFeltChoice, tableArt, zoneBox, zoneCenter, type FeltChoice } from '../tabletops';
 import { loadToken, saveToken } from '../net';
-import { FINISHES, LEAGUE, rankFor, roomById, tableById, type TableDef } from '../../../shared/src/config.js';
+import { FINISHES, finishUnlock, LEAGUE, rankFor, roomById, tableById, type TableDef } from '../../../shared/src/config.js';
 import { DENOMINATIONS, fmt } from '../../../shared/src/chips.js';
 import type { BjAction } from '../../../shared/src/blackjack.js';
 import { BET_LABEL, INSIDE_SIZE, OUTSIDE_KINDS, colorOf, payoutMultiple, type InsideKind, type OutsideKind } from '../../../shared/src/roulette.js';
@@ -463,7 +463,16 @@ export class Panels {
       }
     };
     const keyBox = h('code', { style: { wordBreak: 'break-all', fontSize: '13px' } }, '••••••••••••');
-    const pick = (f: FeltChoice, label: string) => h('button', { type: 'button', role: 'radio', 'aria-pressed': String(feltChoice() === f), 'aria-checked': String(feltChoice() === f), onclick: () => { setFeltChoice(f); location.reload(); } }, label);
+    const pick = (f: FeltChoice, label: string) => {
+      const need = f === 'auto' ? 0 : finishUnlock(f);
+      const locked = you.bankroll < need;
+      const chosen = feltChoice() === f;
+      return h('button', {
+        type: 'button', role: 'radio', 'aria-pressed': String(chosen && !locked), 'aria-checked': String(chosen && !locked), disabled: locked,
+        title: locked ? `Unlocks at a ${fmt(need)} bankroll` : undefined,
+        onclick: () => { setFeltChoice(f); location.reload(); },
+      }, locked ? `🔒 ${label} · ${fmt(need)}` : label);
+    };
     const felt = h('div', { role: 'radiogroup', 'aria-label': 'Table finish' },
       h('div.bet-kinds', null, pick('auto', 'Table default')),
       ...(['Championship', 'High Roller'] as const).map((col) => h('div', null, h('div.meta', null, col), h('div.bet-kinds', null, ...FINISHES.filter((f) => f.collection === col).map((f) => pick(f.id, f.name))))));
@@ -477,7 +486,7 @@ export class Panels {
           h('button.btn.small', { type: 'button', onclick: () => (keyBox.textContent = token) }, 'Show key'),
           h('button.btn.small', { type: 'button', onclick: () => copy(token, 'Player key') }, 'Copy key'),
           h('button.btn.small.ghost', { type: 'button', onclick: () => { if (confirm('Sign out on this device? You’ll need your player key to come back as yourself.')) { saveToken(this.net.url, null); location.href = location.pathname; } } }, 'Sign out'))),
-      h('div.box', { style: { marginTop: '12px' } }, h('h3', null, 'Table finish'), felt, h('p.meta', null, 'Table default uses each room’s own finish (High Limit tables are Champagne Gold). A choice here applies to every table on this device.')),
+      h('div.box', { style: { marginTop: '12px' } }, h('h3', null, 'Table finish'), felt, h('p.meta', null, `Table default uses each room’s own finish. High Roller finishes unlock at the room limits — Champagne Gold at ${fmt(finishUnlock('gold'))}, Black Marble at ${fmt(finishUnlock('marble'))} — and lock again if your bankroll drops below. Your choice applies to every table on this device.`)),
       h('div.box', { style: { marginTop: '12px' } }, h('h3', null, 'How the season works'), h('ul', null,
         h('li', null, `Everyone starts with ${fmt(LEAGUE.startingBankroll)} chips. First verified ${fmt(LEAGUE.goal)}-chip bankroll wins the season.`),
         h('li', null, `Ranks and rooms unlock at bankroll thresholds (${LEAGUE.rooms.filter((r) => r.minBankroll).map((r) => `${r.name} ${fmt(r.minBankroll)}`).join(', ')}). Drop below and you lose access, not your gear.`),

@@ -8,7 +8,7 @@ Newest first. The website's Dev Notes read the top entries of this file
 - **Championship felts**: every table now uses the new Championship Blue, Black and Red tabletops, with neon red and blue rails and the GL mark in the felt.
 - **High Roller collection**: three premium finishes, Champagne Gold, Black Marble on emerald felt and Black Marble on charcoal felt. High Limit Blackjack now plays on Champagne Gold.
 - **New craps layout**: the half-table casino tub with Place numbers, the Field, Big 6 and 8, and separate hardways, horn and proposition bets, in every finish.
-- **Finish picker**: choose any of the six finishes in the club menu, or leave tables on their own room's finish.
+- **Finish picker**: Championship finishes are open to everyone. The High Roller finishes unlock at the room limits: Champagne Gold at a 10,000 bankroll and Black Marble at 100,000. Like room access, a finish locks again if your bankroll drops below its limit.
 
 ## 0.1.0 — December 6, 2026 · First playable slice
 

@@ -2,7 +2,8 @@
  * Tabletop art (overhead 1440×900): Championship blue/black/red and the High Roller finishes. Each finish shares slugs and
  * anchor coordinates, so a table can switch felt without moving any overlay.
  */
-import { FINISHES, type Felt, type TableDef } from '../../shared/src/config.js';
+import { FINISHES, finishUnlock, type Felt, type TableDef } from '../../shared/src/config.js';
+import { store } from './store';
 
 export const ART_W = 1440;
 export const ART_H = 900;
@@ -48,7 +49,9 @@ export const setFeltChoice = (f: FeltChoice) => {
 
 export const feltFor = (def: TableDef): Felt => {
   const c = feltChoice();
-  return c === 'auto' || !FINISHES.some((f) => f.id === c) ? def.felt : c;
+  if (c === 'auto' || !FINISHES.some((f) => f.id === c)) return def.felt;
+  // A High Roller finish only applies while the bankroll meets its room limit.
+  return (store.you?.bankroll ?? 0) >= finishUnlock(c) ? c : def.felt;
 };
 
 export function tableArt(def: TableDef, felt: Felt = feltFor(def)) {
