@@ -547,8 +547,9 @@ button.team-chip { cursor: pointer; }
 .slot-reel { position: absolute; overflow: hidden; }
 .slot-strip { position: absolute; left: 0; right: 0; top: 0; display: flex; flex-direction: column; will-change: transform; }
 .slot-strip.blur { animation: slot-blur .18s linear infinite; filter: blur(2px); }
-.slot-cell { flex: 1; display: grid; place-items: center; padding: 6%; }
-.slot-cell img { width: 100%; height: 100%; object-fit: contain; pointer-events: none; }
+/* Each cell is exactly one window row: min-height 0 stops the symbol art stretching it (that left the reels off the grid). */
+.slot-cell { flex: 1 1 0; min-height: 0; position: relative; }
+.slot-cell img { position: absolute; inset: 7%; width: 86%; height: 86%; object-fit: contain; pointer-events: none; }
 @keyframes slot-spin { from { transform: translateY(0); } to { transform: translateY(var(--slot-end)); } }
 @keyframes slot-blur { from { transform: translateY(0); } to { transform: translateY(-16.6%); } }
 @media (prefers-reduced-motion: reduce) { .slot-strip { animation-duration: 1ms !important; } .slot-strip.blur { animation: none; } }
