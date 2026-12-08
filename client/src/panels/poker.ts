@@ -9,7 +9,7 @@ import { cardBox, tableArt, zoneCenter, type Zone } from '../tabletops';
 import { portraitUrl } from '../avatarPicker';
 import { meetsRoom, roomById, type TableDef } from '../../../shared/src/config.js';
 import { fmt } from '../../../shared/src/chips.js';
-import type { Card, CardView } from '../../../shared/src/cards.js';
+import { cardName, type Card, type CardView } from '../../../shared/src/cards.js';
 import { bestWild, highSpadeInHole, partial } from '../../../shared/src/handRank.js';
 import { VARIANT_ART, VARIANT_BLURB, VARIANT_LABEL, isCommunity, madeCommunity } from '../../../shared/src/pokerGames.js';
 import type { HoldemSeatView, HoldemView } from '../../../shared/src/protocol.js';
@@ -32,6 +32,17 @@ function slot(z: Zone | undefined, c: CardView): HTMLElement | null {
   return el;
 }
 
+const SUIT_GLYPH: Record<string, string> = { spades: '♠', hearts: '♥', clubs: '♣', diamonds: '♦' };
+
+/** An opponent's face-up card as a bold rank-and-suit tile: readable at any size, unlike the full card art. */
+function tile(c: CardView, wild: string[]): HTMLElement {
+  if ('hidden' in c) return h('span.mini-card.back', { 'aria-label': 'Face-down card' });
+  if ('joker' in c) return h('span.mini-card.wild', { 'aria-label': 'Joker' }, h('b', null, 'JK'));
+  const red = c.s === 'hearts' || c.s === 'diamonds';
+  return h('span.mini-card', { class: [red ? 'red' : '', wild.includes(c.r) ? 'wild' : ''].filter(Boolean).join(' '), 'aria-label': cardName(c) },
+    h('b', null, c.r), h('i', null, SUIT_GLYPH[c.s]));
+}
+
 function seatPlate(s: HoldemSeatView, st: HoldemView, z: Zone | undefined, me: string): HTMLElement | null {
   if (!z) return null;
   const c = zoneCenter(z);
@@ -50,9 +61,9 @@ function seatPlate(s: HoldemSeatView, st: HoldemView, z: Zone | undefined, me: s
       h('div.ps-name', null, s.name, s.bot ? h('span.bot-tag', null, 'BOT') : null),
       h('div.ps-stack', null, s.allIn && !s.won ? 'ALL IN' : fmt(s.stack)),
       s.won ? h('div.ps-act.win-text', null, `+${fmt(s.won)}`) : s.handName ? h('div.ps-act', null, s.handName) : s.lastAction ? h('div.ps-act', null, ACTION_LABEL[s.lastAction] ?? s.lastAction) : null),
-    s.cards.length && s.playerId !== me ? h('div.ps-cards', { class: s.cards.every((card) => 'hidden' in card) ? 'backs' : '' }, ...s.cards.map((card) => cardEl(card))) : h('span'),
+    s.cards.length && s.playerId !== me ? h('div.ps-cards', { class: s.cards.every((card) => 'hidden' in card) ? 'backs' : '' }, ...s.cards.map((card) => tile(card, st.wildRanks))) : h('span'),
     s.button ? h('span.dealer-btn', { title: isCommunity(st.variant) ? 'Dealer button' : 'Deal marker' }, 'D') : h('span'),
-    (s.up.length || s.hiddenCount) && s.playerId !== me ? h('div.ps-up', null, ...s.up.map((card) => cardEl(card)), ...Array.from({ length: s.hiddenCount }, () => h('span.ps-back', null, cardEl({ hidden: true })))) : h('span'),
+    (s.up.length || s.hiddenCount) && s.playerId !== me ? h('div.ps-up', null, ...s.up.map((card) => tile(card, st.wildRanks)), ...(s.hiddenCount > 2 ? [h('span.mini-card.back.count', { 'aria-label': `${s.hiddenCount} face-down cards` }, `×${s.hiddenCount}`)] : Array.from({ length: s.hiddenCount }, () => tile({ hidden: true }, [])))) : h('span'),
     st.leaderSeat === s.seat ? h('span.leader-tag', null, 'LEADS') : h('span'),
   );
   return plate;

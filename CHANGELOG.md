@@ -5,6 +5,8 @@ Newest first. The website's Dev Notes read the top entries of this file
 
 ## 0.12.5 — December 7, 2026 · Every table on one screen
 
+- **Opponents' cards you can actually read:** at the poker tables, the bots' and other players' face-up cards (stud upcards and showdown hands) are now bold white tiles with a big rank and suit, like **J♣**. Wild cards light up gold. A row of face-down cards shows as one small back with a count (×6) instead of a long row of backs. Your own cards stay full art in your strip.
+
 - **Laptops and desktops:** every table now puts the felt on the left and everything you press in a column beside it: chips, bet buttons, Deal/Roll/Spin, Hit/Stand, the odds bar, your bets. The whole game fits on one screen without scrolling, even in a short laptop window (checked at 1190×665 and 1440×900 on all 17 tables). The side column scrolls on its own if it ever needs to, and keeps its place as the table updates.
 - **Phones:** the go button (Spin, Roll, Shake, Deal, Draw, Play ticket) stays pinned to the bottom of the screen while you scroll the bets and boards. Roulette on a phone opens on the big number board instead of the tiny felt. In craps the bet buttons come first, with Roll pinned under them.
 - **Roulette has a Spin button**, like the other shared tables: the ball goes as soon as everyone with a bet presses it, or when the clock runs out.

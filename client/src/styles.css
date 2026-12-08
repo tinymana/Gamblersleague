@@ -964,3 +964,15 @@ details.poker-log ul { margin: 8px 0 0; }
   .sheet-body .roll-row .roll-btn { flex: 0 0 auto; }
   .sheet-body .roll-row .meta { flex: 1; min-width: 0; font-size: 13px; }
 }
+
+/* ---- Opponents' cards as bold tiles (rank + suit), readable on any screen ---- */
+.mini-card { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; width: max(30px, 5.4cqw); height: max(40px, 7.4cqw); border-radius: max(4px, .6cqw); background: #f7f8fb; color: #12141a; box-shadow: 0 2px 6px rgba(0,0,0,.55); line-height: 1; font-family: Saira, sans-serif; }
+.mini-card b { font-size: max(17px, 3.1cqw); font-weight: 900; letter-spacing: -.04em; }
+.mini-card i { font-style: normal; font-size: max(14px, 2.5cqw); margin-top: 1px; }
+.mini-card.red { color: #d0142f; }
+.mini-card.wild { background: #ffd45c; box-shadow: 0 0 0 2px #fff3c4, 0 0 12px rgba(255, 200, 60, .8); }
+.mini-card.back { background: repeating-linear-gradient(135deg, #1d3b74 0 4px, #15305f 4px 8px); border: 1.5px solid #8fb2ff; width: max(16px, 2.6cqw); height: max(24px, 3.8cqw); }
+.ps-up, .ps-cards { gap: 3px; align-items: flex-end; }
+.ps-cards.backs { gap: 2px; }
+.ps-up .ps-back { margin: 0; }
+.mini-card.back.count { width: auto; min-width: max(26px, 4cqw); padding: 0 4px; color: #fff; font: 800 max(11px, 1.8cqw) Saira, sans-serif; }
