@@ -12,6 +12,7 @@ import type { FloorPlayer } from '../../../shared/src/protocol.js';
 import { WHEEL_ORDER, colorOf } from '../../../shared/src/roulette.js';
 import { store, toast } from '../store';
 import { audio } from '../audio';
+import { keepError } from '../report';
 import { tableArt } from '../tabletops';
 import avatarSheets from './avatarSheets.json';
 import dealerSheets from './dealerSheets.json';
@@ -135,6 +136,8 @@ export class FloorScene extends Phaser.Scene {
   private path: { x: number; y: number }[] = [];
   private pathTarget: string | null = null;
   private lastSent = { x: -1, y: -1, at: 0 };
+  private seatMismatchSince = 0;
+  private frameErrors = 0;
   private keys!: Record<string, Phaser.Input.Keyboard.Key>;
   private unsubs: (() => void)[] = [];
   private seatedAt: string | null = null;
@@ -214,11 +217,11 @@ export class FloorScene extends Phaser.Scene {
     const me = iso(this.me.x, this.me.y);
     this.cameras.main.centerOn(me.sx, me.sy);
 
-    this.unsubs.push(store.on('players', () => this.syncPlayers()));
-    this.unsubs.push(store.on('teams', () => this.syncPlayers()));
-    this.unsubs.push(store.on('pos', () => this.syncPlayers()));
+    this.unsubs.push(store.on('players', () => this.safely(() => this.syncPlayers())));
+    this.unsubs.push(store.on('teams', () => this.safely(() => this.syncPlayers())));
+    this.unsubs.push(store.on('pos', () => this.safely(() => this.syncPlayers())));
     this.unsubs.push(store.on('tables', () => this.syncTables()));
-    this.unsubs.push(store.on('you', () => this.syncYou()));
+    this.unsubs.push(store.on('you', () => this.safely(() => this.syncYou())));
     this.events.once('shutdown', () => this.unsubs.forEach((u) => u()));
     this.syncTables();
   }
@@ -572,9 +575,12 @@ export class FloorScene extends Phaser.Scene {
       }
       this.paintAvatar(a, p, p.id === meId);
       if (p.id === meId) {
+        // Your own walking belongs to this device. The server only moves you when your seat changes
+        // (sitting down, standing up beside the table) or when you're seated; a lagging copy of your
+        // position in a floor update never pulls you back or cancels your walk.
         const seatChanged = p.seatedAt !== this.seatedAt;
         this.seatedAt = p.seatedAt;
-        if (seatChanged || p.seatedAt || Math.hypot(p.x - this.me.x, p.y - this.me.y) > 2.5) {
+        if (seatChanged || p.seatedAt || (!this.path.length && Math.hypot(p.x - this.me.x, p.y - this.me.y) > 8)) {
           this.me = { x: p.x, y: p.y };
           this.path = [];
         }
@@ -629,6 +635,37 @@ export class FloorScene extends Phaser.Scene {
     if (you.seatedAt !== this.seatedAt) this.syncPlayers();
   }
 
+  /**
+   * Your seat as the server last told you directly ('you' messages are always fresh). If the floor's
+   * copy disagrees for a moment it follows that, so a missed or out-of-order update can't leave you
+   * stuck thinking you're seated (or free) when you aren't.
+   */
+  private reconcileSeat(now: number): void {
+    const truth = store.you?.seatedAt ?? null;
+    if (truth === this.seatedAt) { this.seatMismatchSince = 0; return; }
+    if (!this.seatMismatchSince) { this.seatMismatchSince = now; return; }
+    if (now - this.seatMismatchSince < 1200) return;
+    this.seatMismatchSince = 0;
+    keepError(`floor seat ${this.seatedAt ?? 'none'} disagreed with server ${truth ?? 'none'}; following the server`);
+    this.seatedAt = truth;
+    if (!truth && this.pendingWalk) {
+      const t = this.pendingWalk;
+      this.pendingWalk = null;
+      this.walkTo(t.x, t.y, t.then);
+    }
+  }
+
+  /** For problem reports: where you are and anything that would stop a tap from walking. */
+  describe(): string {
+    const ae = document.activeElement;
+    return [
+      `at ${this.me.x.toFixed(1)},${this.me.y.toFixed(1)}`, `seat ${this.seatedAt ?? 'none'} (server ${store.you?.seatedAt ?? 'none'})`,
+      `path ${this.path.length}`, this.pendingWalk ? `waiting to stand, then ${this.pendingWalk.x},${this.pendingWalk.y}` : '',
+      this.hooks.inputBlocked() ? `input blocked (${document.querySelector('.scrim') ? 'panel open' : ae?.tagName ?? '?'})` : 'input free',
+      `frame errors ${this.frameErrors}`,
+    ].filter(Boolean).join(' · ');
+  }
+
   private syncTables() {
     for (const t of this.tableObjs) {
       const s = store.tables.get(t.def.id);
@@ -652,9 +689,9 @@ export class FloorScene extends Phaser.Scene {
    * stand up when the hand ends (the walk starts then).
    */
   private standThenWalk(target: { x: number; y: number; then: string | null } | null) {
-    this.pendingWalk = target;
+    this.pendingWalk = target ?? this.pendingWalk;
     const now = Date.now();
-    if (now - this.leaveAskedAt < 2_000) return;
+    if (now - this.leaveAskedAt < 1_500) return;
     this.leaveAskedAt = now;
     const tableId = this.seatedAt ?? store.you?.seatedAt ?? null;
     this.hooks.leaveSeat();
@@ -667,6 +704,8 @@ export class FloorScene extends Phaser.Scene {
   }
 
   private walkTo(x: number, y: number, then: string | null = null) {
+    // The server's latest word on your seat wins over the floor's copy.
+    if (store.you && !store.you.seatedAt && this.seatedAt) this.seatedAt = null;
     if (this.seatedAt || store.you?.seatedAt) return this.standThenWalk({ x, y, then });
     this.pendingWalk = null;
     const path = findPath(this.me, { x, y });
@@ -704,8 +743,25 @@ export class FloorScene extends Phaser.Scene {
     if (best) this.hooks.openTable(best.id);
   }
 
-  update(_time: number, deltaMs: number) {
+  update(time: number, deltaMs: number) {
+    // One bad frame must never stop the floor: note the error for reports and carry on next frame.
+    try {
+      this.frame(time, deltaMs);
+    } catch (e) {
+      this.frameErrors++;
+      if (this.frameErrors <= 3) keepError(`floor frame: ${(e as Error)?.message ?? e}`);
+    }
+  }
+
+  private safely(fn: () => void): void {
+    try { fn(); } catch (e) { this.frameErrors++; keepError(`floor update: ${(e as Error)?.message ?? e}`); }
+  }
+
+  private frame(_time: number, deltaMs: number) {
     const dt = Math.min(0.05, deltaMs / 1000);
+    this.reconcileSeat(performance.now());
+    // Still waiting to stand up after asking? Ask again every few seconds (a lost message can't strand you).
+    if (this.pendingWalk && (this.seatedAt || store.you?.seatedAt) && Date.now() - this.leaveAskedAt > 4_000) this.standThenWalk(null);
     const blocked = this.hooks.inputBlocked();
     // Keyboard: screen-up is (-1,-1) in tile space.
     let dx = 0, dy = 0;

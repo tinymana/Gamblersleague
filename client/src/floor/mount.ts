@@ -9,6 +9,7 @@ import { audio, type Sfx, type Sting, type Track } from '../audio';
 import type { View } from '../panels/panels';
 import Phaser from 'phaser';
 import { FloorScene } from './FloorScene';
+import { setFloorState } from '../report';
 import { Panels } from '../panels/panels';
 import { h, store } from '../store';
 import { chipSrc } from '../assets';
@@ -53,7 +54,13 @@ export function mountFloor(root: HTMLElement, net: Net) {
   const hooks = {
     openTable: (id: string) => panels.openTable(id),
     sendMove: (x: number, y: number) => net.send({ t: 'move', x, y }),
-    inputBlocked: () => panels.isOpen() || (document.activeElement instanceof HTMLInputElement),
+    // Only a visible text box you're typing in blocks the floor (never a slider, a checkbox, or a field
+    // left focused on a screen that's gone).
+    inputBlocked: () => {
+      if (panels.isOpen()) return true;
+      const ae = document.activeElement;
+      return ae instanceof HTMLInputElement && ae.isConnected && ae.offsetParent !== null && !['range', 'checkbox', 'radio', 'button'].includes(ae.type);
+    },
     leaveSeat: () => net.send({ t: 'unsit' }),
   };
 
@@ -67,7 +74,10 @@ export function mountFloor(root: HTMLElement, net: Net) {
       input: { keyboard: { target: window } },
       scene: [],
       callbacks: {
-        postBoot: (game) => game.scene.add('floor', FloorScene, true, { hooks }),
+        postBoot: (game) => {
+          game.scene.add('floor', FloorScene, true, { hooks });
+          setFloorState(() => (game.scene.getScene('floor') as FloorScene | null)?.describe() ?? 'not ready');
+        },
       },
     });
   });

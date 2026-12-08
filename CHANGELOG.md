@@ -3,6 +3,15 @@
 Newest first. The website's Dev Notes read the top entries of this file
 (`## version — Date · Title`, then top-level bullets).
 
+## 0.12.6 — December 8, 2026 · Never stuck after a table
+
+- **Fixed: your player getting stuck after leaving a table.** Several things could stop you walking, and all are fixed:
+  - **Snap-backs:** the server's copy of your position could fall behind (it refused steps that clipped a table corner), and the next floor update, sent whenever anyone joins, sits or stands, pulled you back and cancelled your walk. Your own walking now belongs to your device; the server only moves you when you sit down or stand up, and it takes a corner-clipping step as the nearest open tile instead of refusing it.
+  - **Seat mix-ups:** the floor follows the server's latest word on whether you're seated, and if standing up gets no answer, it asks again every few seconds instead of waiting forever.
+  - **Freezes:** an error in one frame of the floor is noted and skipped instead of stopping the floor until you reload.
+  - **Typing check:** only a visible text box you're typing in pauses the floor, never a leftover slider or checkbox.
+- **Report a problem** now includes the floor's state (where you are, your seat, and anything stopping a tap from walking), so if you ever get stuck, one report shows exactly why.
+
 ## 0.12.5 — December 7, 2026 · Every table on one screen
 
 - **Fixed: walking away from a poker table mid-hand left you stuck.** The game held your seat until the whole hand finished, which with the bots thinking could take a minute or more, so your player wouldn't move. Now leaving folds your hand and you're free to walk straight away, like an online poker room. Chips already in the pot stay there, the rest of your stack comes with you, and the hand settles your bets when it ends. Sit back down at the same table before the hand is over and you get your seat back.

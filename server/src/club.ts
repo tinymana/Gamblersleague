@@ -153,9 +153,12 @@ export class ClubRuntime {
       case 'move': {
         if (this.seats.has(pid)) return;
         const x = Number(msg.x), y = Number(msg.y);
-        if (!Number.isFinite(x) || !Number.isFinite(y) || !inBounds(x, y) || isBlocked(x, y)) return;
-        this.pos.set(pid, { x, y });
-        this.broadcast({ t: 'pos', id: pid, x, y }, pid);
+        if (!Number.isFinite(x) || !Number.isFinite(y) || !inBounds(x, y)) return;
+        // Walking clips table corners between tiles: keep the nearest open tile rather than dropping the
+        // step, so the server's copy of your position never falls behind where you really are.
+        const at = isBlocked(x, y) ? nearestFree(x, y) : { x, y };
+        this.pos.set(pid, at);
+        this.broadcast({ t: 'pos', id: pid, x: at.x, y: at.y }, pid);
         return;
       }
       case 'watch':

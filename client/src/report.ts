@@ -9,12 +9,19 @@ import { tableById } from '../../shared/src/config.js';
 
 const errors: string[] = [];
 
+/** Note an error for the next report (the page's last eight are kept). */
+export function keepError(text: string): void {
+  errors.push(`${new Date().toISOString().slice(11, 19)} ${text}`.slice(0, 300));
+  if (errors.length > 8) errors.shift();
+}
+
+/** The casino floor describes its state for reports (where you are, seat, why taps might be ignored). */
+let floorState: (() => string) | null = null;
+export function setFloorState(fn: () => string): void { floorState = fn; }
+
 /** Keep the page's last eight errors for reports. Call once at startup. */
 export function captureErrors(): void {
-  const keep = (text: string) => {
-    errors.push(`${new Date().toISOString().slice(11, 19)} ${text}`.slice(0, 300));
-    if (errors.length > 8) errors.shift();
-  };
+  const keep = keepError;
   window.addEventListener('error', (e) => keep(`${e.message} @ ${(e.filename ?? '').split('/').pop()}:${e.lineno}`));
   window.addEventListener('unhandledrejection', (e) => keep(`unhandled: ${String((e.reason as Error)?.message ?? e.reason)}`));
   document.addEventListener('gl-error', (e) => keep(`server said: ${(e as CustomEvent).detail}`));
@@ -42,6 +49,7 @@ export function buildReport(note: string, tableId: string | null): string {
     lines.push(`Table: ${def.name} (${def.id})${bits.length ? ` · ${bits.join(' · ')}` : ''}`);
   }
   lines.push(`Connection: ${store.status}`);
+  if (floorState) { try { lines.push(`Floor: ${floorState()}`); } catch { /* best effort */ } }
   lines.push(`Screen: ${window.innerWidth}×${window.innerHeight} @${window.devicePixelRatio}x · ${navigator.userAgent}`);
   if (errors.length) lines.push('', 'Recent errors:', ...errors);
   return lines.filter((l) => l !== '').join('\n');
