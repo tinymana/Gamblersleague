@@ -10,6 +10,7 @@ Newest first. The website's Dev Notes read the top entries of this file
   - **Seat mix-ups:** the floor follows the server's latest word on whether you're seated, and if standing up gets no answer, it asks again every few seconds instead of waiting forever.
   - **Freezes:** an error in one frame of the floor is noted and skipped instead of stopping the floor until you reload.
   - **Typing check:** only a visible text box you're typing in pauses the floor, never a leftover slider or checkbox.
+- **Your chips are always in view at a table:** a gold counter in every table's header shows the chips in your wallet, big and live, with what you have out on tables ("+250 in play") underneath. On a phone it shows just the number.
 - **Report a problem** now includes the floor's state (where you are, your seat, and anything stopping a tap from walking), so if you ever get stuck, one report shows exactly why.
 
 ## 0.12.5 — December 7, 2026 · Every table on one screen

@@ -976,3 +976,15 @@ details.poker-log ul { margin: 8px 0 0; }
 .ps-cards.backs { gap: 2px; }
 .ps-up .ps-back { margin: 0; }
 .mini-card.back.count { width: auto; min-width: max(26px, 4cqw); padding: 0 4px; color: #fff; font: 800 max(11px, 1.8cqw) Saira, sans-serif; }
+
+/* Your chips in every table header */
+.chips-pill { display: flex; align-items: center; gap: 8px; padding: 5px 12px 5px 6px; border-radius: 999px; background: linear-gradient(180deg, rgba(255, 212, 92, .18), rgba(255, 212, 92, .06)); border: 1px solid rgba(255, 212, 92, .55); flex: none; }
+.chips-pill img { width: 30px; height: 30px; filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+.chips-pill b { display: block; font: 900 20px/1 Saira, sans-serif; color: #ffd45c; letter-spacing: .01em; font-variant-numeric: tabular-nums; }
+.chips-pill small { display: block; font-size: 11px; color: #c9d2df; margin-top: 2px; white-space: nowrap; }
+@media (max-width: 640px) {
+  .chips-pill { padding: 4px 10px 4px 4px; gap: 6px; }
+  .chips-pill img { width: 24px; height: 24px; }
+  .chips-pill b { font-size: 17px; }
+  .chips-pill small { display: none; }
+}

@@ -263,6 +263,7 @@ export class Panels implements HouseCtx {
     const head = h('div.sheet-head', null,
       h('div', null, typeof title === 'string' ? h('h2.silver', { id: 'sheet-title' }, title) : title, h('div.meta', null, meta)),
       h('div.spacer'),
+      this.chipsPill(),
       ...(opts.extra ?? []),
       this.howToButton(),
       this.dealerBadge(),
@@ -280,6 +281,17 @@ export class Panels implements HouseCtx {
       this.body = h('div.sheet-body.play', null, h('div.play-main', null, ...main), h('div.play-side', null, ...side));
     } else this.body = h('div.sheet-body', null, ...content);
     return h('section.sheet', { class: [opts.narrow ? 'narrow' : '', split ? 'play' : ''].filter(Boolean).join(' '), role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sheet-title' }, head, this.body);
+  }
+
+  /** Your chips, always in view at a table: the wallet you can bet from, and what's out on tables. */
+  private chipsPill(): HTMLElement | null {
+    const v = this.view;
+    const you = store.you;
+    if (!you || !v || !('tableId' in v)) return null;
+    const src = chipSrc(you.wallet >= 1_000_000 ? 1_000_000 : you.wallet >= 1000 ? 1000 : 100);
+    return h('div.chips-pill', { role: 'status', 'aria-label': `Your chips: ${fmt(you.wallet)} in your wallet${you.inPlay ? `, ${fmt(you.inPlay)} in play` : ''}` },
+      src ? h('img', { src, alt: '' }) : null,
+      h('div', null, h('b', null, fmt(you.wallet)), you.inPlay ? h('small', null, `+${fmt(you.inPlay)} in play`) : h('small', null, 'your chips')));
   }
 
   /** ⓘ How to play, on every table screen. */
