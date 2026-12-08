@@ -5,6 +5,8 @@ Newest first. The website's Dev Notes read the top entries of this file
 
 ## 0.12.4 — December 7, 2026 · Red Dog: Inside or Outside
 
+- **Craps odds are easy to find now.** Once your Pass, Don't Pass, Come or Don't Come bet has a point, a gold odds bar appears right above the Roll button. It shows what the odds pay at that point (true odds, no house edge), with **+chip** and **Max** (3×) buttons. Don't bets lay odds. Your odds chips sit on the felt beside the bet they back.
+
 - **Red Dog plays the League house way now.** Two cards go up first. Then everyone bets **Inside** (the third card lands between them), **Outside** (it lands below or above them), or both, with big Inside and Outside buttons or the felt's own boxes. Press **Draw** when you're done (or wait for the clock), and the third card settles it.
   - A third card that matches either of the first two is on the post: every bet loses.
   - Pairs, back-to-back cards and a deuce with an ace are burned and redealt, so both bets are always possible.

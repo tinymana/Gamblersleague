@@ -62,10 +62,19 @@ function at(z: Zone | undefined, child: HTMLElement, cls = 'spot'): HTMLElement 
 }
 
 /** Your chips on each spot (riding bets and, after a round, the ones just settled). */
-function myChips(stage: HTMLElement, z: Record<string, Zone>, st: RailView, zoneOf: (b: RailBetView) => string = (b) => b.spot): void {
-  const sums = new Map<string, number>();
-  for (const b of st.myBets) sums.set(zoneOf(b), (sums.get(zoneOf(b)) ?? 0) + b.amount + b.odds);
+function myChips(stage: HTMLElement, z: Record<string, Zone>, st: RailView, zoneOf: (b: RailBetView) => string = (b) => b.spot, splitOdds = false): void {
+  const sums = new Map<string, number>(), odds = new Map<string, number>();
+  for (const b of st.myBets) {
+    const k = zoneOf(b);
+    sums.set(k, (sums.get(k) ?? 0) + b.amount + (splitOdds ? 0 : b.odds));
+    if (splitOdds && b.odds) odds.set(k, (odds.get(k) ?? 0) + b.odds);
+  }
   for (const [spot, amt] of sums) stage.append(at(z[spot], chipStackEl(amt, { max: 4 }), 'spot chip-spot rail-chips'));
+  // Craps odds sit just behind (beside) the bet they back, as on a real layout.
+  for (const [spot, amt] of odds) {
+    const el = at(z[spot], h('div.odds-chips', null, chipStackEl(amt, { max: 4 }), h('small', null, 'odds')), 'spot chip-spot rail-chips odds-spot');
+    if (el) stage.append(el);
+  }
 }
 
 function status(ctx: HouseCtx, def: TableDef, st: RailView, text: string): HTMLElement {
@@ -335,27 +344,37 @@ export function crapsScreen(ctx: HouseCtx, def: TableDef, st: CrapsView): HTMLEl
     boxes[`dc_${n}`] = { ...pz, bounds: [x0, y0, x1, y0 + (y1 - y0) * 0.36] };
     boxes[`come_${n}`] = { ...pz, bounds: [x0, y1 - (y1 - y0) * 0.36, x1, y1] };
   }
-  myChips(stage, boxes, st, (b) => (b.point && b.spot === 'come' ? `come_${b.point}` : b.point && b.spot === 'dont_come' ? `dc_${b.point}` : b.spot));
+  myChips(stage, boxes, st, (b) => (b.point && b.spot === 'come' ? `come_${b.point}` : b.point && b.spot === 'dont_come' ? `dc_${b.point}` : b.spot), true);
   // The puck: ON over the point, OFF in the Don't Come box on the come-out.
   stage.append(at(st.point ? z[`point_${st.point}`] : z.dont_come, h('span.puck', { class: st.point ? 'on' : 'off' }, st.point ? 'ON' : 'OFF'), 'spot puck-spot'));
   stage.append(h('div.rail-center.craps-dice', null, diceRow(st, elapsed, LEAGUE.timers.crapsRollMs)));
   if (st.phase === 'live' && elapsed < LEAGUE.timers.crapsRollMs) tick(ctx);
   const text = st.phase === 'live' ? `${st.shooter ?? 'The house'} is rolling…` : st.phase === 'result' || (st.phase === 'betting' && st.dice) ? st.call : phaseText(st, '');
-  const odds = (b: RailBetView): HTMLElement | null => {
-    if (!open || !canBet || !['pass', 'dont_pass', 'come', 'dont_come'].includes(b.spot) || b.payout != null) return null;
-    const has = b.spot === 'pass' || b.spot === 'dont_pass' ? st.point != null && !b.fresh : b.point != null;
-    const room = b.amount * MAX_ODDS - b.odds;
-    if (!has || room <= 0) return null;
-    const amt = Math.min(room, railUi.chip);
-    return h('button.btn.small.odds-btn', { type: 'button', onclick: () => send(ctx, def, { spot: `odds:${b.id}`, amount: amt }) }, `+${fmt(amt)} odds`);
-  };
+  // Odds, front and centre: every line or come bet with a point gets a row to take (or lay) odds behind it.
+  const TRUE_ODDS: Record<number, [string, string]> = { 4: ['2:1', '1:2'], 10: ['2:1', '1:2'], 5: ['3:2', '2:3'], 9: ['3:2', '2:3'], 6: ['6:5', '5:6'], 8: ['6:5', '5:6'] };
+  const oddsRows = open && canBet ? st.myBets.flatMap((b) => {
+    if (!['pass', 'dont_pass', 'come', 'dont_come'].includes(b.spot) || b.payout != null) return [];
+    const pt = b.spot === 'pass' || b.spot === 'dont_pass' ? (b.fresh ? null : st.point) : b.point;
+    if (pt == null) return [];
+    const lay = b.spot.startsWith('dont');
+    const max = b.amount * MAX_ODDS, room = max - b.odds;
+    const add = (amount: number) => send(ctx, def, { spot: `odds:${b.id}`, amount });
+    return [h('div.odds-row', null,
+      h('div', null, h('b', null, `${lay ? 'Lay' : 'Take'} odds · ${b.label}${b.point ? '' : ` (point ${pt})`}`),
+        h('small', null, `${b.odds ? `${fmt(b.odds)} of ${fmt(max)} on` : `Up to ${fmt(max)} (${MAX_ODDS}×)`} · pays ${TRUE_ODDS[pt][lay ? 1 : 0]}, no house edge`)),
+      room > 0 ? h('div.odds-btns', null,
+        h('button.btn.small', { type: 'button', onclick: () => add(Math.min(room, railUi.chip)) }, `+${fmt(Math.min(room, railUi.chip))}`),
+        room > railUi.chip ? h('button.btn.small.primary', { type: 'button', onclick: () => add(room) }, `Max ${fmt(room)}`) : null)
+        : h('span.meta', null, 'Full odds'))];
+  }) : [];
   const controls = h('div.controls', null,
     h('p.craps-call', null, st.point ? h('b', null, `Point: ${st.point}`) : h('b', null, 'Come-out roll'), st.shooter ? ` · ${st.shooter} has the dice` : ''),
+    oddsRows.length ? h('div.odds-box', null, ...oddsRows) : null,
     rollButton(ctx, def, st, 'Roll'),
     canBet ? chipRow(ctx, def, ' · Horn rounds up to a multiple of 4') : h('p.meta', null, 'Watching — your status doesn’t allow bets here.'),
     canBet ? h('div.rail-buttons.craps-buttons', null, ...CRAPS_GROUPS.map((g) => h('div', null, h('div.meta', null, g.title),
       h('div.rail-group', { class: g.bets.length > 4 ? 'grid4' : '' }, ...g.bets.map((bet) => h('button.btn', { type: 'button', disabled: !open || closed(bet), onclick: () => place(bet) }, CRAPS_LABEL[bet])))))) : null,
-    betsBox(ctx, def, st, 'roll', odds),
+    betsBox(ctx, def, st, 'roll'),
     h('div', null, h('div.meta', null, 'Last rolls (newest first)'), h('div.road', null, ...st.history.slice(0, 18).map((t) => h('span.bead', { class: t === 7 ? 'banker' : st.point === t ? 'player' : '' }, String(t))))),
     playersRow(st));
   return ctx.sheet(def.name, `Pass/Come 1:1 · odds up to ${MAX_ODDS}× at true odds · ${fmt(def.minBet)}–${fmt(def.maxBet)} per bet`, [stage, status(ctx, def, st, text), controls]);

@@ -876,3 +876,14 @@ select.past-season { margin-left: auto; background: #0b0c10; color: inherit; bor
 .rd-side small { font-size: 12px; opacity: .85; text-transform: none; letter-spacing: 0; font-weight: 600; }
 .rd-side.inside { background: linear-gradient(180deg, #1f5fbf, #123e85); border-color: #4c8ff0; }
 .rd-side.outside { background: linear-gradient(180deg, #b3243a, #7a1222); border-color: #ff5a70; }
+
+/* Craps: odds bar above the Roll button, and odds chips beside the bet they back */
+.odds-box { display: grid; gap: 8px; padding: 10px 12px; border-radius: 12px; border: 1px solid rgba(255, 212, 92, .45); background: linear-gradient(180deg, rgba(255, 212, 92, .1), rgba(255, 212, 92, .03)); }
+.odds-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.odds-row b { display: block; color: #ffd45c; }
+.odds-row small { color: #c9d2df; }
+.odds-btns { display: flex; gap: 6px; }
+.odds-btns .btn { min-height: 40px; min-width: 64px; }
+.house-stage .odds-spot { transform: translate(calc(-50% + max(30px, 4.6cqw)), -50%); }
+.odds-chips { display: flex; flex-direction: column; align-items: center; }
+.odds-chips small { font-size: 9px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #ffd45c; text-shadow: 0 1px 2px #000; }
