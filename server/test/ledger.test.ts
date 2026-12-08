@@ -84,7 +84,7 @@ describe('ledger', () => {
     expect(ledger.player(a.id)!.status).toBe('active');
   });
 
-  it('records the first billion once per club season', () => {
+  it('records the first player to the goal once per club season', () => {
     const { ledger, club, a, b } = setup();
     ledger.grant(a.id, 999_999_000, 'test');
     ledger.grant(b.id, 999_999_000, 'test');
@@ -209,7 +209,7 @@ describe('bust loan', () => {
     expect(ledger.placeWager(a.id, r, 100, {}, 0).ok).toBe(true); // net worth 0, main floor
   });
 
-  it('the first billion is judged on net worth (defaults are marked at season end)', () => {
+  it('reaching the goal is judged on net worth (defaults are marked at season end)', () => {
     const { ledger, club, a, b } = setup();
     bust(ledger, club.code, b.id); // b owes 1,000
     ledger.grant(a.id, 999_999_000, 'test');

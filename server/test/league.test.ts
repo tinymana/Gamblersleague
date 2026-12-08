@@ -80,7 +80,7 @@ describe('league roster', () => {
     expect(ledger.teamSeason(club.code).earned.red).toBe(ledger.teamBoard(club.code).season.red - v.loan);
   });
 
-  it('a team worth a billion combined wins the month; otherwise the bigger earner does', () => {
+  it('a team worth the goal (a million) combined wins the month; otherwise the bigger earner does', () => {
     const { ledger, league, club, a } = setup();
     league.draft(club.code, a.id, red[0].id);
     ledger.db.prepare('UPDATE teammates SET bankroll = ? WHERE npc_id = ?').run(LEAGUE.goal, red[0].id);
@@ -89,7 +89,7 @@ describe('league roster', () => {
     const row = ledger.rolloverSeason(club.code, '2099-01')!;
     expect(row).toMatchObject({ team_winner: 'red', team_billion: 1 });
     expect(league.view(club.code)).toEqual([]); // a fresh draft each month
-    // No billion: Blue earned more (Red's teammate owes the house).
+    // Nobody at the goal: Blue earned more (Red's teammate owes the house).
     const { ledger: l2, league: lg2, club: c2, a: a2 } = setup();
     lg2.draft(c2.code, a2.id, red[0].id);
     l2.db.prepare('UPDATE teammates SET loan = 500 WHERE npc_id = ?').run(red[0].id);

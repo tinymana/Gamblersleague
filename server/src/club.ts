@@ -53,10 +53,10 @@ export class ClubRuntime {
     return { ...this.ledger.teamBoard(this.code), month: { ...m, winner: this.ledger.club(this.code)!.winner_team, goal: LEAGUE.goal }, roster: this.league.view(this.code), asks: this.league.asks(this.code) };
   }
 
-  /** After teammates play or a settlement: the first team to a billion wins the month. */
+  /** After teammates play or a settlement: the first team to the goal (a million combined) wins the month. */
   checkTeamBillion(): void {
     const team = this.ledger.checkTeamBillion(this.code);
-    if (team) this.broadcast({ t: 'toast', text: `🏆 Team ${team === 'red' ? 'Red' : 'Blue'} is worth a billion combined. They win the month!`, tone: 'win' });
+    if (team) this.broadcast({ t: 'toast', text: `🏆 Team ${team === 'red' ? 'Red' : 'Blue'} is worth a million combined. They win the month!`, tone: 'win' });
   }
 
   /** A teammate's numbers changed outside the minute timer (stood up from a live poker seat). */
@@ -435,7 +435,7 @@ export class ClubRuntime {
     this.send(pid, { t: 'you', you: this.self(pid) });
   }
 
-  /** After any settlement: balances, leaderboard, eliminations, and the billion finish. */
+  /** After any settlement: balances, leaderboard, eliminations, and the million finish. */
   afterSettlement(ev: SettleEvents): void {
     if (!ev.settled) return;
     for (const pid of ev.players) this.milestones(pid);
@@ -541,7 +541,7 @@ export class ClubRuntime {
     this.broadcast({ t: 'leaderboard', rows: this.leaderboard() });
     for (const pid of this.conns.keys()) this.refreshPlayer(pid);
     const champ = row.champion_name ? `${row.champion_name} wins ${seasonLabel(row.season_key)} with ${fmt(row.champion_net ?? 0)} chips! ` : '';
-    const tw = row.team_winner ? `Team ${row.team_winner === 'red' ? 'Red' : 'Blue'} takes the month${row.team_billion ? ' with a billion' : ` (${fmt(row.team_winner === 'red' ? row.red_earned ?? 0 : row.blue_earned ?? 0)} earned to ${fmt(row.team_winner === 'red' ? row.blue_earned ?? 0 : row.red_earned ?? 0)})`}. ` : '';
+    const tw = row.team_winner ? `Team ${row.team_winner === 'red' ? 'Red' : 'Blue'} takes the month${row.team_billion ? ' with a million' : ` (${fmt(row.team_winner === 'red' ? row.red_earned ?? 0 : row.blue_earned ?? 0)} earned to ${fmt(row.team_winner === 'red' ? row.blue_earned ?? 0 : row.red_earned ?? 0)})`}. ` : '';
     this.broadcast({ t: 'teams', board: this.teamBoard() });
     const mvp = row.mvp_name ? `MVP: ${row.mvp_name} (${fmt(row.mvp_net ?? 0)}). ` : '';
     this.broadcast({ t: 'toast', text: `🏆 ${tw}${mvp}${champ}Season ${info.season} (${info.seasonLabel}) starts now — everyone is back to ${fmt(LEAGUE.startingBankroll)} chips.`, tone: 'win' });

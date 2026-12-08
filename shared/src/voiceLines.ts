@@ -116,13 +116,13 @@ export const TABLE_GAME: Record<string, keyof typeof GAME_LINES> = {
 const ANNOUNCER: Bank = {
   welcome: 'Welcome to the Gambler’s League. Tonight, it’s Red versus Blue.',
   'jackpot-1': 'Jackpot! The League Jackpot just hit on Slot Row!', 'jackpot-2': 'Somebody just broke the bank on Slot Row. Jackpot!',
-  'billion-red': 'Team Red is worth a billion! Team Red wins the month!', 'billion-blue': 'Team Blue is worth a billion! Team Blue wins the month!',
+  'million-red': 'Team Red is worth a million! Team Red wins the month!', 'million-blue': 'Team Blue is worth a million! Team Blue wins the month!',
   'month-red': 'That’s the month. Team Red takes it!', 'month-blue': 'That’s the month. Team Blue takes it!', 'month-tie': 'Dead even. What a month.',
   'lead-red': 'Team Red takes the lead!', 'lead-blue': 'Team Blue takes the lead!',
   'final-hour': 'One hour left in the month. Make it count.', 'final-ten': 'Ten minutes left in the month!',
   'new-month': 'A new month starts now. Everybody’s back to a thousand chips.', draft: 'Draft day! Pick your eight.',
   'big-win-1': 'Big winner on the floor!', 'big-win-2': 'Now that’s how you play the Gambler’s League!',
-  billionaire: 'Ladies and gentlemen, we have a billionaire on the floor!',
+  millionaire: 'Ladies and gentlemen, we have a millionaire on the floor!',
   'rank-up': 'Congratulations. You just ranked up.', 'high-limit': 'The High Limit Rail is open to you.', 'pit-100': 'Welcome to the Rank 100 Pit.',
   loan: 'The house fronts you a thousand. Don’t forget who you owe.', debt: 'Unpaid loans just came off your team’s legacy.',
 };

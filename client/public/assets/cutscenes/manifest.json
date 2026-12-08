@@ -93,7 +93,7 @@
      ]
     },
     {
-     "file": "club-opening/race-stamp.webp",
+     "file": "club-opening/race-stamp-million.webp",
      "size": [
       759,
       187
@@ -111,7 +111,7 @@
      "parallaxDepth": 0.92,
      "entrance": "scale",
      "durationMs": 570,
-     "bakedText": "RACE TO A BILLION",
+     "bakedText": "RACE TO A MILLION",
      "sourceSize": [
       759,
       187
@@ -1273,7 +1273,7 @@
      ]
     },
     {
-     "file": "billionaire/billionaire-stamp.webp",
+     "file": "billionaire/millionaire-stamp.webp",
      "size": [
       1074,
       315
@@ -1291,7 +1291,7 @@
      "parallaxDepth": 0.92,
      "entrance": "scale",
      "durationMs": 570,
-     "bakedText": "BILLIONAIRE",
+     "bakedText": "MILLIONAIRE",
      "sourceSize": [
       1074,
       315

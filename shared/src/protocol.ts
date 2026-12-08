@@ -22,7 +22,7 @@ export interface TeamBoard {
   /** Loans left unpaid at season end, written off against each team (this club, all-time). */
   debts: Record<Team, number>;
   members: { id: string; name: string; team: Team; net: number }[];
-  /** This month: the billion race (combined net worth) and what each team has earned. */
+  /** This month: the race to the goal (combined net worth) and what each team has earned. */
   month?: { worth: Record<Team, number>; earned: Record<Team, number>; players: Record<Team, number>; mates: Record<Team, number>; winner: Team | null; goal: number };
   /** Both teams' drafted teammates this month. */
   roster?: TeammateView[];
@@ -104,7 +104,7 @@ export interface ClubInfo {
   /** When this season (calendar month) ends, epoch ms. */
   endsAt: number;
   goal: number;
-  /** First player to a billion this season — a feat; the season still runs to month end. */
+  /** First player to the goal (a million) this season — a feat; the season still runs to month end. */
   winner: { id: string; name: string; at: number } | null;
   /** Past champions, newest first. */
   champions: { season: number; label: string; name: string; net: number; id: string | null; team: Team | null; teamWinner: Team | null; mvp: { name: string; net: number; id: string | null } | null }[];

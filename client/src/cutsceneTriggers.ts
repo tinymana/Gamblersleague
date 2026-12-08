@@ -19,7 +19,7 @@ const get = (s: string) => { try { return localStorage.getItem(key(s)); } catch 
 const set = (s: string, v = '1') => { try { localStorage.setItem(key(s), v); } catch { /* private mode */ } };
 const once = (s: string) => { if (get(s)) return false; set(s); return true; };
 
-const RANK_SLUG: Record<string, string> = { Regular: 'regular', 'High Roller': 'high-roller', Whale: 'whale', Shark: 'shark', Legend: 'legend', Billionaire: 'billionaire' };
+const RANK_SLUG: Record<string, string> = { Regular: 'regular', 'High Roller': 'high-roller', Whale: 'whale', Shark: 'shark', Legend: 'legend', Millionaire: 'billionaire', Billionaire: 'billionaire' };
 const BIG_HANDS = /^(Royal flush|Five |Straight flush)/;
 
 function play(...args: Parameters<typeof playCutscene>) {
@@ -39,7 +39,7 @@ export function startCutsceneTriggers(): () => void {
     started = true;
     let justCreated = false;
     try { justCreated = sessionStorage.getItem(JUST_CREATED_KEY) === club.name; sessionStorage.removeItem(JUST_CREATED_KEY); } catch { /* ignore */ }
-    if (justCreated && once('opening')) play('club-opening', { caption: `Welcome to ${club.name}. The race to a billion starts now.` });
+    if (justCreated && once('opening')) play('club-opening', { caption: `Welcome to ${club.name}. The race to a million starts now.` });
     if (you.team && once('side')) play(you.team === 'blue' ? 'pick-side-blue' : 'pick-side-red', { team: you.team, caption: `You’re Team ${you.team === 'blue' ? 'Blue' : 'Red'}. Every chip you win counts for your side.` });
     if (!get('season')) set('season', String(club.season));
     if (!get(`rank:${club.season}`)) set(`rank:${club.season}`, String(rankFor(you.bankroll).rank.id));
@@ -61,7 +61,7 @@ export function startCutsceneTriggers(): () => void {
       play('season-opener', { text: { seasonMonth: club.seasonLabel.split(' ')[0] }, caption: `${club.seasonLabel} starts now — everyone is back to ${fmt(LEAGUE.startingBankroll)} chips.` });
       set(`rank:${club.season}`, String(rankFor(you.bankroll).rank.id));
     }
-    if (club.winner?.id === you.id && once(`billion:${club.season}`)) play('billionaire', { caption: `You’re the first to a billion this season!` });
+    if (club.winner?.id === you.id && once(`billion:${club.season}`)) play('billionaire', { caption: `You’re the first to a million this season!` });
   };
 
   const onYou = () => {

@@ -319,7 +319,7 @@ await shot(A, '28-red-vs-blue');
   await A.waitForFunction(() => window.__gl.game.scene.scenes.some((s) => s.avatars?.has('npc:red-01')), null, { timeout: 8000 }).catch(() => {});
   check(await B.evaluate(() => window.__gl.game.scene.scenes.some((s) => s.avatars?.has('npc:red-01'))), 'League: the teammate sent to Hold’em stands at the table on everyone’s floor');
   const month = await A.evaluate(() => window.__gl.store.teams.month);
-  check(month && month.goal === 1e9 && month.mates.red === 2 && month.worth.red > 0, `League: the billion race counts players and teammates (Red worth ${month?.worth.red})`);
+  check(month && month.goal === 1e6 && month.mates.red === 2 && month.worth.red > 0, `League: the race to a million counts players and teammates (Red worth ${month?.worth.red})`);
   await shot(A, '28c-league');
   await A.evaluate(() => window.__gl.panels.close()); await wait(300);
 }

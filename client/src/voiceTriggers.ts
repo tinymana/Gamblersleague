@@ -161,14 +161,14 @@ export function startVoiceTriggers(): () => void {
 
   // ---- the announcer --------------------------------------------------------------------------
   const CUT_LINE: Partial<Record<CutsceneId, string>> = {
-    'hot-streak': 'big-win-2', 'rank-up': 'rank-up', 'room-unlock-gold': 'high-limit', 'room-unlock-marble': 'pit-100', 'house-loan': 'loan', 'debt-hit': 'debt', billionaire: 'billionaire',
+    'hot-streak': 'big-win-2', 'rank-up': 'rank-up', 'room-unlock-gold': 'high-limit', 'room-unlock-marble': 'pit-100', 'house-loan': 'loan', 'debt-hit': 'debt', billionaire: 'millionaire',
   };
   cutsceneHooks.start.push((id) => { const l = CUT_LINE[id]; if (l) announce(l); });
 
   const onToast = (e: Event) => {
     const { text, tone } = (e as CustomEvent<{ text: string; tone: string }>).detail;
     if (/jackpot/i.test(text) && tone === 'win') announce(pick(['jackpot-1', 'jackpot-2']));
-    else if (/Team (Red|Blue) is worth a billion/.test(text)) announce(text.includes('Red') ? 'billion-red' : 'billion-blue');
+    else if (/Team (Red|Blue) is worth a (million|billion)/.test(text)) announce(text.includes('Red') ? 'million-red' : 'million-blue');
     else if (/takes the month/.test(text)) { announce(text.includes('Team Red takes') ? 'month-red' : 'month-blue'); announce('new-month'); }
     else if (/starts now/.test(text)) announce('new-month');
     else if (/paid you back/.test(text)) {

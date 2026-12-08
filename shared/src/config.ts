@@ -102,14 +102,15 @@ export interface TableDef {
 
 export const LEAGUE = {
   /** Seasons are calendar months in this time zone; the highest net worth at month end wins. */
-  season: { name: 'Race to a Billion', timeZone: 'America/Los_Angeles' },
+  season: { name: 'Race to a Million', timeZone: 'America/Los_Angeles' },
   startingBankroll: 1_000,
-  goal: 1_000_000_000,
+  /** The finish line: the first player (and the first team, combined) to a million. Sized to the table limits. */
+  goal: 1_000_000,
   maxPlayersPerClub: 8,
   /**
    * House loans: take 1,000 chips any time, as often as you like, and busting (zero chips,
    * nothing in play) fronts one automatically, so nobody is ever knocked out. Owed chips count
-   * against net worth (rank, rooms, leaderboard, the billion finish). Whatever is still owed when
+   * against net worth (rank, rooms, leaderboard, the million finish). Whatever is still owed when
    * the month ends is a default, and it comes off the player's team on the all-time Red vs Blue board.
    */
   loan: { amount: 1_000 },
@@ -117,12 +118,12 @@ export const LEAGUE = {
   luck: { enabled: true, baseBonusPct: 0, capPct: 15 },
   ranks: [
     { id: 1, name: 'Rookie', min: 0 },
-    { id: 2, name: 'Regular', min: 10_000 },
-    { id: 3, name: 'High Roller', min: 100_000 },
-    { id: 4, name: 'Whale', min: 1_000_000 },
-    { id: 5, name: 'Shark', min: 10_000_000 },
-    { id: 6, name: 'Legend', min: 100_000_000 },
-    { id: 7, name: 'Billionaire', min: 1_000_000_000 },
+    { id: 2, name: 'Regular', min: 5_000 },
+    { id: 3, name: 'High Roller', min: 25_000 },
+    { id: 4, name: 'Whale', min: 100_000 },
+    { id: 5, name: 'Shark', min: 250_000 },
+    { id: 6, name: 'Legend', min: 500_000 },
+    { id: 7, name: 'Millionaire', min: 1_000_000 },
   ] satisfies RankDef[],
   rooms: [
     { id: 'floor', name: 'Main Floor', minBankroll: 0 },

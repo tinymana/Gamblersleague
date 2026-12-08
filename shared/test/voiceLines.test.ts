@@ -19,7 +19,7 @@ describe('voice line bank', () => {
       const probe = { roulette: 'rl-17', craps: 'seven-out', 'sic-bo': 'total-11', keno: 'keno-80', bingo: 'bingo-75', 'big-six': 'wheel-special', baccarat: 'banker-wins', blackjack: 'dealer-busts', stud: 'qualifies', 'pai-gow': 'house-way', poker: 'river', 'red-dog': 'rd-sp-1', war: 'war-tie' }[game];
       expect(has(slot, probe!), `${table} → ${slot} says ${probe}`).toBe(true);
     }
-    expect(has('announcer', 'billion-red') && has('red-man-young', 'drafted-1')).toBe(true);
+    expect(has('announcer', 'million-red') && has('red-man-young', 'drafted-1')).toBe(true);
   });
 
   it('ids are unique per slot and the whole bank fits the credits on hand', () => {

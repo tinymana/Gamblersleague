@@ -670,9 +670,9 @@ export class Panels implements HouseCtx {
       : seasons.map((s, k) => h('details.box.season-history', { open: k === 0 },
         h('summary', null,
           h('b', null, `Season ${s.season} · ${s.label}`),
-          h('span.meta', null, ` — ${s.teamWinner ? `Team ${teamName(s.teamWinner)} won${s.teamBillion ? ' with a billion' : ''}` : 'no team winner'}${s.champion ? ` · Champion ${s.champion.name}` : ''}${s.mvp ? ` · MVP ${s.mvp.name}` : ''}`)),
+          h('span.meta', null, ` — ${s.teamWinner ? `Team ${teamName(s.teamWinner)} won${s.teamBillion ? ' by reaching the goal' : ''}` : 'no team winner'}${s.champion ? ` · Champion ${s.champion.name}` : ''}${s.mvp ? ` · MVP ${s.mvp.name}` : ''}`)),
         h('dl.facts', null,
-          h('dt', null, 'Team result'), h('dd', null, s.teamWinner ? `Team ${teamName(s.teamWinner)}${s.teamBillion ? ' reached a billion' : ` earned more: Red ${fmt(s.earned.red ?? 0)}, Blue ${fmt(s.earned.blue ?? 0)}`}` : 'Even'),
+          h('dt', null, 'Team result'), h('dd', null, s.teamWinner ? `Team ${teamName(s.teamWinner)}${s.teamBillion ? ' reached the goal' : ` earned more: Red ${fmt(s.earned.red ?? 0)}, Blue ${fmt(s.earned.blue ?? 0)}`}` : 'Even'),
           h('dt', null, 'Champion'), h('dd', null, s.champion ? `${s.champion.name} · ${fmt(s.champion.net)}` : '—'),
           h('dt', null, 'MVP'), h('dd', null, s.mvp ? `${s.mvp.name} · ${fmt(s.mvp.net)}` : '—'),
           h('dt', null, 'Played'), h('dd', null, `${fmt(s.rounds)} rounds · ${fmt(s.wagered)} chips bet`)),
@@ -728,7 +728,7 @@ export class Panels implements HouseCtx {
     };
     return this.sheet('Red vs Blue', `All-time team earnings · ${club.name}`, [
       this.lbTabs('teams'),
-      b?.month ? h('button.btn.primary.league-cta', { type: 'button', onclick: () => this.openLeaderboard('league') }, `The League: ${b.month.winner ? `${b.month.winner === 'red' ? 'Red' : 'Blue'} won the billion race` : `${b.month.earned.red === b.month.earned.blue ? 'dead even' : `${b.month.earned.red > b.month.earned.blue ? 'Red' : 'Blue'} leads this month`}`} · manage your 8 →`) : h('div'),
+      b?.month ? h('button.btn.primary.league-cta', { type: 'button', onclick: () => this.openLeaderboard('league') }, `The League: ${b.month.winner ? `${b.month.winner === 'red' ? 'Red' : 'Blue'} won the race to a million` : `${b.month.earned.red === b.month.earned.blue ? 'dead even' : `${b.month.earned.red > b.month.earned.blue ? 'Red' : 'Blue'} leads this month`}`} · manage your 8 →`) : h('div'),
       h('p.meta', { style: { margin: '0 0 10px' } }, 'Every chip won or lost at the tables counts for your side, across every season. Monthly resets don’t count, but house loans left unpaid when a month ends come off the borrower’s team for good.'),
       b ? split(b.club, 'All-time', club.name) : h('p', null, 'Loading…'),
       b && (b.debts.red || b.debts.blue) ? h('p.meta', { style: { margin: '-4px 0 10px' } }, `Unpaid loans written off: Red −${fmt(b.debts.red)} · Blue −${fmt(b.debts.blue)}`) : h('div'),
@@ -885,7 +885,7 @@ export class Panels implements HouseCtx {
     const you = store.you!;
     const off = cutscenesOff();
     const rank = rankFor(you.bankroll).rank.name;
-    const slug = ({ Regular: 'regular', 'High Roller': 'high-roller', Whale: 'whale', Shark: 'shark', Legend: 'legend', Billionaire: 'billionaire' } as Record<string, string>)[rank] ?? 'regular';
+    const slug = ({ Regular: 'regular', 'High Roller': 'high-roller', Whale: 'whale', Shark: 'shark', Legend: 'legend', Millionaire: 'billionaire', Billionaire: 'billionaire' } as Record<string, string>)[rank] ?? 'regular';
     const sample = (id: CutsceneId) => {
       const team = you.team ?? 'red';
       const bot = BOTS[Math.floor(Math.random() * BOTS.length)];

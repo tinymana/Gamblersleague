@@ -17,9 +17,9 @@ SQLite tables: `clubs`, `players` (`wallet` has `CHECK (wallet >= 0)`), `rounds`
 - **Settle once.** `settleRound` first claims the round (`UPDATE rounds SET status='settled' WHERE status='open'`). A retry or duplicate timer finds nothing to claim. Each payout ledger row has a unique idempotency key (`payout:<wagerId>`).
 - **Restart recovery.** On startup, any round still `open` is voided and its wagers refunded. A graceful shutdown (SIGTERM) does the same for rounds in flight.
 - **Busts** are judged after settlement: wallet 0 **and** nothing in play. The first bust of a season grants the house loan (`LEAGUE.loan`: 1,000 chips, credited with an idempotent `loan:<player>:<n>` ledger row, tracked in `players.loan`). A bust with no loans left makes the player a spectator until next month. `repayLoan` moves chips from the wallet to pay it down.
-- **Net worth** = wallet + chips in play − loan (`Ledger.bankroll`). Rank, room gates (`meetsRoom`; rooms with no threshold always stay open, even in debt), the leaderboard and the billion feat use it.
+- **Net worth** = wallet + chips in play − loan (`Ledger.bankroll`). Rank, room gates (`meetsRoom`; rooms with no threshold always stay open, even in debt), the leaderboard and the million feat use it.
 - **Monthly seasons** (`shared/src/season.ts`, `Ledger.rolloverSeason`): every 30 s the server compares each club's `season_key` (e.g. `2026-12`, in `LEAGUE.season.timeZone`) with the current month. At rollover it voids and refunds open rounds, writes final standings to `seasons` (net worth, loans still owed marked defaulted), crowns the top net worth, resets every player to the starting bankroll with a `season-reset` ledger row, and restarts the club's tables. It is idempotent per season (`INSERT OR IGNORE` on `(club_code, season)`).
-- **The first billion** of a season is recorded once with `UPDATE clubs SET winner_id = ? WHERE winner_id IS NULL` inside the settlement transaction. It is a feat; the season still runs to month end.
+- **The first million** of a season is recorded once with `UPDATE clubs SET winner_id = ? WHERE winner_id IS NULL` inside the settlement transaction. It is a feat; the season still runs to month end.
 
 ## Reconnects
 

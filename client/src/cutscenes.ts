@@ -204,7 +204,7 @@ function show(scene: Scene, st: CutsceneState): Promise<void> {
 export const CUTSCENE_LIST: { id: CutsceneId; label: string }[] = [
   { id: 'club-opening', label: 'Club opening' }, { id: 'pick-side-red', label: 'Team Red' }, { id: 'pick-side-blue', label: 'Team Blue' },
   { id: 'season-opener', label: 'Season opener' }, { id: 'final-hour', label: 'Final hour' }, { id: 'champion', label: 'Champion' },
-  { id: 'red-vs-blue', label: 'Red vs Blue' }, { id: 'jackpot', label: 'Jackpot' }, { id: 'billionaire', label: 'Billionaire' },
+  { id: 'red-vs-blue', label: 'Red vs Blue' }, { id: 'jackpot', label: 'Jackpot' }, { id: 'billionaire', label: 'Millionaire' },
   { id: 'rank-up', label: 'Rank up' }, { id: 'room-unlock-gold', label: 'High Limit unlock' }, { id: 'room-unlock-marble', label: 'Rank 100 Pit unlock' },
   { id: 'big-hand', label: 'Big hand' }, { id: 'monster-pot', label: 'Monster pot' }, { id: 'house-loan', label: 'House loan' },
   { id: 'debt-hit', label: 'Debt hit' }, { id: 'hot-streak', label: 'Hot streak' }, { id: 'rival-intro', label: 'High Limit rival' }, { id: 'bot-intros', label: 'Bot intro' },

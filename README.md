@@ -1,6 +1,6 @@
 # The Gambler’s League
 
-A web-first multiplayer casino RPG for a private group of up to eight friends. **Season 1: Race to a Billion.** Everyone starts with 1,000 chips. Walk a shared isometric casino floor, sit at real tables, climb bankroll ranks, and be the first to hold 1,000,000,000 chips. Hit zero and your run is over.
+A web-first multiplayer casino RPG for a private group of up to eight friends. **Season 1: Race to a Million.** Everyone starts with 1,000 chips. Walk a shared isometric casino floor, sit at real tables, climb bankroll ranks, and be the first to hold 1,000,000,000 chips. Hit zero and your run is over.
 
 All chips are fictional and earned only by playing. There are no purchases, no cash value, no cash-outs and no real-money wagering. Dollar signs on chip art are display labels.
 
@@ -16,7 +16,7 @@ A Tiny Mana Studios game.
 | Blackjack | Playable. 5 seats share an NPC dealer. Six decks, S17, 3:2, double, one split, 20 s timers. Two tables: House Blackjack (5–500) and High Limit (100–10,000, needs a 10,000 bankroll). |
 | Roulette | Playable. Single zero, shared timed spins, every inside and outside bet, played on the felt art. Phones get a large touch board. |
 | House card pit | Playable: Caribbean Stud, Three Card Poker, Punto Banco (shared timed coups) and Pai Gow Poker (your own hand vs the house, joker, house way). |
-| Seasons | One calendar month each (America/Los_Angeles). The highest net worth at month end is champion; standings are recorded and everyone resets to 1,000. The first to a billion is a club-wide feat. |
+| Seasons | One calendar month each (America/Los_Angeles). The highest net worth at month end is champion; standings are recorded and everyone resets to 1,000. The first to a million is a club-wide feat. |
 | Red vs Blue | Players pick a locked side at join. Settled wagers are tagged with the team, and net results feed an all-time board (club, season, league-wide). |
 | Player cards | Per-game analytics from per-wager details recorded at settlement (`server/src/stats.ts`), this season or all-time. |
 | House loan | First bust of a season fronts 1,000 chips; repay from the menu; still owed at month end = defaulted. A second bust = spectator until next month. Net worth (chips − loan) drives rank, rooms and the leaderboard. |
@@ -44,7 +44,7 @@ npm run build && npm start      # serves the built client and the WebSocket on h
 
 | Command | What it does |
 | --- | --- |
-| `npm test` | Rule and ledger tests (blackjack totals, pushes, payouts; roulette bets and payouts; double-spend, once-only settlement, restart refunds, elimination, billion finish) |
+| `npm test` | Rule and ledger tests (blackjack totals, pushes, payouts; roulette bets and payouts; double-spend, once-only settlement, restart refunds, elimination, million finish) |
 | `npm run typecheck` | TypeScript check for shared, server and client |
 | `npm run e2e` | Two desktop browser sessions + an iPhone viewport against a fresh server, with screenshots (needs `npm run build` and Chrome; `CHROME_PATH` to override) |
 | `npm run site` | Builds the website into `_site/` with the game under `play/` |

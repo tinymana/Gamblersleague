@@ -17,8 +17,10 @@ describe('chips', () => {
   });
   it('ranks follow bankroll thresholds', () => {
     expect(rankFor(1000).rank.name).toBe('Rookie');
-    expect(rankFor(1000).next?.min).toBe(10_000);
-    expect(rankFor(10_000).rank.name).toBe('Regular');
-    expect(rankFor(2_000_000_000).next).toBeNull();
+    expect(rankFor(1000).next?.min).toBe(5_000);
+    expect(rankFor(5_000).rank.name).toBe('Regular');
+    expect(rankFor(100_000).rank.name).toBe('Whale');
+    expect(rankFor(1_000_000).rank.name).toBe('Millionaire');
+    expect(rankFor(2_000_000).next).toBeNull();
   });
 });

@@ -1,5 +1,5 @@
 /**
- * The League: Red vs Blue, 8 a side. This month's billion race, your team's 8 (real players first,
+ * The League: Red vs Blue, 8 a side. This month's race to a million, your team's 8 (real players first,
  * then drafted teammates), table assignments with how well each teammate fits each game, the draft
  * pool, and the other side's roster.
  */
@@ -82,8 +82,8 @@ export function leagueScreen(ctx: LeagueCtx): { title: string; meta: string; con
   };
   const lead = m.earned.red === m.earned.blue ? null : m.earned.red > m.earned.blue ? 'red' : 'blue';
   const raceBox = h('div.box.league-race', null,
-    h('h3', null, `${club.seasonLabel}: race to a billion`),
-    m.winner ? h('p.league-winner', { class: m.winner }, `🏆 ${TEAM_NAME[m.winner]} hit a billion combined and wins the month!`)
+    h('h3', null, `${club.seasonLabel}: race to a million`),
+    m.winner ? h('p.league-winner', { class: m.winner }, `🏆 ${TEAM_NAME[m.winner]} hit a million combined and wins the month!`)
       : h('p.meta', null, `The first team worth ${fmt(m.goal)} combined (players plus teammates) wins the month. If nobody gets there, the team that earned more wins. Right now: ${lead ? `${TEAM_NAME[lead]} by ${fmt(Math.abs(m.earned.red - m.earned.blue))}` : 'dead even'}.`),
     race('red'), race('blue'));
 

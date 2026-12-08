@@ -53,7 +53,7 @@ function showTitle() {
     h('main.title-screen', { 'aria-label': 'The Gambler’s League title screen' },
       h('div.title-bg', { style: { backgroundImage: `url(${art})` } }),
       h('div.title-art', { role: 'img', 'aria-label': 'The Gambler’s League — neon championship casino arena', style: { backgroundImage: `url(${art})` } }, btn),
-      h('div.title-hint', null, 'Monthly seasons · Race to a Billion'),
+      h('div.title-hint', null, 'Monthly seasons · Race to a Million'),
       h('div.title-foot', null, 'Fictional chips only · no cash value · no purchases · no cash-outs'),
     ),
   );

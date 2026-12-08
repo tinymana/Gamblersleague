@@ -47,12 +47,12 @@ export interface ClubRow {
   name: string;
   season: number;
   created_at: number;
-  /** First player to a billion this season (a feat; the season still runs to month end). */
+  /** First player to the goal (a million) this season (a feat; the season still runs to month end). */
   winner_id: string | null;
   winner_at: number | null;
   /** Calendar month of the current season, e.g. "2026-12". */
   season_key: string | null;
-  /** First team whose combined net worth reached a billion this season (it wins the month). */
+  /** First team whose combined net worth reached the goal (a million) this season (it wins the month). */
   winner_team: Team | null;
   winner_team_at: number | null;
 }
@@ -80,7 +80,7 @@ export interface SeasonRow {
   billion_id: string | null;
   standings: string;
   ended_at: number;
-  /** The month's winning team: first to a billion, otherwise the team that earned more (null on a tie). */
+  /** The month's winning team: first to the goal, otherwise the team that earned more (null on a tie). */
   team_winner?: Team | null;
   /** Season MVP: biggest bankroll (net worth) on the winning team. */
   mvp_id?: string | null;
@@ -310,7 +310,7 @@ export class Ledger {
   }
 
   /**
-   * This month, per team: combined net worth (players plus teammates) for the billion race, and what
+   * This month, per team: combined net worth (players plus teammates) for the race to the goal, and what
    * each team has earned (table results, teammates' sessions, less loans still owed).
    */
   teamSeason(code: string): { worth: TeamTotals; earned: TeamTotals; players: TeamTotals; mates: TeamTotals } {
@@ -333,7 +333,7 @@ export class Ledger {
     return { worth, earned, players, mates };
   }
 
-  /** Records the first team to a billion this season. Returns the team when this call recorded it. */
+  /** Records the first team to the goal this season. Returns the team when this call recorded it. */
   checkTeamBillion(code: string): Team | null {
     const club = this.club(code);
     if (!club || club.winner_team) return null;
@@ -520,7 +520,7 @@ export class Ledger {
   /**
    * After settlement: a zero wallet with nothing left in play is a bust, and the house fronts
    * another loan. (`eliminated` stays for older clients; it's always empty now.)
-   * The first verified billion net worth in a club season is recorded once; anyone still owing
+   * The first verified goal-sized net worth in a club season is recorded once; anyone still owing
    * a loan at that moment is marked as defaulted.
    */
   private evaluate(playerIds: string[]): { eliminated: string[]; loaned: string[]; winner: string | null } {
@@ -570,7 +570,7 @@ export class Ledger {
         .map((p) => ({ id: p.id, name: p.name, net: p.wallet + this.inPlay(p.id) - p.loan, loan: p.loan, defaulted: p.loan > 0, status: p.status, team: p.team, bestStreak: p.best_streak ?? 0, loansTaken: p.loans_taken ?? 0 }))
         .sort((a, b) => b.net - a.net);
       const champ = standings[0] ?? null;
-      // The month's team result: first to a billion, otherwise whoever earned more (unpaid loans count against).
+      // The month's team result: first to the goal, otherwise whoever earned more (unpaid loans count against).
       const earned = this.teamSeason(code).earned;
       const teamWinner: Team | null = club.winner_team ?? (earned.red > earned.blue ? 'red' : earned.blue > earned.red ? 'blue' : null);
       // MVP: the player on the winning team with the biggest bankroll (net worth, loans owed off).
