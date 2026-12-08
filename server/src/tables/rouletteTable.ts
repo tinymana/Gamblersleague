@@ -25,6 +25,8 @@ export class RouletteTable {
   private spinNo = 0;
   private timer: NodeJS.Timeout | null = null;
   private deadline: number | null = null;
+  /** Players who pressed Spin this round: once everyone with a bet has, the ball goes without waiting for the clock. */
+  private ready = new Set<string>();
 
   constructor(readonly def: TableDef, private club: ClubRuntime) {}
 
@@ -58,6 +60,7 @@ export class RouletteTable {
     this.result = null;
     for (const b of this.bets) b.payout = null;
     this.bets = [];
+    this.ready.clear();
     this.roundId = null;
     this.setTimer(LEAGUE.timers.rouletteBetMs, () => this.spin());
     this.push();
@@ -92,6 +95,21 @@ export class RouletteTable {
     this.bets = this.bets.filter((b) => b.pid !== pid);
     this.club.refreshPlayer(pid);
     this.push();
+    return null;
+  }
+
+  /** Bettors still at the table. */
+  private bettors(): string[] {
+    return [...new Set(this.bets.map((b) => b.pid))].filter((pid) => this.present.has(pid));
+  }
+
+  /** Spin button: the ball goes once everyone here with a bet has pressed it. */
+  spinNow(pid: string): string | null {
+    if (this.phase !== 'betting') return 'The wheel is already spinning.';
+    if (!this.bets.some((b) => b.pid === pid)) return 'Place a bet first.';
+    this.ready.add(pid);
+    if (this.bettors().every((p) => this.ready.has(p))) this.spin();
+    else this.push();
     return null;
   }
 
@@ -159,6 +177,11 @@ export class RouletteTable {
       history: this.history,
       myBets: mine.map((b) => ({ id: b.wagerId, kind: b.bet.kind, numbers: b.bet.numbers, amount: b.amount, label: describeBet(b.bet), payout: settled ? b.payout : null })),
       myTotal: mine.reduce((a, b) => a + b.amount, 0),
+      roll: {
+        can: !!forPid && this.phase === 'betting' && mine.length > 0 && !this.ready.has(forPid),
+        ready: !!forPid && this.ready.has(forPid),
+        waiting: this.phase === 'betting' ? this.bettors().filter((p) => !this.ready.has(p)).length : 0,
+      },
       myReturn: settled && mine.length ? mine.reduce((a, b) => a + (b.payout ?? 0), 0) : null,
       players: [...totals].map(([id, total]) => ({ id, name: this.club.nameOf(id), color: this.club.colorOf(id), total })),
     };

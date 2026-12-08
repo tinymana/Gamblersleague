@@ -106,14 +106,14 @@ function betsBox(ctx: HouseCtx, def: TableDef, st: RailView, unitWord: string, e
  * betting, the dice go once everyone with a bet has pressed it.
  */
 /** The go-now button (Roll, Shake, Spin, Deal) on shared-round tables. */
-export function rollButton(ctx: HouseCtx, def: TableDef, st: { roll: RailView['roll']; phase: string; myBets: unknown[] }, label: string, icon = '🎲', verb = 'roll'): HTMLElement | null {
+export function rollButton(ctx: HouseCtx, def: TableDef, st: { roll: RailView['roll']; phase: string; myBets: unknown[] }, label: string, icon = '🎲', verb = 'roll', press?: () => void): HTMLElement | null {
   const r = st.roll;
   if (!r || !canBetAt(def)) return null;
   const others = r.waiting - (r.can ? 1 : 0);
   return h('div.roll-row', null,
     h('button.btn.primary.roll-btn', {
       type: 'button', disabled: !r.can, 'data-autofocus': r.can || undefined,
-      onclick: () => ctx.net.send({ t: 'game', tableId: def.id, op: 'roll' }),
+      onclick: press ?? (() => ctx.net.send({ t: 'game', tableId: def.id, op: 'roll' })),
     }, r.ready ? `Ready ✓` : `${icon} ${label}`),
     h('span.meta', null, r.ready ? (r.waiting ? `Waiting for ${r.waiting} more player${r.waiting > 1 ? 's' : ''} (or the clock)` : '')
       : st.phase === 'betting' && !st.myBets.length ? `Place a bet, then ${verb}.` : st.phase === 'betting' ? (others > 0 ? `Goes when all ${others + 1} players with bets press it, or when the clock runs out.` : `${verb[0].toUpperCase()}${verb.slice(1)} now, or wait for the clock.`) : ''));
@@ -370,10 +370,11 @@ export function crapsScreen(ctx: HouseCtx, def: TableDef, st: CrapsView): HTMLEl
   const controls = h('div.controls', null,
     h('p.craps-call', null, st.point ? h('b', null, `Point: ${st.point}`) : h('b', null, 'Come-out roll'), st.shooter ? ` · ${st.shooter} has the dice` : ''),
     oddsRows.length ? h('div.odds-box', null, ...oddsRows) : null,
-    rollButton(ctx, def, st, 'Roll'),
     canBet ? chipRow(ctx, def, ' · Horn rounds up to a multiple of 4') : h('p.meta', null, 'Watching — your status doesn’t allow bets here.'),
     canBet ? h('div.rail-buttons.craps-buttons', null, ...CRAPS_GROUPS.map((g) => h('div', null, h('div.meta', null, g.title),
       h('div.rail-group', { class: g.bets.length > 4 ? 'grid4' : '' }, ...g.bets.map((bet) => h('button.btn', { type: 'button', disabled: !open || closed(bet), onclick: () => place(bet) }, CRAPS_LABEL[bet])))))) : null,
+    // After the bets in the page, but pinned to the bottom of a phone screen, so it's always in reach.
+    rollButton(ctx, def, st, 'Roll'),
     betsBox(ctx, def, st, 'roll'),
     h('div', null, h('div.meta', null, 'Last rolls (newest first)'), h('div.road', null, ...st.history.slice(0, 18).map((t) => h('span.bead', { class: t === 7 ? 'banker' : st.point === t ? 'player' : '' }, String(t))))),
     playersRow(st));
@@ -426,7 +427,7 @@ export function kenoScreen(ctx: HouseCtx, def: TableDef, st: KenoView): HTMLElem
       n ? h('p.meta', null, railUi.keno.join(' · '), h('br'), `Pays (total back per chip): ${pays}`) : h('p.meta', null, 'Tap numbers on the board, or Quick pick.'),
       grid,
       h('div.chip-row', { role: 'group', 'aria-label': 'Ticket price' }, ...amounts.map((d) => chipButton(d, d === railUi.kenoAmt, () => { railUi.kenoAmt = d; ctx.render(); })), h('span.meta', null, `Ticket: ${fmt(railUi.kenoAmt)}`)),
-      h('div.actions-row', null,
+      h('div.actions-row.go-row', null,
         h('button.btn.primary', { type: 'button', disabled: !open || !n, onclick: () => { ctx.net.send({ t: 'game', tableId: def.id, op: 'bet', numbers: railUi.keno, amount: railUi.kenoAmt } as never); } }, n ? `Play ticket · ${fmt(railUi.kenoAmt)}` : 'Play ticket'),
         h('button.btn', { type: 'button', disabled: !open, onclick: quick }, 'Quick pick'),
         h('button.btn', { type: 'button', disabled: !n, onclick: () => { railUi.keno = []; ctx.render(); } }, 'Clear marks'))) : h('p.meta', null, 'Watching — your status doesn’t allow bets here.'),

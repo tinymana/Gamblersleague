@@ -19,7 +19,7 @@ import { timeLeft } from '../../../shared/src/season.js';
 import { avatarPicker } from '../avatarPicker';
 import { holdemScreen } from './poker';
 import { slotScreen } from './slots';
-import { crapsScreen, kenoScreen, sicBoScreen, wheelScreen } from './rail';
+import { crapsScreen, kenoScreen, rollButton, sicBoScreen, wheelScreen } from './rail';
 import { closeSpinPopup, spinPopup } from './spinPopup';
 import { bingoScreen } from './bingo';
 import { leagueScreen } from './league';
@@ -63,6 +63,9 @@ const OUTSIDE_ZONE: Record<OutsideKind, string> = {
   'dozen-1': 'dozen_1', 'dozen-2': 'dozen_2', 'dozen-3': 'dozen_3', 'column-1': 'column_1', 'column-2': 'column_2', 'column-3': 'column_3',
 };
 
+/** Wide enough (and landscape) to put a table's controls beside the felt. */
+export const PLAY_WIDE = '(min-width: 900px) and (min-aspect-ratio: 5/4)';
+
 export class Panels implements HouseCtx {
   private scrim: HTMLDivElement | null = null;
   private view: View | null = null;
@@ -88,6 +91,8 @@ export class Panels implements HouseCtx {
       this.render(false, true);
     });
     window.addEventListener('keydown', (e) => this.onKey(e));
+    // Turning a tablet or resizing the window between one and two columns redraws the table.
+    matchMedia(PLAY_WIDE).addEventListener('change', () => { if (this.view) this.render(false, false); });
   }
 
   isOpen(): boolean {
@@ -204,10 +209,15 @@ export class Panels implements HouseCtx {
       this.lastSig = sig;
     } else this.lastSig = '';
     const scroll = this.body?.parentElement?.scrollTop ?? 0;
+    const sideScroll = this.body?.querySelector('.play-side')?.scrollTop ?? 0;
     const sheet = this.renderView(this.view);
     if (!sheet) return;
     this.scrim.replaceChildren(sheet);
-    if (!force) sheet.scrollTop = scroll;
+    if (!force) {
+      sheet.scrollTop = scroll;
+      const side = sheet.querySelector('.play-side');
+      if (side) side.scrollTop = sideScroll;
+    }
     if (force) (sheet.querySelector('[data-autofocus]') as HTMLElement | null ?? sheet.querySelector('button'))?.focus({ preventScroll: true });
   }
 
@@ -258,8 +268,18 @@ export class Panels implements HouseCtx {
       this.dealerBadge(),
       h('button.icon-btn', { type: 'button', 'aria-label': 'Close', onclick: () => this.close() }, '✕'),
     );
-    this.body = h('div.sheet-body', null, ...content);
-    return h('section.sheet', { class: opts.narrow ? 'narrow' : '', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sheet-title' }, head, this.body);
+    // Table screens on a wide screen: the felt (and what belongs under it) on the left, everything you
+    // press in a column on the right, so the whole game fits on one screen. Phones keep one column.
+    const v = this.view;
+    const table = !!v && 'tableId' in v && v.kind !== 'inspect';
+    const split = table && !opts.narrow && matchMedia(PLAY_WIDE).matches;
+    if (split) {
+      const isMain = (el: HTMLElement, i: number) => el.classList.contains('stage') || el.classList.contains('slot-cab') || el.classList.contains('poker-dock')
+        || el.classList.contains('felt-status') || el.classList.contains('slot-banner') || (i === 0 && !el.classList.contains('slot-marquee'));
+      const main = content.filter((el, i) => isMain(el, i)), side = content.filter((el, i) => !isMain(el, i));
+      this.body = h('div.sheet-body.play', null, h('div.play-main', null, ...main), h('div.play-side', null, ...side));
+    } else this.body = h('div.sheet-body', null, ...content);
+    return h('section.sheet', { class: [opts.narrow ? 'narrow' : '', split ? 'play' : ''].filter(Boolean).join(' '), role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sheet-title' }, head, this.body);
   }
 
   /** ⓘ How to play, on every table screen. */
@@ -597,7 +617,10 @@ export class Panels implements HouseCtx {
         st.myBets.length && open ? h('button.btn.small', { type: 'button', style: { marginTop: '8px' }, onclick: () => this.net.send({ t: 'rl.clear' }) }, 'Clear my bets') : null,
       ),
     );
-    return this.sheet(def.name, `Single zero · ${fmt(def.minBet)}–${fmt(def.maxBet)} per bet · shared spin every ${LEAGUE.timers.rouletteBetMs / 1000}s`, [top, picker, art ? stage : h('div'), compact, controls]);
+    const spin = rollButton(this, def, { roll: st.roll, phase: st.phase, myBets: st.myBets }, 'Spin', '🎡', 'spin', () => this.net.send({ t: 'rl.spin' }));
+    // The felt first: on a wide screen it takes the left column and the rest sits beside it.
+    return this.sheet(def.name, `Single zero · ${fmt(def.minBet)}–${fmt(def.maxBet)} per bet · shared spin every ${LEAGUE.timers.rouletteBetMs / 1000}s`,
+      [art ? stage : compact, top, picker, ...(art ? [compact] : []), ...(spin ? [spin] : []), controls]);
   }
 
   // ---- leaderboard & menu ------------------------------------------------------------------

@@ -182,6 +182,8 @@ export interface RlTableView {
   myBets: RlBetView[];
   myTotal: number;
   myReturn: number | null;
+  /** Spin button: press when you're done betting; the ball goes once everyone with a bet has. */
+  roll: { can: boolean; ready: boolean; waiting: number };
   players: { id: string; name: string; color: number; total: number }[];
 }
 
@@ -523,6 +525,7 @@ export type C2S =
   | { t: 'bj.act'; action: BjAction }
   | { t: 'rl.bet'; kind: string; numbers: number[]; amount: number }
   | { t: 'rl.clear' }
+  | { t: 'rl.spin' }
   | { t: 'loan.take' }
   | { t: 'loan.repay'; amount: number }
   | { t: 'sit'; tableId: string }

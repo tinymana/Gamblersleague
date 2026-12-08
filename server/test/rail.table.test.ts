@@ -15,6 +15,7 @@ const { KenoTable, WheelTable } = await import('../src/tables/drawTables.js');
 const { BingoTable } = await import('../src/tables/bingoTable.js');
 const { RedDogTable } = await import('../src/tables/redDogTable.js');
 const { BaccaratTable } = await import('../src/tables/baccaratTable.js');
+const { RouletteTable } = await import('../src/tables/rouletteTable.js');
 const { rdOutcome, rdPayout } = await import('../../shared/src/reddog.js');
 const { LEAGUE, tableById } = await import('../../shared/src/config.js');
 const { WHEEL_SEGMENTS } = await import('../../shared/src/draws.js');
@@ -360,6 +361,24 @@ describe('Red Dog', () => {
     expect(t.view(s.a.id).phase).toBe('live');
     expect(t.view(s.a.id).cards).toHaveLength(3);
     expect(t.handle(s.a.id, op('rd-1', { op: 'roll' }))).toMatch(/already out/);
+  });
+});
+
+describe('Roulette Spin button', () => {
+  it('spins once every bettor here has pressed it', () => {
+    const s = setup();
+    const t = new RouletteTable(tableById('rl-1')!, s.runtime);
+    t.join(s.a.id); t.join(s.b.id);
+    expect(t.spinNow(s.a.id)).toMatch(/Place a bet/);
+    expect(t.bet(s.a.id, 'red', [], 10)).toBeNull();
+    expect(t.bet(s.b.id, 'black', [], 10)).toBeNull();
+    expect(t.spinNow(s.a.id)).toBeNull();
+    expect(t.view(s.a.id)).toMatchObject({ phase: 'betting', roll: { ready: true, can: false, waiting: 1 } });
+    expect(t.spinNow(s.b.id)).toBeNull();
+    expect(t.view(s.a.id).phase).toBe('spinning');
+    expect(t.spinNow(s.a.id)).toMatch(/already spinning/);
+    until(() => t.view(s.a.id).phase === 'result');
+    expect(s.balanced()).toBe(true);
   });
 });
 

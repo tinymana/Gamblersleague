@@ -191,6 +191,11 @@ export class ClubRuntime {
         const t = tableId ? this.rl.get(tableId) : undefined;
         return err(t ? t.clear(pid) : null);
       }
+      case 'rl.spin': {
+        const tableId = this.watching.get(pid);
+        const t = tableId ? this.rl.get(tableId) : undefined;
+        return err(t ? t.spinNow(pid) : 'Open the roulette table first.');
+      }
       case 'sit': {
         const g = this.games.get(msg.tableId);
         if (g?.sit) return err(g.sit(pid));
