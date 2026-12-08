@@ -242,7 +242,7 @@ export function holdemScreen(ctx: HouseCtx, def: TableDef, st: HoldemView): HTML
 
   const log = h('details.poker-log', null, h('summary', null, st.hand ? `Hand ${st.hand} history` : 'Table history'), h('ul', null, ...st.log.slice().reverse().map((line) => h('li', null, line))));
   const leaving = mySeat?.inHand && st.phase === 'playing';
-  const head = seated ? [h('button.btn.small.leave-btn', { type: 'button', title: leaving ? 'Leave after this hand' : 'Leave your seat', 'aria-label': leaving ? 'Leave after this hand' : 'Leave your seat', onclick: () => ctx.net.send({ t: 'unsit' }) }, 'Leave')] : [];
+  const head = seated ? [h('button.btn.small.leave-btn', { type: 'button', title: leaving ? 'Fold and leave now' : 'Leave your seat', 'aria-label': leaving ? 'Fold and leave now' : 'Leave your seat', onclick: () => ctx.net.send({ t: 'unsit' }) }, 'Leave')] : [];
   const sub = st.choice ? (dealing ? `${VARIANT_LABEL[st.variant]} · ${st.structure}` : `Dealer’s choice · the button picks · up to ${def.seats} players`) : `${st.structure} · up to ${def.seats} players`;
   return ctx.sheet(def.name, sub, [stage, dock, controls, log], { extra: head });
 }

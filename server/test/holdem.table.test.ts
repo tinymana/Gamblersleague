@@ -93,6 +93,37 @@ describe('hold’em table', () => {
   }, 60_000);
 });
 
+describe('walking away mid-hand', () => {
+  for (const tableId of ['holdem-1', 'baseball-1', 'midnight-1']) {
+    it(`${tableId}: you're free to walk at once, the seat folds, the hand settles, and you can come back`, () => {
+      vi.useFakeTimers();
+      const { ledger, club, runtime, seats } = fakeClub();
+      const alice = ledger.createPlayer(club.code, 'Alice', 1, { x: 0, y: 0 }).player;
+      ledger.setTeam(alice.id, 'red');
+      const t = new HoldemTable(tableById(tableId)!, runtime as never);
+      expect(t.sit(alice.id)).toBeNull();
+      // Wait until Alice is dealt in.
+      for (let i = 0; i < 200 && (t.view(alice.id) as HoldemView).phase !== 'playing'; i++) vi.advanceTimersByTime(500);
+      const v = t.view(alice.id) as HoldemView;
+      expect(v.phase).toBe('playing');
+      t.leave(alice.id);
+      expect(seats.has(alice.id)).toBe(false); // off the table straight away
+      expect((t.view(alice.id) as HoldemView).you).toBeNull();
+      // Coming straight back gives the seat back.
+      expect(t.sit(alice.id)).toBeNull();
+      expect(seats.get(alice.id)).toBe(tableId);
+      // Leave again and let the hand play out without her.
+      t.leave(alice.id);
+      const hand = (t.view(alice.id) as HoldemView).hand;
+      for (let i = 0; i < 400 && (t.view(alice.id) as HoldemView).hand === hand; i++) vi.advanceTimersByTime(1_000);
+      expect(ledger.inPlay(alice.id)).toBe(0); // her bets settled with the hand
+      expect(ledger.audit(alice.id).wallet).toBe(ledger.audit(alice.id).ledgerSum);
+      expect(seats.has(alice.id)).toBe(false);
+      t.shutdown();
+    });
+  }
+});
+
 describe('poker variant tables', () => {
   for (const tableId of ['omaha-low-1', 'ftq-1', 'baseball-1', 'midnight-1']) {
     it(`${tableId}: a person plays the bots for several hands with the ledger balanced`, () => {

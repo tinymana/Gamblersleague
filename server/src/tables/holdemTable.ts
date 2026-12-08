@@ -29,6 +29,8 @@ interface Sitter {
   stack: number;
   /** Stand up once the current hand is over. */
   leaving: boolean;
+  /** Walked away mid-hand: the person is already free on the floor; this seat folds when the action reaches it. */
+  gone?: boolean;
   timeouts: number;
   /** A drafted teammate in a bot seat: what they sat down with, and hands played. */
   buyIn?: number;
@@ -89,7 +91,20 @@ export class HoldemTable implements GameTable {
   }
 
   sit(pid: string): string | null {
-    if (this.seatOf(pid) >= 0 || this.queue.includes(pid)) return null;
+    const back = this.seatOf(pid);
+    if (back >= 0) {
+      // Walked away mid-hand and came straight back: the seat is still yours.
+      const s = this.sitters[back]!;
+      if (s.gone) {
+        if (this.club.seatedAt(pid)) return 'Leave your other table first.';
+        s.gone = false;
+        s.leaving = false;
+        this.club.onSeated(pid, this.def.id, back);
+        this.push();
+      }
+      return null;
+    }
+    if (this.queue.includes(pid)) return null;
     const p = this.club.ledger.player(pid);
     if (!p || p.status !== 'active') return 'Spectators can watch but not play.';
     if (this.club.seatedAt(pid)) return 'Leave your other table first.';
@@ -130,10 +145,15 @@ export class HoldemTable implements GameTable {
     const seat = this.seatOf(pid);
     if (seat < 0) return;
     const s = this.sitters[seat]!;
-    if (this.inHand(pid)) {
+    if (this.inHand(pid) || (this.hand && !this.hand.result && this.hand.players.some((p) => p.id === pid))) {
+      // Mid-hand: you fold and you're free to walk right away (online-poker style). Chips already in the
+      // pot stay there; the hand settles your bets when it ends. The seat folds when the action reaches it.
       s.leaving = true;
-      // Fold now if it's their turn; otherwise they fold when the action reaches them.
-      if (this.hand && this.hand.toAct !== null && this.hand.players[this.hand.toAct].id === pid) this.apply(pid, { type: 'fold' });
+      s.gone = true;
+      const yourTurn = !!this.hand && this.hand.toAct !== null && this.hand.players[this.hand.toAct].id === pid;
+      this.club.onUnseated(pid);
+      this.club.refreshPlayer(pid);
+      if (yourTurn) this.apply(pid, { type: 'fold' });
       else this.push();
       return;
     }
@@ -146,6 +166,7 @@ export class HoldemTable implements GameTable {
     if (!s) return;
     this.sitters[seat] = null;
     if (s.bot) return;
+    if (s.gone) { this.push(); return; } // already on the floor (maybe at another table by now)
     this.club.onUnseated(s.id);
     if (reason) this.club.toastPlayer(s.id, reason, 'warn');
     this.club.refreshPlayer(s.id);
@@ -492,7 +513,11 @@ export class HoldemTable implements GameTable {
         const move = discarding ? autoDiscard() : botDecide(h, bot.style, randomInt);
         if (this.apply(bot.id, move)) this.apply(bot.id, legal(h)?.canCheck ? { type: 'check' } : { type: 'fold' });
       });
-    } else if (!sitter || sitter.leaving) {
+    } else if (!sitter || sitter.gone) {
+      // Walked away: the seat folds (or, where folding isn't a move, takes the automatic one).
+      if (this.apply(p.id, { type: 'fold' })) this.apply(p.id, discarding ? autoDiscard() : flipping ? { type: 'flip' } : legal(h)?.canCheck ? { type: 'check' } : { type: 'fold' });
+      return;
+    } else if (sitter.leaving) {
       return void this.apply(p.id, discarding ? autoDiscard() : legal(h)?.canCheck ? { type: 'check' } : { type: 'fold' });
     } else {
       this.message = flipping ? `${this.nameOf(p.id)} to flip.` : discarding ? `${this.nameOf(p.id)} is picking a card to throw away.` : `${this.nameOf(p.id)} to act.`;
@@ -672,7 +697,8 @@ export class HoldemTable implements GameTable {
       };
     });
     let you: HoldemView['you'] = null;
-    const mySeat = forPid ? this.seatOf(forPid) : -1;
+    const found = forPid ? this.seatOf(forPid) : -1;
+    const mySeat = found >= 0 && this.sitters[found]?.gone ? -1 : found;
     if (forPid && mySeat >= 0) {
       const me = h?.players.find((x) => x.id === forPid);
       const myTurn = !!h && !r && h.toAct !== null && h.players[h.toAct].id === forPid;

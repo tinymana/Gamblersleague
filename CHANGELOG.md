@@ -5,6 +5,8 @@ Newest first. The website's Dev Notes read the top entries of this file
 
 ## 0.12.5 — December 7, 2026 · Every table on one screen
 
+- **Fixed: walking away from a poker table mid-hand left you stuck.** The game held your seat until the whole hand finished, which with the bots thinking could take a minute or more, so your player wouldn't move. Now leaving folds your hand and you're free to walk straight away, like an online poker room. Chips already in the pot stay there, the rest of your stack comes with you, and the hand settles your bets when it ends. Sit back down at the same table before the hand is over and you get your seat back.
+
 - **Opponents' cards you can actually read:** at the poker tables, the bots' and other players' face-up cards (stud upcards and showdown hands) are now bold white tiles with a big rank and suit, like **J♣**. Wild cards light up gold. A row of face-down cards shows as one small back with a count (×6) instead of a long row of backs. Your own cards stay full art in your strip.
 
 - **Laptops and desktops:** every table now puts the felt on the left and everything you press in a column beside it: chips, bet buttons, Deal/Roll/Spin, Hit/Stand, the odds bar, your bets. The whole game fits on one screen without scrolling, even in a short laptop window (checked at 1190×665 and 1440×900 on all 17 tables). The side column scrolls on its own if it ever needs to, and keeps its place as the table updates.
