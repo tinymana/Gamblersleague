@@ -6,6 +6,7 @@ Newest first. The website's Dev Notes read the top entries of this file
 ## 0.13.0 — December 8, 2026 · Race to a Million
 
 - **The season is now the Race to a Million.** The finish line was a billion, which the table limits made impossible: the biggest bet in the club is 10,000. Now the first player to a million chips gets the club-wide celebration, and the first team to a million combined (players plus teammates) wins the month. The highest net worth at month's end still takes the season.
+- **New table: The Pit Blackjack** in the Rank 100 Pit (opens at a 100,000 net worth). Bets run 1,000 to 100,000 a hand, ten times High Limit, so the top of the climb has a real shot at the million. Black-marble emerald felt and a new dealer, Victor “Ace” Marchetti, with chips up to 100K. In a simulated month, the boldest players reach a million about twice as often as without it, still only a few percent.
 - **New ranks, all reachable in a month:** Rookie, Regular (5,000), High Roller (25,000), Whale (100,000), Shark (250,000), Legend (500,000), Millionaire (1,000,000).
 - New "Race to a Million" and "Millionaire" cutscene stamps in the same gold style, and every mention of the billion in the game now says a million.
 - New announcer lines ("Team Red is worth a million!", "we have a millionaire on the floor!") are in the voice recorder; until they're recorded the announcer stays quiet on those two moments.

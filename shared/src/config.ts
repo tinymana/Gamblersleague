@@ -213,6 +213,13 @@ export const TABLES: TableDef[] = [
     rules: BJ_RULES, payouts: BJ_PAYOUTS,
   },
   {
+    // The top of the climb: six-figure hands for anyone worth 100,000, so a million is a real (rare) possibility.
+    id: 'bj-3', game: 'blackjack', art: 'blackjack', felt: 'marble', name: 'The Pit Blackjack', area: 'Rank 100 Pit', room: 'pit-100',
+    tile: { x: 13, y: 3 }, playable: true, seats: 5, minBet: 1_000, maxBet: 100_000,
+    dealer: { name: 'Victor “Ace” Marchetti', portrait: 'dealer-30', level: 3, personality: 'Old school. Bow tie, slow shuffle, never blinks at six figures.' },
+    rules: BJ_RULES, payouts: BJ_PAYOUTS,
+  },
+  {
     id: 'rl-1', game: 'roulette', art: 'roulette', felt: 'blue', name: 'Neon Roulette', area: 'Wheel Floor', room: 'floor',
     tile: { x: 18, y: 8 }, playable: true, seats: 8, minBet: 1, maxBet: 1_000, maxTotal: 5_000,
     dealer: { name: 'Theo “Spin” Laurent', portrait: 'dealer-06', level: 1, personality: 'Showman. Calls every number like a title fight.' },

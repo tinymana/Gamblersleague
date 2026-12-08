@@ -17,7 +17,7 @@ export const VOICE_SLOTS: VoiceSlot[] = ['announcer', ...DEALER_SLOTS, ...MATE_S
 
 /** Who each dealer sounds like (matched to their portrait). */
 export const DEALER_VOICE: Record<string, DealerSlot> = {
-  'bj-1': 'dealer-man-mid', 'bj-2': 'dealer-woman-young', 'rl-1': 'dealer-man-mid', 'cs-1': 'dealer-woman-mid', 'tcp-1': 'dealer-man-young',
+  'bj-1': 'dealer-man-mid', 'bj-2': 'dealer-woman-young', 'bj-3': 'dealer-man-mid', 'rl-1': 'dealer-man-mid', 'cs-1': 'dealer-woman-mid', 'tcp-1': 'dealer-man-young',
   'bac-1': 'dealer-man-older', 'pg-1': 'dealer-woman-mid', 'big-six-1': 'dealer-man-young', 'rd-1': 'dealer-woman-mid', 'craps-1': 'dealer-man-older', 'sic-bo-1': 'dealer-woman-young',
   'bingo-1': 'dealer-woman-older', 'keno-1': 'dealer-woman-older', 'holdem-1': 'dealer-woman-young', 'omaha-low-1': 'dealer-woman-mid',
   'ftq-1': 'dealer-man-young', 'baseball-1': 'dealer-woman-young', 'midnight-1': 'dealer-man-older',
@@ -107,7 +107,7 @@ const GAME_LINES: Record<string, Bank> = {
 
 /** Which game lines each table's dealer says. */
 export const TABLE_GAME: Record<string, keyof typeof GAME_LINES> = {
-  'bj-1': 'blackjack', 'bj-2': 'blackjack', 'rl-1': 'roulette', 'craps-1': 'craps', 'sic-bo-1': 'sic-bo', 'keno-1': 'keno', 'bingo-1': 'bingo',
+  'bj-1': 'blackjack', 'bj-2': 'blackjack', 'bj-3': 'blackjack', 'rl-1': 'roulette', 'craps-1': 'craps', 'sic-bo-1': 'sic-bo', 'keno-1': 'keno', 'bingo-1': 'bingo',
   'big-six-1': 'big-six', 'rd-1': 'red-dog', 'bac-1': 'baccarat', 'cs-1': 'stud', 'tcp-1': 'stud', 'pg-1': 'pai-gow',
   'holdem-1': 'poker', 'omaha-low-1': 'poker', 'ftq-1': 'poker', 'baseball-1': 'poker', 'midnight-1': 'poker',
   'dc-1': 'poker', 'war-1': 'war', 'tcd-1': 'stud',
