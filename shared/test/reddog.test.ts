@@ -1,38 +1,60 @@
 import { describe, expect, it } from 'vitest';
-import { opening, rdPayout } from '../src/reddog.js';
-import type { Card } from '../src/cards.js';
+import { RD_PAY, rdOutcome, rdPayout, rdSpread, winningRanks } from '../src/reddog.js';
+import { freshShoe, shuffle, type Card } from '../src/cards.js';
 
 const c = (r: string): Card => ({ r, s: 'spades' }) as unknown as Card;
-const RANKS = ['2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K', 'A'];
 
-describe('Red Dog', () => {
-  it('reads the opening: consecutive, pair, spread', () => {
-    expect(opening(c('7'), c('8'))).toEqual({ kind: 'consecutive' });
-    expect(opening(c('Q'), c('Q'))).toEqual({ kind: 'pair' });
-    expect(opening(c('2'), c('A'))).toEqual({ kind: 'spread', spread: 11 });
-    expect(opening(c('9'), c('J'))).toEqual({ kind: 'spread', spread: 1 });
+describe('Red Dog (Inside / Outside)', () => {
+  it('only deals hands with room both inside and outside', () => {
+    expect(rdSpread(c('7'), c('8'))).toBeNull(); // back to back
+    expect(rdSpread(c('Q'), c('Q'))).toBeNull(); // pair
+    expect(rdSpread(c('2'), c('A'))).toBeNull(); // deuce-ace: nothing outside
+    expect(rdSpread(c('5'), c('9'))).toBe(3);
+    expect(rdSpread(c('A'), c('3'))).toBe(10);
+    expect(winningRanks(3, 'inside')).toBe(3);
+    expect(winningRanks(3, 'outside')).toBe(8);
   });
 
-  it('pays by spread on ante plus raise, trips 11:1, pushes otherwise', () => {
-    expect(rdPayout([c('9'), c('J'), c('10')], 10, 10)).toBe(120); // spread 1: 5:1 on 20
-    expect(rdPayout([c('4'), c('8'), c('5')], 10, 0)).toBe(30); // spread 3: 2:1
-    expect(rdPayout([c('2'), c('A'), c('K')], 10, 10)).toBe(40); // 4+: even money
-    expect(rdPayout([c('2'), c('A'), c('A')], 10, 10)).toBe(0); // matching an end card loses
-    expect(rdPayout([c('5'), c('6')], 10, 0)).toBe(10); // consecutive: push
-    expect(rdPayout([c('K'), c('K'), c('K')], 10, 0)).toBe(120);
-    expect(rdPayout([c('K'), c('K'), c('2')], 10, 0)).toBe(10);
+  it('settles inside, outside and on the post', () => {
+    const hand = (x: string) => [c('5'), c('9'), c(x)];
+    expect(rdOutcome(hand('7'))).toBe('inside');
+    expect(rdOutcome(hand('K'))).toBe('outside');
+    expect(rdOutcome(hand('3'))).toBe('outside');
+    expect(rdOutcome(hand('9'))).toBe('post');
+    // Spread 3: inside wins on 3 ranks (3:1), outside on 8 (1:2).
+    expect(rdPayout(hand('7'), 'inside', 10)).toBe(40);
+    expect(rdPayout(hand('7'), 'outside', 10)).toBe(0);
+    expect(rdPayout(hand('K'), 'outside', 10)).toBe(15);
+    expect(rdPayout(hand('5'), 'inside', 10)).toBe(0);
+    expect(rdPayout(hand('5'), 'outside', 10)).toBe(0);
   });
 
-  it('house edge near the published 2–4% with sensible raising (raise on a spread of 7+)', () => {
-    let ret = 0, staked = 0;
-    for (const a of RANKS) for (const b of RANKS) for (const t of RANKS) {
-      const o = opening(c(a), c(b));
-      const raise = o.kind === 'spread' && o.spread >= 7 ? 1 : 0;
-      ret += rdPayout([c(a), c(b), c(t)], 1, raise);
-      staked += 1 + raise;
+  it('every bet keeps a house edge (6 decks, exact count)', () => {
+    for (let s = 1; s <= 10; s++) {
+      for (const side of ['inside', 'outside'] as const) {
+        const n = winningRanks(s, side);
+        const [a, b] = RD_PAY[n];
+        const p = (24 * n) / 310; // the two showing cards are out of the shoe; neither end wins
+        const ret = p * (1 + a / b);
+        expect(ret, `spread ${s} ${side}`).toBeLessThan(0.98);
+        expect(ret, `spread ${s} ${side}`).toBeGreaterThan(0.9);
+      }
     }
-    const edge = 1 - ret / staked;
-    expect(edge).toBeGreaterThan(0.02);
-    expect(edge).toBeLessThan(0.05);
+  });
+
+  it('a simulated shoe returns about what the pay table says', () => {
+    let seed = 7;
+    const rnd = (n: number) => { seed = (seed * 1103515245 + 12345) % 2 ** 31; return seed % n; };
+    let shoe = shuffle(freshShoe(6), rnd);
+    let bet = 0, back = 0;
+    for (let i = 0; i < 60_000; i++) {
+      if (shoe.length < 40) shoe = shuffle(freshShoe(6), rnd);
+      let x = shoe.pop()!, y = shoe.pop()!;
+      while (rdSpread(x, y) == null) { x = shoe.pop()!; y = shoe.pop()!; if (shoe.length < 10) shoe = shuffle(freshShoe(6), rnd); }
+      const hand = [x, y, shoe.pop()!];
+      for (const side of ['inside', 'outside'] as const) { bet += 10; back += rdPayout(hand, side, 10); }
+    }
+    expect(back / bet).toBeGreaterThan(0.9);
+    expect(back / bet).toBeLessThan(0.98);
   });
 });

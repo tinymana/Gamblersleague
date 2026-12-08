@@ -3,6 +3,15 @@
 Newest first. The website's Dev Notes read the top entries of this file
 (`## version — Date · Title`, then top-level bullets).
 
+## 0.12.4 — December 7, 2026 · Red Dog: Inside or Outside
+
+- **Red Dog plays the League house way now.** Two cards go up first. Then everyone bets **Inside** (the third card lands between them), **Outside** (it lands below or above them), or both, with big Inside and Outside buttons or the felt's own boxes. Press **Draw** when you're done (or wait for the clock), and the third card settles it.
+  - A third card that matches either of the first two is on the post: every bet loses.
+  - Pairs, back-to-back cards and a deuce with an ace are burned and redealt, so both bets are always possible.
+  - Each button shows how many of the 13 ranks win it and what it pays this hand, from 11:1 (one rank) down to 1:4 (ten ranks). House edge about 2.5–7%.
+  - The old ante, raise and three-of-a-kind rules are gone.
+- New Red Dog dealer calls ("Spread of five. Inside or outside?", "Outside! Winner!", "On the post!") are in the voice recorder; until they're recorded the dealer stays quiet on those.
+
 ## 0.12.3 — December 7, 2026 · How to play, Deal and Spin, Don't Come
 
 - **How to play on every table:** tap the gold ⓘ in a table's header, even mid-hand. You get a plain-language guide (what you're trying to do, how a round goes, a couple of tips), a hand-ranking chart for the card games, then the table's full rules and payouts. At Dealer's Choice it opens on the game being played, and you can tap any of the 14 games to learn it.

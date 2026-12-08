@@ -468,14 +468,15 @@ export interface KenoView extends RailBase { kind: 'keno'; drawn: number[]; last
 export interface BingoView extends RailBase { kind: 'bingo'; drawn: number[]; last: number[] }
 export interface RedDogView extends RailBase {
   kind: 'red-dog';
-  /** Cards shown so far: the two opening cards, then the third. */
+  /** The two opening cards (up while bets go down), then the third. */
   cards: CardView[];
-  opening: { kind: 'consecutive' | 'pair' | 'spread'; spread: number | null } | null;
-  /** What a win pays (x:1) on this hand, once the spread is known. */
-  pays: number | null;
-  /** True while everyone can raise. */
-  deciding: boolean;
-  history: { spread: number | null; win: boolean | null }[];
+  /** Ranks strictly between the two opening cards (1–10). */
+  spread: number | null;
+  /** What each side wins on (ranks out of 13) and pays, for this hand. */
+  sides: Record<'inside' | 'outside', { ranks: number; pays: string }> | null;
+  /** Which way the third card went, once it's out. */
+  outcome: 'inside' | 'outside' | 'post' | null;
+  history: { spread: number; won: 'inside' | 'outside' | 'post' }[];
 }
 export type RailView = SicBoView | WheelView | CrapsView | KenoView | BingoView | RedDogView;
 

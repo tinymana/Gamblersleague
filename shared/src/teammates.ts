@@ -40,7 +40,7 @@ export const GAME_PROFILE: Partial<Record<GameKind, { rtp: number; swing: number
   'seven-card-stud': { rtp: 1, swing: 2.6, rounds: 20 }, 'omaha-high': { rtp: 1, swing: 3.4, rounds: 22 }, 'omaha-hi-lo': { rtp: 1, swing: 2.4, rounds: 22 },
   'big-o': { rtp: 1, swing: 3, rounds: 20 }, 'high-chicago': { rtp: 1, swing: 2.4, rounds: 20 }, 'crazy-pineapple': { rtp: 1, swing: 3.2, rounds: 22 }, 'double-board': { rtp: 1, swing: 2.8, rounds: 24 }, '444': { rtp: 1, swing: 3.4, rounds: 22 }, 'five-card-draw': { rtp: 1, swing: 2.2, rounds: 24 }, 'dealers-choice': { rtp: 1, swing: 3, rounds: 22 },
   blackjack: { rtp: 0.995, swing: 1.15, rounds: 40 },
-  baccarat: { rtp: 0.988, swing: 0.95, rounds: 40 }, 'three-card': { rtp: 0.966, swing: 1.6, rounds: 35 }, caribbean: { rtp: 0.947, swing: 1.9, rounds: 30 }, 'pai-gow': { rtp: 0.975, swing: 0.75, rounds: 25 }, 'red-dog': { rtp: 0.972, swing: 1.5, rounds: 30 },
+  baccarat: { rtp: 0.988, swing: 0.95, rounds: 40 }, 'three-card': { rtp: 0.966, swing: 1.6, rounds: 35 }, caribbean: { rtp: 0.947, swing: 1.9, rounds: 30 }, 'pai-gow': { rtp: 0.975, swing: 0.75, rounds: 25 }, 'red-dog': { rtp: 0.95, swing: 1.4, rounds: 35 },
   'casino-war': { rtp: 0.971, swing: 1.1, rounds: 40 }, 'three-card-draw': { rtp: 0.975, swing: 1.6, rounds: 35 }, 'jacks-or-better': { rtp: 0.985, swing: 3, rounds: 60 },
   craps: { rtp: 0.986, swing: 1, rounds: 30 }, 'sic-bo': { rtp: 0.972, swing: 1, rounds: 25 },
   roulette: { rtp: 0.973, swing: 1.4, rounds: 25 }, 'big-six': { rtp: 0.87, swing: 2.2, rounds: 25 },

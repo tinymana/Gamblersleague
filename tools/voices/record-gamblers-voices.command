@@ -1,5 +1,5 @@
 #!/bin/zsh
-# The Gambler's League — voice recorder (626 lines, about 13,371 credits on Multilingual v2).
+# The Gambler's League — voice recorder (622 lines, about 13,308 credits on Multilingual v2).
 # Run it from Terminal:   zsh ~/Downloads/record-gamblers-voices.command
 # Your ElevenLabs key stays on this Mac. Run it again any time: it skips lines it already has.
 set -u
@@ -16,7 +16,7 @@ WANT_A=(1 0 1 2 0 1 2 0 2 0 2 0 2 0 2)
 
 print ""
 print "The Gambler's League — voice recorder"
-print "626 lines in 15 voices. Files go to: $OUT"
+print "622 lines in 15 voices. Files go to: $OUT"
 print ""
 print -n "Paste your ElevenLabs API key and press Enter (nothing shows while you paste): "
 read -rs KEY
@@ -354,23 +354,19 @@ dealer-woman-mid	house-way	22	IlNldHRpbmcgdGhlIGhvdXNlIHdheS4i
 dealer-woman-mid	both-win	19	IllvdSB3aW4gYm90aCBoYW5kcyEi
 dealer-woman-mid	one-each	24	Ik9uZSBlYWNoLiBUaGF04oCZcyBhIHB1c2guIg==
 dealer-woman-mid	pai-gow	23	IlBhaSBHb3cuIE5vdGhpbmcgaW4gaXQuIg==
-dealer-woman-mid	rd-consecutive	27	IkNvbnNlY3V0aXZlLiBUaGF04oCZcyBhIHB1c2guIg==
-dealer-woman-mid	rd-pair	34	IkEgcGFpciEgTGV04oCZcyBzZWUgaWYgd2UgaGl0IHRocmVlLiI=
-dealer-woman-mid	rd-trips	31	IlRocmVlIG9mIGEga2luZCEgRWxldmVuIHRvIG9uZSEi
-dealer-woman-mid	rd-raise	15	IlJhaXNlIG9yIHN0YW5kPyI=
 dealer-woman-mid	rd-inside	15	Ikluc2lkZSEgV2lubmVyISI=
-dealer-woman-mid	rd-outside	24	Ik91dHNpZGUuIEhvdXNlIHRha2VzIGl0LiI=
-dealer-woman-mid	rd-spread-1	32	IlNwcmVhZCBvZiBvbmUuIFBheXMgZml2ZSB0byBvbmUuIg==
-dealer-woman-mid	rd-spread-2	32	IlNwcmVhZCBvZiB0d28uIFBheXMgZm91ciB0byBvbmUuIg==
-dealer-woman-mid	rd-spread-3	33	IlNwcmVhZCBvZiB0aHJlZS4gUGF5cyB0d28gdG8gb25lLiI=
-dealer-woman-mid	rd-spread-4	27	IlNwcmVhZCBvZiBmb3VyLiBFdmVuIG1vbmV5LiI=
-dealer-woman-mid	rd-spread-5	27	IlNwcmVhZCBvZiBmaXZlLiBFdmVuIG1vbmV5LiI=
-dealer-woman-mid	rd-spread-6	26	IlNwcmVhZCBvZiBzaXguIEV2ZW4gbW9uZXkuIg==
-dealer-woman-mid	rd-spread-7	28	IlNwcmVhZCBvZiBzZXZlbi4gRXZlbiBtb25leS4i
-dealer-woman-mid	rd-spread-8	28	IlNwcmVhZCBvZiBlaWdodC4gRXZlbiBtb25leS4i
-dealer-woman-mid	rd-spread-9	27	IlNwcmVhZCBvZiBuaW5lLiBFdmVuIG1vbmV5LiI=
-dealer-woman-mid	rd-spread-10	26	IlNwcmVhZCBvZiB0ZW4uIEV2ZW4gbW9uZXkuIg==
-dealer-woman-mid	rd-spread-11	29	IlNwcmVhZCBvZiBlbGV2ZW4uIEV2ZW4gbW9uZXkuIg==
+dealer-woman-mid	rd-out-wins	16	Ik91dHNpZGUhIFdpbm5lciEi
+dealer-woman-mid	rd-post	28	Ik9uIHRoZSBwb3N0ISBIb3VzZSB0YWtlcyBpdC4i
+dealer-woman-mid	rd-sp-1	33	IlNwcmVhZCBvZiBvbmUuIEluc2lkZSBvciBvdXRzaWRlPyI=
+dealer-woman-mid	rd-sp-2	33	IlNwcmVhZCBvZiB0d28uIEluc2lkZSBvciBvdXRzaWRlPyI=
+dealer-woman-mid	rd-sp-3	35	IlNwcmVhZCBvZiB0aHJlZS4gSW5zaWRlIG9yIG91dHNpZGU/Ig==
+dealer-woman-mid	rd-sp-4	34	IlNwcmVhZCBvZiBmb3VyLiBJbnNpZGUgb3Igb3V0c2lkZT8i
+dealer-woman-mid	rd-sp-5	34	IlNwcmVhZCBvZiBmaXZlLiBJbnNpZGUgb3Igb3V0c2lkZT8i
+dealer-woman-mid	rd-sp-6	33	IlNwcmVhZCBvZiBzaXguIEluc2lkZSBvciBvdXRzaWRlPyI=
+dealer-woman-mid	rd-sp-7	35	IlNwcmVhZCBvZiBzZXZlbi4gSW5zaWRlIG9yIG91dHNpZGU/Ig==
+dealer-woman-mid	rd-sp-8	35	IlNwcmVhZCBvZiBlaWdodC4gSW5zaWRlIG9yIG91dHNpZGU/Ig==
+dealer-woman-mid	rd-sp-9	34	IlNwcmVhZCBvZiBuaW5lLiBJbnNpZGUgb3Igb3V0c2lkZT8i
+dealer-woman-mid	rd-sp-10	33	IlNwcmVhZCBvZiB0ZW4uIEluc2lkZSBvciBvdXRzaWRlPyI=
 dealer-woman-mid	blinds	14	IkJsaW5kcyBhcmUgaW4uIg==
 dealer-woman-mid	flop	9	IlRoZSBmbG9wLiI=
 dealer-woman-mid	turn	9	IlRoZSB0dXJuLiI=

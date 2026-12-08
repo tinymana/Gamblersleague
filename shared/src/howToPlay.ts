@@ -227,13 +227,13 @@ export const GAME_GUIDE: Partial<Record<TableDef['game'], Guide>> = {
     chart: 'baccarat',
   },
   'red-dog': {
-    goal: 'Bet that the third card lands between the first two. The closer the first two, the bigger the pay.',
+    goal: 'Two cards go up. Bet whether the third card lands Inside (between them) or Outside (beyond them).',
     steps: [
-      'Place your ante before the hand. Two cards are turned up.',
-      'The dealer calls the spread (how many ranks fit between them). Raise to double your bet, or stand.',
-      'The third card wins if it falls strictly between the two.',
+      'Two cards are dealt face up. The spread is how many ranks fit between them.',
+      'Pick a chip and tap Inside or Outside (or both). Each button shows what it pays this hand. Press Draw when you’re done.',
+      'The third card comes. Between the two: Inside wins. Lower or higher: Outside wins. Matching either card: everyone loses.',
     ],
-    tips: ['Raise only on a spread of 7 or more: that’s when the odds favour you.', 'Back-to-back cards push, and a pair can pay 11:1 on three of a kind.'],
+    tips: ['A wide spread makes Inside likely, so it pays little; a narrow one pays big.', 'The buttons show how many of the 13 ranks win each side.'],
   },
   'pai-gow': {
     goal: 'Split seven cards into a five-card hand and a two-card hand, and beat the dealer’s two hands.',

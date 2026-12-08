@@ -44,7 +44,7 @@ function chipRow(ctx: HouseCtx, def: TableDef, unitNote = ''): HTMLElement {
 }
 
 /** A transparent button over a felt zone; polygons are clipped to their shape. */
-function hot(z: Zone, attrs: Record<string, unknown>): HTMLElement {
+export function hot(z: Zone, attrs: Record<string, unknown>): HTMLElement {
   const box = zoneBox(z);
   const style: Record<string, string> = { ...box };
   if (z.shape === 'polygon') {

@@ -15,7 +15,7 @@ const { KenoTable, WheelTable } = await import('../src/tables/drawTables.js');
 const { BingoTable } = await import('../src/tables/bingoTable.js');
 const { RedDogTable } = await import('../src/tables/redDogTable.js');
 const { BaccaratTable } = await import('../src/tables/baccaratTable.js');
-const { rdPayout } = await import('../../shared/src/reddog.js');
+const { rdOutcome, rdPayout } = await import('../../shared/src/reddog.js');
 const { LEAGUE, tableById } = await import('../../shared/src/config.js');
 const { WHEEL_SEGMENTS } = await import('../../shared/src/draws.js');
 
@@ -320,46 +320,45 @@ describe('bingo', () => {
 });
 
 describe('Red Dog', () => {
-  it('ante, the spread, a raise while it’s up, and the payout the rules say', () => {
-    const s = setup();
-    const t = new RedDogTable(tableById('rd-1')!, s.runtime);
-    const T = LEAGUE.timers;
-    t.join(s.a.id);
-    // Play hands until one opens with a spread, then raise on it.
-    for (let hand = 0; hand < 40; hand++) {
-      expect(t.handle(s.a.id, op('rd-1', { op: 'bet', spot: 'ante', amount: 10 }))).toBeNull();
-      vi.advanceTimersByTime(T.redDogBetMs + 10);
-      const v = t.view(s.a.id);
-      expect(v.cards).toHaveLength(2);
-      if (v.deciding) {
-        expect(t.handle(s.a.id, op('rd-1', { op: 'raise' }))).toBeNull();
-        expect(t.handle(s.a.id, op('rd-1', { op: 'raise' }))).toMatch(/already raised/);
-        expect(t.view(s.a.id).myBets[0]).toMatchObject({ amount: 10, odds: 10 });
-        until(() => t.view(s.a.id).phase === 'result');
-        const r = t.view(s.a.id);
-        expect(r.phase).toBe('result');
-        expect(r.cards).toHaveLength(3);
-        expect(r.myBets[0].payout).toBe(rdPayout(r.cards as never, 10, 10));
-        expect(s.balanced()).toBe(true);
-        return;
-      }
-      expect(t.handle(s.a.id, op('rd-1', { op: 'raise' }))).toMatch(/only raise while the spread/);
-      until(() => t.view(s.a.id).phase === 'betting');
-    }
-    throw new Error('no spread in 40 hands');
-  });
-
-  it('Deal: the hand goes as soon as everyone with an ante presses it', () => {
+  it('two cards up first, Inside and Outside bets, the third card settles them', () => {
     const s = setup();
     const t = new RedDogTable(tableById('rd-1')!, s.runtime);
     t.join(s.a.id); t.join(s.b.id);
-    t.handle(s.a.id, op('rd-1', { op: 'bet', spot: 'ante', amount: 10 }));
-    t.handle(s.b.id, op('rd-1', { op: 'bet', spot: 'ante', amount: 10 }));
+    const v = t.view(s.a.id);
+    expect(v.phase).toBe('betting');
+    expect(v.cards).toHaveLength(2);
+    expect(v.spread).toBeGreaterThanOrEqual(1);
+    expect(v.sides!.inside.ranks + v.sides!.outside.ranks).toBe(11);
+    expect(t.handle(s.a.id, op('rd-1', { op: 'bet', spot: 'ante', amount: 10 }))).toMatch(/Inside or Outside/);
+    expect(t.handle(s.a.id, op('rd-1', { op: 'bet', spot: 'inside', amount: 10 }))).toBeNull();
+    expect(t.handle(s.a.id, op('rd-1', { op: 'bet', spot: 'outside', amount: 20 }))).toBeNull();
+    expect(t.handle(s.b.id, op('rd-1', { op: 'bet', spot: 'outside', amount: 10 }))).toBeNull();
+    until(() => t.view(s.a.id).phase === 'result');
+    const r = t.view(s.a.id);
+    expect(r.cards).toHaveLength(3);
+    expect(r.outcome).toBe(rdOutcome(r.cards as never));
+    const pay = (side: 'inside' | 'outside', amt: number) => rdPayout(r.cards as never, side, amt);
+    expect(r.myBets.find((b) => b.spot === 'inside')!.payout).toBe(pay('inside', 10));
+    expect(r.myBets.find((b) => b.spot === 'outside')!.payout).toBe(pay('outside', 20));
+    expect(wallet(s, s.a.id)).toBe(1000 - 30 + pay('inside', 10) + pay('outside', 20));
+    expect(wallet(s, s.b.id)).toBe(1000 - 10 + pay('outside', 10));
+    expect(s.balanced()).toBe(true);
+    // The next hand opens with two new cards.
+    until(() => t.view(s.a.id).phase === 'betting');
+    expect(t.view(s.a.id).cards).toHaveLength(2);
+  });
+
+  it('Draw: the third card comes as soon as everyone with a bet presses it', () => {
+    const s = setup();
+    const t = new RedDogTable(tableById('rd-1')!, s.runtime);
+    t.join(s.a.id); t.join(s.b.id);
+    t.handle(s.a.id, op('rd-1', { op: 'bet', spot: 'inside', amount: 10 }));
+    t.handle(s.b.id, op('rd-1', { op: 'bet', spot: 'outside', amount: 10 }));
     expect(t.handle(s.a.id, op('rd-1', { op: 'roll' }))).toBeNull();
     expect(t.view(s.a.id)).toMatchObject({ phase: 'betting', roll: { ready: true, waiting: 1 } });
     expect(t.handle(s.b.id, op('rd-1', { op: 'roll' }))).toBeNull();
     expect(t.view(s.a.id).phase).toBe('live');
-    expect(t.view(s.a.id).cards).toHaveLength(2);
+    expect(t.view(s.a.id).cards).toHaveLength(3);
     expect(t.handle(s.a.id, op('rd-1', { op: 'roll' }))).toMatch(/already out/);
   });
 });

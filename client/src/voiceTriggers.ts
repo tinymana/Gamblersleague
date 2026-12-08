@@ -110,16 +110,8 @@ export function startVoiceTriggers(): () => void {
       case 'red-dog': {
         const v = st as unknown as RedDogView;
         const pv = before as unknown as RedDogView;
-        if (entered('betting')) say(tableId, 'bets-open');
-        if (v.opening && !pv.opening) {
-          const o = v.opening;
-          say(tableId, o.kind === 'consecutive' ? 'rd-consecutive' : o.kind === 'pair' ? 'rd-pair' : `rd-spread-${o.spread}`);
-          if (v.deciding) say(tableId, 'rd-raise');
-        }
-        if (entered('result') && v.opening && v.opening.kind !== 'consecutive') {
-          const won = v.history[0]?.win;
-          say(tableId, v.opening.kind === 'pair' ? (won ? 'rd-trips' : 'push') : won ? 'rd-inside' : 'rd-outside');
-        }
+        if (entered('betting') && v.spread != null) say(tableId, `rd-sp-${v.spread}`);
+        if (entered('result') && v.outcome && v.outcome !== pv.outcome) say(tableId, v.outcome === 'inside' ? 'rd-inside' : v.outcome === 'outside' ? 'rd-out-wins' : 'rd-post');
         break;
       }
       case 'baccarat': {

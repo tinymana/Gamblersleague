@@ -94,10 +94,8 @@ const GAME_LINES: Record<string, Bank> = {
     qualifies: 'Dealer qualifies.', 'no-qualify': 'Dealer doesn’t qualify.', 'raise-or-fold': 'Raise or fold?', 'play-or-fold': 'Play or fold?', 'pair-plus': 'Pair Plus pays!',
   },
   'red-dog': {
-    'rd-consecutive': 'Consecutive. That’s a push.', 'rd-pair': 'A pair! Let’s see if we hit three.', 'rd-trips': 'Three of a kind! Eleven to one!',
-    'rd-raise': 'Raise or stand?', 'rd-inside': 'Inside! Winner!', 'rd-outside': 'Outside. House takes it.',
-    ...Object.fromEntries([1, 2, 3].map((n) => [`rd-spread-${n}`, `Spread of ${words(n)}. Pays ${['', 'five', 'four', 'two'][n]} to one.`])),
-    ...Object.fromEntries([4, 5, 6, 7, 8, 9, 10, 11].map((n) => [`rd-spread-${n}`, `Spread of ${words(n)}. Even money.`])),
+    'rd-inside': 'Inside! Winner!', 'rd-out-wins': 'Outside! Winner!', 'rd-post': 'On the post! House takes it.',
+    ...Object.fromEntries([1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => [`rd-sp-${n}`, `Spread of ${words(n)}. Inside or outside?`])),
   },
   war: { 'war-tie': 'A tie! War, or surrender?', 'war-go': 'War! Burning three.', 'war-win': 'You win the war!', 'war-surrender': 'Surrender. Half comes back.' },
   'pai-gow': { 'house-way': 'Setting the house way.', 'both-win': 'You win both hands!', 'one-each': 'One each. That’s a push.', 'pai-gow': 'Pai Gow. Nothing in it.' },

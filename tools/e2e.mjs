@@ -289,8 +289,9 @@ await railRound(A, 'bingo-1', 'Bingo', async (p) => {
 }, (r) => `30 balls called, lines ${r.myBets.map((b) => b.hits).join('/')}`);
 await railRound(A, 'rd-1', 'Red Dog', async (p) => {
   await p.click('.chip-btn[aria-label="10 chip"]');
-  await p.click('.controls button:has-text("Ante")');
-}, (r) => `${r.cards.map((c) => c.r).join(' ')} (${r.opening?.kind}${r.opening?.spread != null ? ` ${r.opening.spread}` : ''})`);
+  await p.click('.rd-sides button.inside');
+  await p.click('.rd-sides button.outside');
+}, (r) => `${r.cards.map((c) => c.r).join(' ')} (spread ${r.spread}, ${r.outcome})`);
 check((await you(A)).inPlay === 0, 'nothing left riding after the rail games');
 await A.evaluate(() => window.__gl.panels.close()); await wait(300);
 
