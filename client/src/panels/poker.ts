@@ -11,7 +11,7 @@ import { meetsRoom, roomById, type TableDef } from '../../../shared/src/config.j
 import { fmt } from '../../../shared/src/chips.js';
 import type { Card, CardView } from '../../../shared/src/cards.js';
 import { bestWild, highSpadeInHole, partial } from '../../../shared/src/handRank.js';
-import { VARIANTS, VARIANT_ART, VARIANT_BLURB, VARIANT_LABEL, isCommunity, madeCommunity } from '../../../shared/src/pokerGames.js';
+import { VARIANT_ART, VARIANT_BLURB, VARIANT_LABEL, isCommunity, madeCommunity } from '../../../shared/src/pokerGames.js';
 import type { HoldemSeatView, HoldemView } from '../../../shared/src/protocol.js';
 import type { HouseCtx } from './house';
 
@@ -29,22 +29,6 @@ function slot(z: Zone | undefined, c: CardView): HTMLElement | null {
   const el = cardEl(c);
   el.classList.add('slot-card');
   Object.assign(el.style, cardBox(z));
-  return el;
-}
-
-/**
- * Your card `i` of `count` on the felt: the printed "Your cards" slots, or, with more cards than slots
- * (a third Pineapple card, a fifth Big O card), the same span with the cards fanned a little closer.
- */
-function handSlot(z: Record<string, Zone>, i: number, count: number, c: CardView): HTMLElement | null {
-  let n = 0;
-  while (z[`local_hand_${n + 1}`]) n++;
-  if (count <= n || n < 2) return slot(z[`local_hand_${i + 1}`], c);
-  const first = cardBox(z.local_hand_1), last = cardBox(z[`local_hand_${n}`]);
-  const at = (k: 'left' | 'top') => parseFloat(first[k]) + ((parseFloat(last[k]) - parseFloat(first[k])) * i) / (count - 1);
-  const el = cardEl(c);
-  el.classList.add('slot-card');
-  Object.assign(el.style, { ...first, left: `${at('left')}%`, top: `${at('top')}%` });
   return el;
 }
 
@@ -66,9 +50,9 @@ function seatPlate(s: HoldemSeatView, st: HoldemView, z: Zone | undefined, me: s
       h('div.ps-name', null, s.name, s.bot ? h('span.bot-tag', null, 'BOT') : null),
       h('div.ps-stack', null, s.allIn && !s.won ? 'ALL IN' : fmt(s.stack)),
       s.won ? h('div.ps-act.win-text', null, `+${fmt(s.won)}`) : s.handName ? h('div.ps-act', null, s.handName) : s.lastAction ? h('div.ps-act', null, ACTION_LABEL[s.lastAction] ?? s.lastAction) : null),
-    s.cards.length ? h('div.ps-cards', null, ...s.cards.map((card) => cardEl(card))) : h('span'),
+    s.cards.length && s.playerId !== me ? h('div.ps-cards', { class: s.cards.every((card) => 'hidden' in card) ? 'backs' : '' }, ...s.cards.map((card) => cardEl(card))) : h('span'),
     s.button ? h('span.dealer-btn', { title: isCommunity(st.variant) ? 'Dealer button' : 'Deal marker' }, 'D') : h('span'),
-    s.up.length || s.hiddenCount ? h('div.ps-up', null, ...s.up.map((card) => cardEl(card)), ...Array.from({ length: s.hiddenCount }, () => cardEl({ hidden: true }))) : h('span'),
+    (s.up.length || s.hiddenCount) && s.playerId !== me ? h('div.ps-up', null, ...s.up.map((card) => cardEl(card)), ...Array.from({ length: s.hiddenCount }, () => h('span.ps-back', null, cardEl({ hidden: true })))) : h('span'),
     st.leaderSeat === s.seat ? h('span.leader-tag', null, 'LEADS') : h('span'),
   );
   return plate;
@@ -105,10 +89,8 @@ export function holdemScreen(ctx: HouseCtx, def: TableDef, st: HoldemView): HTML
   st.board.forEach((card, i) => stage.append(slot(z[`community_${i + 1}`] ?? z[`board_a_${i + 1}`], card) ?? ''));
   st.board2?.forEach((card, i) => stage.append(slot(z[`board_b_${i + 1}`], card) ?? ''));
   if (st.pot) stage.append(h('div.poker-pot', { style: (() => { const c = zoneCenter(z.pot!); return { left: `${c.x}%`, top: `${c.y}%` }; })() }, chipStackEl(st.pot, { max: 5 })));
-  // Your own cards also sit in the felt's printed "Your cards" slots.
+  // Your own cards live in one place only: the dock under the felt, big enough to read and tap.
   const community = isCommunity(st.variant);
-  const feltMine = [...(mySeat?.cards ?? []), ...(community ? [] : mySeat?.up ?? [])];
-  feltMine.forEach((card, i) => stage.append(handSlot(z, i, feltMine.length, card) ?? ''));
   st.seats.forEach((s, i) => {
     stage.append(seatPlate(s, st, z[SEAT_ZONES[i]], you.id) ?? '');
     stage.append(betChips(s, z[SEAT_ZONES[i]]) ?? '');
@@ -116,12 +98,13 @@ export function holdemScreen(ctx: HouseCtx, def: TableDef, st: HoldemView): HTML
 
   const myTurn = !!st.you && st.toAct === st.you.seat;
   const left = store.msLeft(def.id, st.msLeft);
-  const status = h('div.felt-status.strip-always', { 'aria-live': 'polite' },
-    h('div.felt-msg', { class: myTurn || st.choice?.yours ? 'my-turn' : '' }, st.choice?.yours ? 'Pick the game' : myTurn ? (st.you!.canFlip ? 'Your flip' : st.you!.canDiscard ? 'Throw one card away' : st.you!.canDraw ? 'The draw' : 'Your turn') : st.message),
-    st.toAct !== null ? ctx.timer(def.id, `${def.id}:${st.hand}:${st.street}:${st.toAct}:${st.seats[st.toAct]?.up.length ?? 0}`, left) : null);
-  const notes = st.wildNote || st.toBeat ? h('div.poker-notes', null,
+  const msg = h('div.dock-msg', { class: myTurn || st.choice?.yours ? 'my-turn' : '', 'aria-live': 'polite' },
+    st.choice?.yours ? 'Pick the game' : myTurn ? (st.you!.canFlip ? 'Your flip' : st.you!.canDiscard ? 'Throw one card away' : st.you!.canDraw ? 'The draw' : 'Your turn') : st.message);
+  const timer = st.toAct !== null ? ctx.timer(def.id, `${def.id}:${st.hand}:${st.street}:${st.toAct}:${st.seats[st.toAct]?.up.length ?? 0}`, left) : null;
+  const notes = [
     st.wildNote ? h('span.wild-note', null, st.wildNote) : null,
-    st.toBeat && st.leaderSeat !== null ? h('span.to-beat', null, `To beat: ${st.toBeat} (${st.seats[st.leaderSeat].name})`) : null) : null;
+    st.toBeat && st.leaderSeat !== null ? h('span.to-beat', null, `To beat: ${st.toBeat} (${st.seats[st.leaderSeat].name})`) : null,
+  ].filter((x): x is HTMLSpanElement => !!x);
 
   // Your hand, large, with what it makes.
   const mine = mySeat?.cards.filter((c): c is Card => 'r' in c) ?? [];
@@ -165,9 +148,16 @@ export function holdemScreen(ctx: HouseCtx, def: TableDef, st: HoldemView): HTML
     }
     return el;
   };
-  const handStrip = mine.length || myUp.length || hiddenRow.length ? h('div.poker-hand', { class: VARIANTS[st.variant].holeCards >= 5 ? 'five' : '' },
-    h('div.poker-hand-cards', null, ...mine.map(myCard), ...myUp.map((c) => { const el = cardEl(c); el.classList.add('upcard'); return el; }), ...hiddenRow),
-    h('div', null, h('b', null, made ?? (st.variant === 'midnight-baseball' ? 'Your row (nobody has seen it)' : 'Your hand')), h('div.meta', null, `Stack ${fmt(st.you!.stack)}`))) : null;
+  // The dock: your cards, what they make, whose turn it is, the wild cards and the clock, in one strip.
+  const dockCards = [...mine.map(myCard), ...myUp.map((c) => { const el = cardEl(c); el.classList.add('upcard'); return el; }), ...hiddenRow];
+  const n = dockCards.length;
+  const dock = h('div.poker-dock', { class: n >= 6 ? 'many' : n >= 4 ? 'some' : '' },
+    n ? h('div.dock-cards', null, ...dockCards) : null,
+    h('div.dock-info', null,
+      msg,
+      n ? h('div.dock-made', null, made ?? (st.variant === 'midnight-baseball' ? 'Your row — nobody has seen it' : '')) : null,
+      notes.length ? h('div.dock-notes', null, ...notes) : null,
+      timer));
 
   const controls = h('div.controls.poker-controls');
   if (drawing) {
@@ -239,8 +229,9 @@ export function holdemScreen(ctx: HouseCtx, def: TableDef, st: HoldemView): HTML
       can ? h('button.btn.primary', { type: 'button', 'data-autofocus': true, disabled: you.wallet < st.buyIn.min, onclick: () => ctx.net.send({ t: 'sit', tableId: def.id }) }, you.wallet < st.buyIn.min ? `Need ${fmt(st.buyIn.min)} to sit` : `Sit down with ${fmt(Math.min(you.wallet, st.buyIn.max))}`) : null));
   }
 
-  const log = h('div.box.poker-log', null, h('h3', null, st.hand ? `Hand ${st.hand}` : 'Table'), h('ul', null, ...st.log.slice().reverse().map((line) => h('li', null, line))));
-  const head = seated ? [h('button.btn.small', { type: 'button', onclick: () => ctx.net.send({ t: 'unsit' }) }, mySeat?.inHand && st.phase === 'playing' ? 'Leave after this hand' : 'Leave seat')] : [];
+  const log = h('details.poker-log', null, h('summary', null, st.hand ? `Hand ${st.hand} history` : 'Table history'), h('ul', null, ...st.log.slice().reverse().map((line) => h('li', null, line))));
+  const leaving = mySeat?.inHand && st.phase === 'playing';
+  const head = seated ? [h('button.btn.small.leave-btn', { type: 'button', title: leaving ? 'Leave after this hand' : 'Leave your seat', 'aria-label': leaving ? 'Leave after this hand' : 'Leave your seat', onclick: () => ctx.net.send({ t: 'unsit' }) }, 'Leave')] : [];
   const sub = st.choice ? (dealing ? `${VARIANT_LABEL[st.variant]} · ${st.structure}` : `Dealer’s choice · the button picks · up to ${def.seats} players`) : `${st.structure} · up to ${def.seats} players`;
-  return ctx.sheet(def.name, sub, [stage, status, notes ?? h('div'), handStrip ?? h('div'), controls, log], { extra: head });
+  return ctx.sheet(def.name, sub, [stage, dock, controls, log], { extra: head });
 }

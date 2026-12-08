@@ -473,15 +473,15 @@ async function playVariant(P, tableId, name, tag, want = 3) {
     }
     // Five-Card Draw: mark one card, then draw.
     const drawBtn = P.locator('.poker-actions button:has-text("Draw"), .poker-actions button:has-text("Stand pat")');
-    if (await P.locator('.poker-hand-cards .card.draw-pick').count()) {
+    if (await P.locator('.dock-cards .card.draw-pick').count()) {
       await shot(P, `${tag}-draw`);
-      await P.locator('.poker-hand-cards .card.draw-pick').first().click({ timeout: 6000 }).catch(() => {});
+      await P.locator('.dock-cards .card.draw-pick').first().click({ timeout: 6000 }).catch(() => {});
       if (await drawBtn.first().click({ timeout: 6000 }).then(() => true, () => false)) { acted++; P.drew = (P.drew ?? 0) + 1; }
       await wait(350);
       continue;
     }
     const flipBtn = P.locator('.poker-actions button:has-text("Flip next card")');
-    const pick = P.locator('.poker-hand-cards .card.discard-pick');
+    const pick = P.locator('.dock-cards .card.discard-pick');
     if (await pick.count()) {
       // Crazy Pineapple: tap a card to throw it away.
       if (!shotTaken) { await shot(P, `${tag}-discard`); shotTaken = true; }

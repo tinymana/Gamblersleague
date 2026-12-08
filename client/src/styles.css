@@ -500,9 +500,6 @@ button.team-chip { cursor: pointer; }
 .dealer-btn { position: absolute; bottom: -1.1cqw; left: -1.1cqw; width: max(16px, 2.2cqw); height: max(16px, 2.2cqw); border-radius: 50%; background: #fff; color: #111; font-weight: 800; display: grid; place-items: center; font-size: max(9px, 1.2cqw); }
 .poker-bet, .poker-pot { position: absolute; transform: translate(-50%, -50%); display: flex; align-items: center; gap: .4cqw; font-size: max(9px, 1.2cqw); font-weight: 700; text-shadow: 0 1px 2px #000; z-index: 1; }
 .poker-pot b { background: rgba(0,0,0,.6); padding: .2cqw .8cqw; border-radius: 999px; }
-.poker-hand { display: flex; align-items: center; gap: 14px; margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 14px; background: #0b0c10; }
-.poker-hand-cards { display: flex; gap: 6px; }
-.poker-hand-cards .card { width: 88px; }
 .poker-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .poker-actions .btn { min-height: 52px; font-size: 16px; }
 .poker-raise { display: grid; gap: 8px; margin-top: 10px; }
@@ -515,7 +512,6 @@ button.team-chip { cursor: pointer; }
   .bot-tag { font-size: 7px; padding: 0 2px; margin-left: 2px; }
   .ps-act { display: none; }
   .ps-cards { bottom: calc(100% - 2px); right: 2px; }
-  .poker-hand-cards .card { width: 72px; }
 }
 
 .ps-up { position: absolute; top: calc(100% + 3px); left: 50%; transform: translateX(-50%); display: flex; gap: 2px; }
@@ -525,15 +521,13 @@ button.team-chip { cursor: pointer; }
 .wild-note, .to-beat { padding: 6px 12px; border-radius: 999px; font-weight: 700; font-size: 14px; }
 .wild-note { background: rgba(255,200,60,.14); color: var(--gold); border: 1px solid rgba(255,200,60,.4); }
 .to-beat { background: #0b0c10; border: 1px solid var(--line); }
-.poker-hand-cards .card.upcard { outline: 2px solid rgba(255,255,255,.25); outline-offset: -2px; }
-.poker-hand-cards { flex-wrap: wrap; }
+.dock-cards .card.upcard { outline: 2px solid rgba(255,255,255,.25); outline-offset: -2px; }
 .card.flip-next { cursor: pointer; box-shadow: 0 0 0 3px var(--gold), 0 0 14px rgba(255,200,60,.6); animation: flip-pulse 1.2s ease-in-out infinite; }
 @keyframes flip-pulse { 50% { transform: translateY(-4px); } }
 @media (prefers-reduced-motion: reduce) { .card.flip-next { animation: none; } }
 .poker-actions.three { grid-template-columns: 1fr 1fr 1fr; }
 @media (max-width: 640px) {
   .ps-up .card { width: 15px; min-width: 15px; }
-  .poker-hand-cards .card { width: 60px; }
 }
 
 /* ---- League slots -------------------------------------------------------------------------- */
@@ -772,19 +766,13 @@ details > summary { cursor: pointer; margin-top: 10px; font-weight: 700; min-hei
 @media (max-width: 520px) { .mate-ask { flex-direction: column; align-items: flex-start; } .mate-ask-face { width: 64px; height: 64px; } .mate-ask-buttons .btn { flex: 1 1 40%; } }
 
 /* Crazy Pineapple: tap a card to throw it away. */
-.poker-hand-cards .card.discard-pick { cursor: pointer; outline: 2px dashed #ffc94d; outline-offset: 2px; transition: transform .12s; }
-.poker-hand-cards .card.discard-pick:hover, .poker-hand-cards .card.discard-pick:focus-visible { transform: translateY(-6px) rotate(-3deg); }
+.dock-cards .card.discard-pick { cursor: pointer; outline: 2px dashed #ffc94d; outline-offset: 2px; transition: transform .12s; }
+.dock-cards .card.discard-pick:hover, .dock-cards .card.discard-pick:focus-visible { transform: translateY(-6px) rotate(-3deg); }
 .discard-hint { margin: 0; color: #ffc94d; font-weight: 700; grid-column: 1 / -1; }
-/* Big O: five cards fit across a phone. */
-@media (max-width: 520px) {
-  .poker-hand.five { flex-wrap: wrap; }
-  .poker-hand.five .poker-hand-cards { flex-wrap: nowrap; width: 100%; justify-content: center; }
-  .poker-hand.five .poker-hand-cards .card { width: 64px; }
-}
 
 /* Five-Card Draw: marked cards lift and dim. */
-.poker-hand-cards .card.draw-pick { cursor: pointer; transition: transform .12s, opacity .12s; }
-.poker-hand-cards .card.draw-pick.marked { transform: translateY(-10px); opacity: .55; outline: 2px dashed #ff6b7c; outline-offset: 2px; }
+.dock-cards .card.draw-pick { cursor: pointer; transition: transform .12s, opacity .12s; }
+.dock-cards .card.draw-pick.marked { transform: translateY(-10px); opacity: .55; outline: 2px dashed #ff6b7c; outline-offset: 2px; }
 /* Dealer's Choice: the game list for the player on the button. */
 .dc-pick { display: grid; gap: 10px; }
 .dc-title { margin: 0; font-weight: 800; color: #ffc94d; }
@@ -887,3 +875,59 @@ select.past-season { margin-left: auto; background: #0b0c10; color: inherit; bor
 .house-stage .odds-spot { transform: translate(calc(-50% + max(30px, 4.6cqw)), -50%); }
 .odds-chips { display: flex; flex-direction: column; align-items: center; }
 .odds-chips small { font-size: 9px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #ffd45c; text-shadow: 0 1px 2px #000; }
+
+/* ---- Poker: one dock for your cards, compact header, actions above the fold ---- */
+.poker-dock { display: flex; align-items: center; gap: 12px; margin-top: 8px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 14px; background: #0b0c10; }
+.dock-cards { display: flex; gap: 5px; flex: none; }
+.dock-cards .card { width: 78px; }
+.poker-dock.some .dock-cards .card { width: 64px; }
+.poker-dock.many .dock-cards .card { width: 54px; }
+.dock-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.dock-msg { font-weight: 800; font-size: 17px; letter-spacing: .02em; }
+.dock-msg.my-turn { color: var(--gold); }
+.dock-made { font-weight: 700; color: #e9edf3; min-height: 1em; }
+.dock-made:empty { display: none; }
+.dock-notes { display: flex; flex-wrap: wrap; gap: 6px; }
+.dock-notes .wild-note, .dock-notes .to-beat { padding: 3px 10px; font-size: 13px; }
+.dock-info .timer { margin: 2px 0 0; max-width: none; }
+.poker-controls { margin-top: 8px; }
+.poker-controls .poker-actions .btn { min-height: 48px; }
+details.poker-log { margin-top: 10px; border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px; background: #0b0c10; }
+details.poker-log summary { cursor: pointer; font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+details.poker-log ul { margin: 8px 0 0; }
+/* Opponents' cards, big enough to read. */
+.ps-cards .card { width: 4.4cqw; min-width: 22px; }
+.ps-cards.backs .card { width: 2.6cqw; min-width: 13px; }
+.ps-cards.backs { gap: 0; }
+.ps-up { gap: 1px; }
+.ps-up .card { width: 4.4cqw; min-width: 21px; }
+.ps-up .ps-back { display: block; margin-left: -1.8cqw; }
+.ps-up .ps-back .card { width: 3cqw; min-width: 14px; }
+/* Headers stay on one line so the table sits higher on the screen. */
+.sheet-head > div:first-child { min-width: 0; }
+.sheet-head .meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sheet-head h2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (min-width: 761px) {
+  /* Felt sized so the dock and the action buttons fit under it without scrolling. */
+  .house-stage.poker-stage { max-width: min(1000px, calc((100vh - 400px) * 1.6)); }
+  .poker-raise { grid-template-columns: auto 1fr auto; align-items: center; }
+  .poker-raise .actions-row { flex-wrap: nowrap; }
+  .poker-controls { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
+}
+@media (max-width: 640px) {
+  .sheet-head { gap: 8px; padding-bottom: 10px; }
+  .sheet-head h2 { font-size: 17px; }
+  .sheet-head .meta { font-size: 11px; }
+  .sheet-head .dealer-badge { display: none; }
+  .poker-dock { gap: 10px; padding: 6px 8px; }
+  .dock-cards .card { width: 60px; }
+  .poker-dock.some .dock-cards .card { width: 50px; }
+  .poker-dock.many { flex-wrap: wrap; }
+  .poker-dock.many .dock-cards { width: 100%; justify-content: center; }
+  .poker-dock.many .dock-cards .card { width: 44px; }
+  .dock-msg { font-size: 15px; }
+  .ps-up .card { width: 5cqw; min-width: 17px; }
+  .ps-cards .card { width: 5cqw; min-width: 17px; }
+  .ps-up .ps-back .card { min-width: 11px; }
+  .poker-raise { gap: 6px; margin-top: 8px; }
+}

@@ -5,6 +5,12 @@ Newest first. The website's Dev Notes read the top entries of this file
 
 ## 0.12.4 — December 7, 2026 · Red Dog: Inside or Outside
 
+- **Cleaner poker table, everything you need on one screen:**
+  - Your cards now show in one place only: a strip right under the felt, with what your hand makes, whose turn it is, the wild cards, the hand to beat and the clock. They're gone from your seat plate and the felt. Tap cards there to draw, throw one away or flip.
+  - The action buttons sit directly under that strip, and the felt is sized so it all fits without scrolling on desktop and phone. On desktop the raise controls take one row.
+  - Opponents' face-up cards (stud upcards and showdown hands) are about 40% bigger. Their face-down cards stay small.
+  - Hand history folds away under a tap. Table headers stay on one line, and the Leave button just says "Leave".
+
 - **Craps odds are easy to find now.** Once your Pass, Don't Pass, Come or Don't Come bet has a point, a gold odds bar appears right above the Roll button. It shows what the odds pay at that point (true odds, no house edge), with **+chip** and **Max** (3×) buttons. Don't bets lay odds. Your odds chips sit on the felt beside the bet they back.
 
 - **Red Dog plays the League house way now.** Two cards go up first. Then everyone bets **Inside** (the third card lands between them), **Outside** (it lands below or above them), or both, with big Inside and Outside buttons or the felt's own boxes. Press **Draw** when you're done (or wait for the clock), and the third card settles it.
