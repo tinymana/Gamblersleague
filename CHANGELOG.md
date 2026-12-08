@@ -8,6 +8,7 @@ Newest first. The website's Dev Notes read the top entries of this file
 - **Laptops and desktops:** every table now puts the felt on the left and everything you press in a column beside it: chips, bet buttons, Deal/Roll/Spin, Hit/Stand, the odds bar, your bets. The whole game fits on one screen without scrolling, even in a short laptop window (checked at 1190×665 and 1440×900 on all 17 tables). The side column scrolls on its own if it ever needs to, and keeps its place as the table updates.
 - **Phones:** the go button (Spin, Roll, Shake, Deal, Draw, Play ticket) stays pinned to the bottom of the screen while you scroll the bets and boards. Roulette on a phone opens on the big number board instead of the tiny felt. In craps the bet buttons come first, with Roll pinned under them.
 - **Roulette has a Spin button**, like the other shared tables: the ball goes as soon as everyone with a bet presses it, or when the clock runs out.
+- **Fixed on iPad and other tablets:** the top of a table screen (its title and close button) could slide up under the browser's address bar. Sizes now use the visible screen height instead of the full screen behind the toolbars, and a sheet taller than the screen starts at the top instead of being centred off it.
 - Blackjack's Hit/Stand/Double/Split sit two by two in the side column. Slots keep the cabinet big on the left, with the jackpot and Spin beside it.
 
 ## 0.12.4 — December 7, 2026 · Red Dog: Inside or Outside
